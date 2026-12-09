@@ -182,6 +182,8 @@ Types: `Piece`, `Puzzle`, `Board`, `Mark`, `Marks`, `Solution`, `Axis`, `LineRef
   finishes and that grades as the requested tier; `Result<Generated>` with error codes
   `BAD_PARAMS`, `GENERATION_FAILED` and `ABORTED`.
 - `PROFILES`: the default size profile per tier.
+- `OFFERED`: size → the tiers the app may offer (BP-21 calibration, `docs/calibration.md`).
+- `isOffered(size, tier)`: true when `OFFERED` lists the tier for that size.
 - `randomTiling(size, profile, rng)`: one random tiling; exported for calibration tools.
 
 ### RNG

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   DAILY_EPOCH,
+  DAILY_SCHEDULE,
   addDays,
   daysBetween,
   dailyNumber,
@@ -10,6 +11,7 @@ import {
   dailySeed,
   generate,
   isIsoDate,
+  isOffered,
   weekdayOf,
 } from '../src/index.js';
 
@@ -20,6 +22,8 @@ const SAFE_OFFSET_MAX_DAYS = 66000;
 const MAX_SHIFT_DAYS = 1000;
 const EPOCH_RUN_MAX_DAYS = 20000;
 const BEFORE_EPOCH_MAX_DAYS = 9000;
+/** Weekdays whose daily asks for the upper half of the scores (PLAN §7.4). */
+const UPPER_HALF_WEEKDAYS: readonly number[] = [2, 4, 6, 7];
 
 /** A valid date between 2010 and 2190, away from both ends of the supported range. */
 const isoDateArbitrary = fc
@@ -208,23 +212,30 @@ describe('dailyNumber', () => {
 describe('dailyParams', () => {
   it.each([
     ['2026-12-07', { size: 6, tier: 'easy', weekday: 1 }],
-    ['2026-12-08', { size: 7, tier: 'easy', weekday: 2 }],
+    ['2026-12-08', { size: 7, tier: 'easy', minScore: 11, weekday: 2 }],
     ['2026-12-09', { size: 7, tier: 'medium', weekday: 3 }],
-    ['2026-12-10', { size: 8, tier: 'medium', weekday: 4 }],
+    ['2026-12-10', { size: 8, tier: 'medium', minScore: 21, weekday: 4 }],
     ['2026-12-11', { size: 9, tier: 'hard', weekday: 5 }],
-    ['2026-12-12', { size: 10, tier: 'hard', weekday: 6 }],
-    ['2026-12-13', { size: 10, tier: 'expert', weekday: 7 }],
-  ])('gives the PLAN §7.4 schedule for %s', (isoDate, expected) => {
+    ['2026-12-12', { size: 10, tier: 'hard', minScore: 56, weekday: 6 }],
+    ['2026-12-13', { size: 10, tier: 'expert', minScore: 127, weekday: 7 }],
+  ])('gives the PLAN §7.4 schedule with the BP-21 score bands for %s', (isoDate, expected) => {
     expect(dailyParams(isoDate)).toEqual(expected);
   });
 
-  it('leaves minScore out until BP-21 fills in the score bands', () => {
+  it('has a score band on exactly the PLAN §7.4 "upper half" days (Tue, Thu, Sat, Sun)', () => {
     fc.assert(
       fc.property(isoDateArbitrary, (isoDate) => {
-        expect(dailyParams(isoDate)).not.toHaveProperty('minScore');
+        const params = dailyParams(isoDate);
+        expect('minScore' in params).toBe(UPPER_HALF_WEEKDAYS.includes(params.weekday));
       }),
       PROPERTY_OPTIONS,
     );
+  });
+
+  it('only schedules size and tier combinations the app offers', () => {
+    for (const slot of Object.values(DAILY_SCHEDULE)) {
+      expect(isOffered(slot.size, slot.tier)).toBe(true);
+    }
   });
 
   it('gives parameters that generate accepts, for a Monday', () => {

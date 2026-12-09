@@ -1,8 +1,11 @@
 import { expect, test } from '@playwright/test';
 
 const EXAMPLE5 = '/#/p/AQUFEBEAGACANCFCNDIt';
-/** Slow enough that the overlay is still up when Cancel is clicked (seed d takes about 2 s in Node). */
-const BIG_GENERATION = '/#/p/new?size=12&tier=expert&seed=d';
+/**
+ * Slow enough that the overlay is still up when Cancel is clicked: seed slow74 takes about 3 s in
+ * Node at generator v2 (most 12×12 expert seeds take under 0.2 s since the BP-21 calibration).
+ */
+const BIG_GENERATION = '/#/p/new?size=12&tier=expert&seed=slow74';
 
 /** Any of the analysis banners. */
 const NOTICE = /more than one solution|no valid solution|Couldn't verify/;

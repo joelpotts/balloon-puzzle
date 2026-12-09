@@ -8,8 +8,8 @@ describe('versions', () => {
     expect(ENGINE_VERSION).toBe(packageJson.version);
   });
 
-  it('starts generator and format versions at 1', () => {
-    expect(GENERATOR_VERSION).toBe(1);
+  it('is at generator version 2 (BP-21 calibration) and format version 1', () => {
+    expect(GENERATOR_VERSION).toBe(2);
     expect(FORMAT_VERSION).toBe(1);
   });
 });
