@@ -52,14 +52,26 @@ function readFromCode(code: string): Result<PuzzleInput> {
   return ok({ puzzle: decoded.value });
 }
 
-function parseJsonText(text: string): Result<PuzzleInput> {
-  let json: unknown;
+/** Reads and parses a JSON file (or stdin for `-`), with the same size cap as puzzle files. */
+export async function readJsonFile(path: string): Promise<Result<unknown>> {
+  const text = await readJsonText(path);
+  return text.ok ? parseJson(text.value) : text;
+}
+
+function parseJson(text: string): Result<unknown> {
   try {
-    json = JSON.parse(text);
+    return ok(JSON.parse(text) as unknown);
   } catch {
     return fail('INVALID_JSON', 'The input is not valid JSON.');
   }
-  const parsed = parsePuzzleFile(json);
+}
+
+function parseJsonText(text: string): Result<PuzzleInput> {
+  const json = parseJson(text);
+  if (!json.ok) {
+    return json;
+  }
+  const parsed = parsePuzzleFile(json.value);
   if (!parsed.ok) {
     return parsed;
   }
@@ -113,4 +125,18 @@ export function writeText(text: string): void {
 /** Writes a diagnostic line to stderr. */
 export function writeError(message: string): void {
   process.stderr.write(`balloons: ${message}\n`);
+}
+
+/** Overwrites the current stderr line with a progress note; only when stderr is a terminal. */
+export function writeProgress(text: string): void {
+  if (process.stderr.isTTY) {
+    process.stderr.write(`\r${text}`);
+  }
+}
+
+/** Clears the progress line written by `writeProgress`. */
+export function clearProgress(): void {
+  if (process.stderr.isTTY) {
+    process.stderr.write('\r\u001b[K');
+  }
 }

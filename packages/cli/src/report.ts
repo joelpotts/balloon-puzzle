@@ -16,6 +16,9 @@ const TECHNIQUE_SHORT_NAMES: Readonly<Record<TechniqueId, string>> = {
   contradiction: 'contradiction',
 };
 
+/** Every technique in the solver's registry order (PLAN.md §4), for per-technique reports. */
+export const TECHNIQUES_IN_ORDER = Object.keys(TECHNIQUE_SHORT_NAMES) as readonly TechniqueId[];
+
 /** Human-readable name of a piece: its `toAscii` letter, or its 1-based number above 62 pieces. */
 export function pieceName(pieceId: number, pieceCount: number): string {
   if (pieceCount > LABEL_CHARS.length) {

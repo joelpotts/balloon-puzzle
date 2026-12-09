@@ -6,8 +6,15 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { GENERATOR_VERSION, PROFILES, generate } from '../../src/index.js';
-import type { GenerateParams, SizeProfile, Tier } from '../../src/index.js';
+import {
+  GENERATOR_VERSION,
+  PROFILES,
+  buildBoard,
+  countSolutions,
+  generate,
+  solveLogically,
+} from '../../src/index.js';
+import type { GenerateParams, Puzzle, SizeProfile, Tier } from '../../src/index.js';
 
 const ENGINE_ENTRY = fileURLToPath(new URL('../../src/index.ts', import.meta.url));
 const TS_RESOLVE_HOOK = fileURLToPath(
@@ -16,6 +23,31 @@ const TS_RESOLVE_HOOK = fileURLToPath(
 const SPAWN_TIMEOUT_MS = 30_000;
 /** 3×3 expert needs two level-4 steps or a contradiction on a tiny board: practically never. */
 const IMPOSSIBLE: GenerateParams = { size: 3, tier: 'expert' };
+/**
+ * The generator v1 hard profile, pinned so that calibration changes to `PROFILES` don't take away
+ * the unrated candidate the `onUnrated` test relies on (seed `unrated-13`, 10×10 hard).
+ */
+const PINNED_HARD_PROFILE: SizeProfile = {
+  shapes: [
+    { w: 1, h: 1, weight: 2 },
+    { w: 1, h: 2, weight: 5 },
+    { w: 2, h: 1, weight: 5 },
+    { w: 1, h: 3, weight: 4 },
+    { w: 3, h: 1, weight: 4 },
+    { w: 1, h: 4, weight: 2 },
+    { w: 4, h: 1, weight: 2 },
+    { w: 2, h: 2, weight: 4 },
+    { w: 2, h: 3, weight: 3 },
+    { w: 3, h: 2, weight: 3 },
+    { w: 3, h: 3, weight: 1 },
+    { w: 2, h: 4, weight: 1 },
+    { w: 4, h: 2, weight: 1 },
+  ],
+  keepPercent: [45, 55],
+  maxSide: 4,
+  maxArea: 8,
+  maxRepairs: 6,
+};
 
 function expectErrorCode(result: ReturnType<typeof generate>, code: string): void {
   expect(result.ok ? 'ok' : result.error.code).toBe(code);
@@ -159,6 +191,25 @@ describe('generate', () => {
 
       const used = result.ok ? result.value.attempts : 0;
       expect(attempts).toEqual(Array.from({ length: used }, (_, index) => index + 1));
+    });
+
+    it('passes every unrated candidate to onUnrated: unique, but the logical solver gets stuck', () => {
+      const unrated: Puzzle[] = [];
+
+      const result = generate(
+        'unrated-13',
+        { size: 10, tier: 'hard', profile: PINNED_HARD_PROFILE },
+        { onUnrated: (puzzle) => unrated.push(puzzle) },
+      );
+
+      expect(result.ok).toBe(true);
+      expect(unrated.length).toBeGreaterThan(0);
+      expect(unrated).toHaveLength(result.ok ? (result.value.debug?.rejections.unrated ?? 0) : -1);
+      for (const puzzle of unrated) {
+        const board = buildBoard(puzzle);
+        expect(countSolutions(board).count).toBe(1);
+        expect(solveLogically(board).status).toBe('stuck');
+      }
     });
   });
 

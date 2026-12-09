@@ -6,6 +6,7 @@ import { encodeCommand } from './commands/encode.js';
 import { generateCommand } from './commands/generate.js';
 import { gradeCommand } from './commands/grade.js';
 import { solveCommand } from './commands/solve.js';
+import { statsCommand } from './commands/stats.js';
 import { validateCommand } from './commands/validate.js';
 import { ExitCode } from './exitCodes.js';
 import { commandHelp, rootHelp } from './help.js';
@@ -19,6 +20,7 @@ const COMMANDS: readonly Command[] = [
   validateCommand,
   encodeCommand,
   decodeCommand,
+  statsCommand,
 ];
 const ROOT_HELP_FLAGS = ['--help', '-h'];
 
