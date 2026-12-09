@@ -9,6 +9,8 @@ interface Props {
   canUndo: boolean;
   canRedo: boolean;
   canReset: boolean;
+  /** Check and Hint need the solution, which the worker proves unique; they stay off until then. */
+  canAssist: boolean;
   /** The tool toggle only matters in "tool" input mode. */
   showToolToggle: boolean;
 }
@@ -19,6 +21,8 @@ const emit = defineEmits<{
   undo: [];
   redo: [];
   reset: [];
+  check: [];
+  hint: [];
 }>();
 
 const tool = defineModel<PieceAction>('tool', { required: true });
@@ -67,9 +71,22 @@ function handleConfirmReset(): void {
     >
       Reset
     </button>
-    <!-- BP-29 fills these two slots. -->
-    <slot name="check" />
-    <slot name="hint" />
+    <button
+      type="button"
+      aria-keyshortcuts="C"
+      :disabled="!canAssist"
+      @click="emit('check')"
+    >
+      Check
+    </button>
+    <button
+      type="button"
+      aria-keyshortcuts="H"
+      :disabled="!canAssist"
+      @click="emit('hint')"
+    >
+      Hint
+    </button>
     <ToolToggle
       v-if="showToolToggle"
       v-model="tool"

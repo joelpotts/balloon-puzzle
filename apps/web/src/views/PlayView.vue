@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
 import { buildBoard, decodeCode } from '@game/engine';
@@ -11,10 +11,14 @@ import type { Shortcut } from '../a11y/shortcuts';
 import BoardView from '../components/board/BoardView.vue';
 import ClueList from '../components/board/ClueList.vue';
 import type { PieceAction } from '../components/board/pieceAction';
+import GameHeader from '../components/GameHeader.vue';
+import HintBanner from '../components/HintBanner.vue';
 import KeyboardHelp from '../components/KeyboardHelp.vue';
 import Toolbar from '../components/Toolbar.vue';
 import WinDialog from '../components/WinDialog.vue';
 import { useAnnouncer } from '../composables/useAnnouncer';
+import { useGameTimer } from '../composables/useGameTimer';
+import { useHints } from '../composables/useHints';
 import { useTheme } from '../composables/useTheme';
 import { useGameStore } from '../stores/gameStore';
 import { useSettingsStore } from '../stores/settingsStore';
@@ -25,6 +29,10 @@ const { settings } = useSettingsStore();
 const { strings } = useTheme();
 const { announce } = useAnnouncer();
 const toolbar = useTemplateRef<InstanceType<typeof Toolbar>>('toolbar');
+const hints = useHints();
+const { hint, highlight, shownMistakes, notice, canAssist } = hints;
+
+useGameTimer();
 
 const code = computed(() => (typeof route.params.code === 'string' ? route.params.code : null));
 const decoded = computed(() => (code.value === null ? null : decodeCode(code.value)));
@@ -131,8 +139,30 @@ function runShortcut(shortcut: Shortcut): void {
     toolbar.value?.askReset();
   } else if (shortcut === 'help') {
     isHelpOpen.value = true;
+  } else if (shortcut === 'hint') {
+    hints.requestHint();
+  } else if (shortcut === 'check') {
+    hints.check();
   }
-  // BP-29 adds 'hint' and 'check' here.
+}
+
+/** Puts keyboard focus back on the board, so closing the hint banner doesn't drop it on the page. */
+async function restoreBoardFocus(): Promise<void> {
+  const hadFocus = (document.activeElement?.closest('.hint-banner') ?? null) !== null;
+  await nextTick();
+  if (hadFocus) {
+    document.querySelector<HTMLElement>('.board-view [data-piece-id][tabindex="0"]')?.focus();
+  }
+}
+
+function handleCloseHint(): void {
+  void restoreBoardFocus();
+  hints.closeHint();
+}
+
+function handleApplyHint(): void {
+  void restoreBoardFocus();
+  hints.applyHint();
 }
 
 /** Global shortcuts: only for key presses inside this view, never in a text field or a dialog. */
@@ -183,14 +213,29 @@ watch(
       <p>{{ description }}</p>
     </template>
     <template v-else-if="isCodeValid && game.board !== null && game.evaluation !== null">
+      <GameHeader
+        :elapsedMs="game.elapsedMs"
+        :showTimer="settings.showTimer"
+      />
       <BoardView
         :board="game.board"
         :marks="game.marks"
         :evaluation="game.evaluation"
         :locked="game.locked"
+        :highlight="highlight"
+        :mistakes="shownMistakes"
         :touchTool="touchTool"
         @pieceAction="handlePieceAction"
         @pieceClear="handlePieceClear"
+      />
+      <HintBanner
+        v-if="hint !== null"
+        :text="hint.text"
+        :canApply="hint.step !== null"
+        :canReveal="hint.canReveal"
+        @apply="handleApplyHint"
+        @reveal="hints.revealMistake"
+        @close="handleCloseHint"
       />
       <ClueList :evaluation="game.evaluation" />
       <Toolbar
@@ -199,11 +244,21 @@ watch(
         :canUndo="game.canUndo"
         :canRedo="game.canRedo"
         :canReset="game.canReset"
+        :canAssist="canAssist"
         :showToolToggle="settings.inputMode === 'tool'"
         @undo="handleUndo"
         @redo="handleRedo"
         @reset="handleReset"
+        @check="hints.check"
+        @hint="hints.requestHint"
       />
+      <p
+        v-if="notice !== null"
+        class="notice"
+        aria-hidden="true"
+      >
+        {{ notice }}
+      </p>
       <p class="help-row">
         <button
           type="button"
@@ -233,6 +288,15 @@ watch(
   padding: 0.5rem 0.75rem;
   border: 2px solid var(--page-fg);
   border-radius: 0.5rem;
+}
+
+.notice {
+  max-width: 32rem;
+  margin: 0.5rem auto;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--page-fg);
+  border-radius: 0.5rem;
+  text-align: center;
 }
 
 .help-row {
