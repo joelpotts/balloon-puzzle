@@ -63,8 +63,9 @@ You are implementing story BP-NN (<title>) in the "Balloons" logic-puzzle monore
    story uses, with file paths. Name the real identifiers, not the story's guesses>.
 5. Key checks that must pass: <the 1–3 acceptance criteria that matter most, with exact values>.
 6. Do NOT touch <areas other parallel agents own, e.g. "apps/web" or "packages/engine/src/solver">.
-7. Verify with `pnpm lint && pnpm typecheck && pnpm test` <and `pnpm --filter @game/web e2e`
-   for web stories>. Commit once per checkpoint. Every message ends with:
+7. Verify with `pnpm lint && pnpm typecheck && pnpm test` <and, for web stories,
+   `E2E_PORT=<unique port, e.g. 4200 + story number> pnpm --filter @game/web e2e`; with the
+   default port, parallel agents' E2E runs reuse each other's preview server>. Commit once per checkpoint. Every message ends with:
    Co-Authored-By: Claude <Model> 5.5 <noreply@anthropic.com>
    Do not merge, push or open a PR.
 8. If the same problem defeats three real attempts, stop and report what you tried.

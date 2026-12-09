@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PREVIEW_PORT = 4173;
+// Override with E2E_PORT when several checkouts (e.g. agent worktrees) run E2E at once: with a shared
+// port, `reuseExistingServer` would silently test another checkout's build.
+const PREVIEW_PORT = Number(process.env.E2E_PORT ?? 4173);
 
 export default defineConfig({
   testDir: 'e2e',

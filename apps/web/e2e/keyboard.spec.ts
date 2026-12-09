@@ -107,8 +107,9 @@ test.describe('keyboard play', () => {
 
     await page.keyboard.press(KEY);
 
-    expect(await liveText(page)).toBe(
-      'Removed. Row 1: satisfied. Row 2: remove 1 more. Column 4: remove 1 more. Column 5: satisfied.',
+    // Either theme's wording (plain: remove/removed, balloons: pop/popped).
+    expect(await liveText(page)).toMatch(
+      /^(Removed|Popped)\. Row 1: satisfied\. Row 2: (remove|pop) 1 more\. Column 4: (remove|pop) 1 more\. Column 5: satisfied\.$/,
     );
   });
 
@@ -121,7 +122,7 @@ test.describe('keyboard play', () => {
     expect(await liveText(page)).toMatch(/^Undone: row 1, column 1 undecided\./);
     await page.keyboard.press('Control+Shift+Z');
 
-    expect(await liveText(page)).toMatch(/^Redone: row 1, column 1 removed\./);
+    expect(await liveText(page)).toMatch(/^Redone: row 1, column 1 (removed|popped)\./);
   });
 
   test('K marks a piece as kept and Backspace clears it', async ({ page }) => {

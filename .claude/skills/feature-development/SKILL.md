@@ -89,7 +89,7 @@ Run these and make them all pass:
 pnpm lint          # ESLint + prettier --check
 pnpm typecheck
 pnpm test
-pnpm --filter @game/web e2e     # only if you touched apps/web
+pnpm --filter @game/web e2e     # only if you touched apps/web; in a worktree, set E2E_PORT=<unused port>
 ```
 - `pnpm format` (Prettier write) and `pnpm lint --fix` fix most style problems. **Review what `--fix` changed**; don't commit fixes you haven't read.
 - If a test fails three times in a row after real attempts to fix it, **stop and report**: what fails, what you tried and your best guess. Don't loop, and don't rewrite the test to match broken code.
