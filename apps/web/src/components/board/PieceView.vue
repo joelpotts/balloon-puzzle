@@ -139,8 +139,8 @@ function handleFocus(): void {
 }
 
 .piece-view:focus-visible {
-  /* 3 px ring in the accent colour: at least 3:1 against the board and every piece fill. */
-  outline: 3px solid var(--accent);
+  /* 3 px ring in the text colour: at least 3:1 against the board and every piece fill. */
+  outline: 3px solid var(--page-fg);
   outline-offset: 1px;
 }
 

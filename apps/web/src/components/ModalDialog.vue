@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, useTemplateRef } from 'vue';
+import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue';
 
 interface Props {
   /** Id of the element inside the dialog that names it. */
@@ -14,9 +14,21 @@ const emit = defineEmits<{
 
 const dialog = useTemplateRef<HTMLDialogElement>('dialog');
 
+/** The element that had focus when the dialog opened; it gets focus back when the dialog closes. */
+let opener: HTMLElement | null = null;
+
 // A native modal <dialog> traps focus, makes the rest of the page inert and closes on Escape.
 onMounted(() => {
+  opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   dialog.value?.showModal();
+});
+
+// The parent removes the dialog from the page to close it, which would drop focus on <body>.
+onBeforeUnmount(() => {
+  dialog.value?.close();
+  if (opener?.isConnected) {
+    opener.focus();
+  }
 });
 
 function handleCancel(event: Event): void {

@@ -62,3 +62,12 @@ A `:focus-visible` ring of 3 px with contrast ≥ 3:1 against both the piece and
 - [ ] The live-region text after a move matches the expected string (E2E reads `textContent`).
 - [ ] axe scan of PlayView has no serious or critical violations.
 - [ ] Manual check with VoiceOver (macOS Safari) documented in the PR: board instructions read, a move announced, the win announced.
+
+## As built
+- `nextFocusPiece(board, cursor, direction)` returns `{ pieceId, cursor } | null` (`null` = nothing changes). Directions: `left right up down rowStart rowEnd colStart colEnd`.
+- `BoardView` owns the cursor and the roving tabindex (`PieceView` has a `tabbable` prop) and handles every board key itself. Backspace/Delete emit a new `pieceClear` event, which calls `gameStore.clear(pieceId)`. A screen-reader "activate" still arrives as a `click` with `detail === 0`, handled as primary.
+- Global shortcuts (`src/a11y/shortcuts.ts`) are handled on the PlayView root; they are ignored in text inputs and inside dialogs. `H` and `C` do nothing yet: BP-29 adds them in `PlayView.runShortcut`.
+- `ThemeStrings.boardInstructions` is new; every theme must provide it.
+- Announcements live in `src/a11y/announcements.ts` (`moveAnnouncement`, `historyAnnouncement`); PlayView writes them through `useAnnouncer()`.
+- `ModalDialog` now gives focus back to the element that opened it when it is removed.
+- The clue list is a visually hidden list (`ClueList.vue`) that appears while it has focus; Tab from the board lands on it.
