@@ -57,6 +57,7 @@ export default defineConfig(
   {
     ignores: [
       '**/dist/**',
+      '.tsbuild/**',
       '**/coverage/**',
       '**/node_modules/**',
       '**/playwright-report/**',
