@@ -12,6 +12,16 @@ export function nextTutorialStep(board: Board, marks: Marks): Step | null {
   return nextStep(board, marks, { enabled: TUTORIAL_TECHNIQUES });
 }
 
+/**
+ * The part of `step` the marks have not carried out yet, or `null` when all of it is done. The
+ * tutorial keeps showing this until the step is finished, because `nextTutorialStep` may jump
+ * to a different line as soon as one piece is decided.
+ */
+export function remainingOfStep(step: Step, marks: Marks): Step | null {
+  const decisions = step.decisions.filter(({ piece }) => marks[piece] === Mark.UNKNOWN);
+  return decisions.length === 0 ? null : { ...step, decisions };
+}
+
 /** The steps a player who follows every prompt goes through, from an empty board. */
 export function tutorialPlan(board: Board): Step[] {
   return solveLogically(board, { enabled: TUTORIAL_TECHNIQUES }).steps;
@@ -51,13 +61,13 @@ export function stepInstruction(step: Step, strings: ThemeStrings): string {
   if (removeCount > 0) {
     parts.push(
       `${capitalize(strings.remove)} the highlighted ${removeCount === 1 ? strings.piece : strings.pieces}: ` +
-        'click or tap, or move to it with the arrow keys and press Space.',
+        'click or tap, or move to one with the arrow keys and press Space.',
     );
   }
   if (keepCount > 0) {
     parts.push(
       `Mark the highlighted ${keepCount === 1 ? strings.piece : strings.pieces} as ${strings.kept}: ` +
-        'tap, right-click, or move to it with the arrow keys and press K.',
+        'tap, right-click, or move to one with the arrow keys and press K.',
     );
   }
   return parts.join(' ');

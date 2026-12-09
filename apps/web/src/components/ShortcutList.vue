@@ -49,6 +49,18 @@ const bindings = computed(() => [
   margin: 0;
 }
 
+/* One column on phones: two columns squeeze the descriptions to a few letters per line. */
+@media (max-width: 599px) {
+  .shortcut-list {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .shortcut-list dd {
+    margin-bottom: 0.5rem;
+  }
+}
+
 kbd {
   font-family: inherit;
   font-weight: 600;

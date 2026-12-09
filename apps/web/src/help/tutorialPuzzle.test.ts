@@ -7,6 +7,7 @@ import {
   completedStepCount,
   isWrongMark,
   nextTutorialStep,
+  remainingOfStep,
   stepNeedsKeep,
   tutorialPlan,
   TUTORIAL_TECHNIQUES,
@@ -96,6 +97,19 @@ describe('tutorial flow', () => {
       marks[piece] = value;
     }
     expect(completedStepCount(plan, marks)).toBe(1);
+  });
+
+  it('keeps only the undecided pieces of a step, and nothing once all are decided', () => {
+    const step = tutorialPlan(board).find(({ decisions }) => decisions.length > 1);
+    const [first, ...others] = step?.decisions ?? [];
+    const marks = [...emptyMarks];
+    marks[first?.piece ?? 0] = first?.value ?? Mark.UNKNOWN;
+
+    expect(remainingOfStep(step!, marks)?.decisions).toEqual(others);
+    for (const { piece, value } of others) {
+      marks[piece] = value;
+    }
+    expect(remainingOfStep(step!, marks)).toBeNull();
   });
 
   it.each([

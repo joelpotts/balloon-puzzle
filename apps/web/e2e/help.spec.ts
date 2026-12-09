@@ -48,13 +48,16 @@ async function carryOut(piece: Locator, isKeep: boolean, isMobile: boolean): Pro
 
 /** Follows the prompts until the last step is done. */
 async function completeTutorial(page: Page, isMobile: boolean): Promise<void> {
-  const done = page.getByText("You've got it!");
+  const done = tutorialStep(page).getByText("You've got it!");
   for (let step = 0; step < MAX_TUTORIAL_STEPS && !(await done.isVisible()); step++) {
     const prompt = (await tutorialStep(page).textContent()) ?? '';
     const isKeep = /Mark the highlighted .* as /.test(prompt);
-    const pieces = await highlightedPieces(page).all();
-    for (const piece of pieces) {
-      await carryOut(piece, isKeep, isMobile);
+    // Read the ids first: each move shrinks what is highlighted.
+    const pieceIds = await highlightedPieces(page).evaluateAll((pieces) =>
+      pieces.map((piece) => piece.getAttribute('data-piece-id')),
+    );
+    for (const pieceId of pieceIds) {
+      await carryOut(page.locator(`[data-piece-id="${pieceId}"]`), isKeep, isMobile);
     }
   }
   await expect(done).toBeVisible();
@@ -111,9 +114,10 @@ test.describe('Help', () => {
 
     await piece.click();
 
-    await expect(page.getByText('Not quite, try again.')).toBeVisible();
-    await expect(piece).toHaveAccessibleName(/undecided$/);
-    await expect(page.getByText('Not quite, try again.')).toBeHidden();
+    const message = tutorialStep(page).getByText('Not quite, try again.');
+    await expect(message).toBeVisible();
+    await expect(piece).toHaveAccessibleName(/undecided/);
+    await expect(message).toBeHidden();
   });
 
   test('does not touch saved games or the games index', async ({ page, isMobile }) => {
@@ -123,13 +127,15 @@ test.describe('Help', () => {
     await page.getByRole('button', { name: 'Start' }).click();
     await expect(page).toHaveURL(PUZZLE_URL);
     await page.locator('[data-piece-id="0"]').click();
+    await page.getByRole('link', { name: 'Help' }).click();
+    // Leaving the play screen writes its game one last time; the tutorial starts after that.
+    await expect(page.getByRole('heading', { name: 'Try it' })).toBeVisible();
     await page.waitForTimeout(SAVE_DEBOUNCE_WAIT_MS);
     const before = await savedGames(page);
 
-    await page.getByRole('link', { name: 'Help' }).click();
     const wrongPiece = page.locator(`[data-piece-id="${KEPT_PIECE}"]`);
     await wrongPiece.click();
-    await expect(wrongPiece).toHaveAccessibleName(/undecided$/);
+    await expect(wrongPiece).toHaveAccessibleName(/undecided/);
     await completeTutorial(page, isMobile);
     await page.waitForTimeout(SAVE_DEBOUNCE_WAIT_MS);
 

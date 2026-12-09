@@ -14,6 +14,7 @@ import {
   completedStepCount,
   isWrongMark,
   nextTutorialStep,
+  remainingOfStep,
   stepInstruction,
   stepNeedsKeep,
   tutorialPlan,
@@ -31,9 +32,9 @@ export const DONE_TEXT = "You've got it!";
 
 const TUTORIAL_SOURCE = { kind: 'code', code: 'tutorial' } as const;
 
-/** Whether two steps decide the same pieces by the same technique on the same lines. */
+/** Whether two steps are the same reasoning (technique and lines), whatever is left to decide. */
 function isSameStep(a: Step | null, b: Step | null): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
+  return a?.technique === b?.technique && JSON.stringify(a?.lines) === JSON.stringify(b?.lines);
 }
 
 /** What `useTutorial()` returns. */
@@ -98,6 +99,15 @@ export function useTutorial(): UseTutorial {
     }
   }
 
+  /** Finishes the open step first; only then asks the solver for the next one. */
+  function chooseStep(): Step | null {
+    if (game.solved) {
+      return null;
+    }
+    const rest = step.value === null ? null : remainingOfStep(step.value, game.marks);
+    return rest ?? nextTutorialStep(board, game.marks);
+  }
+
   function takeBackWrongMove(): void {
     undoTimer = null;
     game.undo();
@@ -119,7 +129,7 @@ export function useTutorial(): UseTutorial {
         ? ''
         : moveAnnouncement({ board, evaluation, strings: strings.value }, game.marks, pieceId);
     const previous = step.value;
-    step.value = game.solved ? null : nextTutorialStep(board, game.marks);
+    step.value = chooseStep();
     if (step.value === null) {
       announce(`${text} ${DONE_TEXT}`);
     } else if (isSameStep(previous, step.value)) {
