@@ -72,7 +72,7 @@ describe('generate (property 2, PLAN §8)', () => {
   );
 
   it(
-    'keeps the score inside a requested band',
+    'keeps the score inside a requested band, or fails only on score misses',
     () => {
       const property = fc.property(
         fc.integer({ min: MIN_SIZE, max: MAX_SIZE }),
@@ -87,15 +87,46 @@ describe('generate (property 2, PLAN §8)', () => {
 
           const banded = generate(`${seed}b`, { size, tier, minScore, maxScore });
 
-          expect(banded.ok).toBe(true);
-          const score = banded.ok ? banded.value.grade.score : -1;
+          // A band around an outlier score (common for expert, where one contradiction step
+          // weighs 25) may be out of reach; then every miss must be a score miss or a tier miss.
+          if (!banded.ok) {
+            expect(banded.error.code).toBe('GENERATION_FAILED');
+            expect(banded.error.message).toContain('scoreMiss');
+            return;
+          }
+          const { score, tier: bandedTier } = banded.value.grade;
           expect(score).toBeGreaterThanOrEqual(minScore);
           expect(score).toBeLessThanOrEqual(maxScore);
-          expect(banded.ok && banded.value.grade.tier).toBe(tier);
+          expect(bandedTier).toBe(tier);
         },
       );
 
       fc.assert(property, { seed: 16, numRuns: RUN_COUNT / 4 });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    'returns the same puzzle for a band around the score the open run reached',
+    () => {
+      const property = fc.property(
+        fc.integer({ min: MIN_SIZE, max: MAX_SIZE }),
+        fc.constantFrom(...TIERS),
+        seedArbitrary,
+        (size, tier, seed) => {
+          const open = generate(seed, { size, tier });
+          const score = open.ok ? open.value.grade.score : 0;
+
+          // Earlier attempts were rejected for reasons a band cannot change, so the band
+          // accepts exactly the open run's puzzle.
+          const banded = generate(seed, { size, tier, minScore: score, maxScore: score });
+
+          expect(banded.ok && banded.value.puzzle).toEqual(open.ok && open.value.puzzle);
+          expect(banded.ok && banded.value.attempts).toBe(open.ok && open.value.attempts);
+        },
+      );
+
+      fc.assert(property, { seed: 17, numRuns: RUN_COUNT / 4 });
     },
     TEST_TIMEOUT_MS,
   );
