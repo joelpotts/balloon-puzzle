@@ -569,7 +569,7 @@ balloons stats    --size <n> --difficulty <t> --samples <k> [--seed <s>] [--form
                   [--dump-stuck <dir>] [--profile <file.json>] [--min-score n] [--max-score n] [--max-attempts n]   # calibration and bench
 balloons encode   <file|->            # JSON -> code
 balloons decode   <code>              # code -> JSON
-balloons play     <file|-> | --code <c>   # optional, milestone M8
+balloons play     <file> | --code <c> | --size <n> --difficulty <t> [--seed <s>]   # optional, milestone M8; needs a TTY, so no stdin input
 ```
 
 Without `--seed`, `generate` uses a random seed from `node:crypto` (in the CLI, not the engine) and **prints it** so the output is reproducible. With `--count k`, the seeds are `<seed>#1 … <seed>#k`.

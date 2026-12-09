@@ -13,9 +13,9 @@
 
 ## Spec
 ```
-balloons play <file|-> | --code <c> | --size <n> --difficulty <t> [--seed <s>]
+balloons play <file> | --code <c> | --size <n> --difficulty <t> [--seed <s>]
 ```
-- Interactive only (if stdin isn't a TTY, exit 2 with a message). Use `node:readline` with `emitKeypressEvents` and `setRawMode`. **No third-party deps.**
+- Interactive only (if stdin isn't a TTY, exit 2 with a message). Because stdin carries the keys, `-` (puzzle from stdin) is not accepted: it is a usage error (exit 2). Use `node:readline` with `emitKeypressEvents` and `setRawMode`. **No third-party deps.**
 - Render with ANSI escapes (clear the screen and redraw on each key):
   - the board via a variant of `toAscii` with marks:
     - REMOVED cells show `·`
@@ -34,6 +34,7 @@ balloons play <file|-> | --code <c> | --size <n> --difficulty <t> [--seed <s>]
 | `r` | redo |
 | `h` | hint (`nextStep` + a short technique name and highlighted lines) |
 | `c` | check (needs the solution) |
+| `Home` / `End` / `PgUp` / `PgDn` | jump to the first or last piece of the row or column (same as the web app) |
 | `q` / `Ctrl+C` | quit (restores the terminal) |
 
 - Win: print "Solved in m:ss" and exit 0. Quit before solving: exit 0, after printing the share code.
