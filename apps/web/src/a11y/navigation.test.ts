@@ -47,11 +47,12 @@ function step(board: Board, cursor: Cursor, direction: FocusDirection): Cursor {
 }
 
 describe('nextFocusPiece on the 5×5 example', () => {
-  it('moves right from the first piece to the piece beside it', () => {
-    const target = nextFocusPiece(example5, { row: 0, col: 0 }, 'right');
+  it('moves right from a wide piece to the piece beside it', () => {
+    // B covers columns 2–3 of row 1; C is next.
+    const target = nextFocusPiece(example5, { row: 0, col: 1 }, 'right');
 
-    expect(target?.pieceId).toBe(pieceAt(example5, { row: 0, col: 2 }));
-    expect(target?.cursor).toEqual({ row: 0, col: 2 });
+    expect(target?.pieceId).toBe(pieceAt(example5, { row: 0, col: 3 }));
+    expect(target?.cursor).toEqual({ row: 0, col: 3 });
   });
 
   it('does nothing at the grid edge', () => {
@@ -84,7 +85,8 @@ describe('nextFocusPiece on the 5×5 example', () => {
   });
 
   it('does nothing when Home is pressed in the first piece of the row', () => {
-    expect(nextFocusPiece(example5, { row: 0, col: 1 }, 'rowStart')).toBeNull();
+    // J covers columns 1–3 of row 4.
+    expect(nextFocusPiece(example5, { row: 3, col: 1 }, 'rowStart')).toBeNull();
   });
 });
 

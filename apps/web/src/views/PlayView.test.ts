@@ -160,7 +160,7 @@ describe('PlayView', () => {
     it('announces the win after the last winning move', async () => {
       const wrapper = await mountPlayView();
 
-      for (const id of [2, 4, 5, 8, 9]) {
+      for (const id of [0, 3, 5, 6, 8, 9, 11]) {
         await press(wrapper, `[data-piece-id="${id}"]`, { key: 'Enter' });
       }
 

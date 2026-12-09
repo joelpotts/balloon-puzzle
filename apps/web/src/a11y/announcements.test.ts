@@ -22,34 +22,40 @@ function afterMove(digits: string, pieceId: number): string {
 
 describe('moveAnnouncement', () => {
   it('starts with the new state and lists every line the piece touches', () => {
-    const text = afterMove('0010000000', 2);
+    const text = afterMove('00000000010000', 9);
 
     expect(text).toMatch(/^Removed\. (Row \d: [^.]+\. ){1,}(Column \d: [^.]+\.\s?)+$/);
   });
 
   it('says "satisfied" for a line that now has exactly its target', () => {
-    const text = afterMove('0010000000', 2);
+    const text = afterMove('00000000010000', 9);
 
     expect(text).toContain('satisfied');
   });
 
   it('uses the theme word for a piece marked as kept', () => {
-    expect(afterMove('2000000000', 0)).toMatch(/^Kept\./);
+    expect(afterMove('20000000000000', 0)).toMatch(/^Kept\./);
   });
 
   it('says "undecided" for a piece that was cleared', () => {
-    expect(afterMove('0000000000', 0)).toMatch(/^Undecided\./);
+    expect(afterMove('00000000000000', 0)).toMatch(/^Undecided\./);
   });
 
-  it('says how many more to remove for a line with too many standing', () => {
-    expect(afterMove('0000000000', 0)).toMatch(/remove \d more/);
+  it('says how many squares too many a line with too many standing has', () => {
+    // Nothing removed: row 1 has 5 standing squares for a target of 3.
+    expect(afterMove('00000000000000', 0)).toContain('Row 1: 2 squares too many.');
+  });
+
+  it('says that kept pieces cover too many squares', () => {
+    // A, B and C kept: 4 kept squares in row 1, which needs 3.
+    expect(afterMove('22200000000000', 0)).toContain('Row 1: kept pieces cover too many squares.');
   });
 });
 
 describe('historyAnnouncement', () => {
   it('names the piece position and its restored state after an undo', () => {
-    const before = marksFromDigits('1000000000');
-    const after = marksFromDigits('0000000000');
+    const before = marksFromDigits('10000000000000');
+    const after = marksFromDigits('00000000000000');
 
     const text = historyAnnouncement('Undone', contextFor(after), before, after);
 
@@ -57,8 +63,8 @@ describe('historyAnnouncement', () => {
   });
 
   it('says "Redone" after a redo', () => {
-    const before = marksFromDigits('0000000000');
-    const after = marksFromDigits('1000000000');
+    const before = marksFromDigits('00000000000000');
+    const after = marksFromDigits('10000000000000');
 
     const text = historyAnnouncement('Redone', contextFor(after), before, after);
 
@@ -66,8 +72,8 @@ describe('historyAnnouncement', () => {
   });
 
   it('summarises a step that changed several pieces by a count', () => {
-    const before = marksFromDigits('1100000000');
-    const after = marksFromDigits('0000000000');
+    const before = marksFromDigits('11000000000000');
+    const after = marksFromDigits('00000000000000');
 
     const text = historyAnnouncement('Undone', contextFor(after), before, after);
 
@@ -75,7 +81,7 @@ describe('historyAnnouncement', () => {
   });
 
   it('returns null when nothing changed', () => {
-    const marks = marksFromDigits('1000000000');
+    const marks = marksFromDigits('10000000000000');
 
     expect(historyAnnouncement('Undone', contextFor(marks), marks, marks)).toBeNull();
   });
