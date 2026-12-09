@@ -441,7 +441,9 @@ generate(seed, params):
 | hard | 2 | 5 | 4 | 2 | 4 | 3 | 1 | 1 | 45–55 % |
 | expert | 2 | 4 | 4 | 3 | 4 | 4 | 1 | 2 | 45–55 % |
 
-Rationale: many 1×1s cause swap-cycle ambiguity (more uniqueness failures). Larger pieces touch more lines, which creates interaction (harder deductions). Extreme keep ratios create 0 and full lines, which are easy starts. `keepRatio` is drawn per attempt from the range.
+**Calibrated (BP-21, generator v2):** the table above is the starting point only. Calibration found the opposite trend under cell counting: easy now uses the biggest pieces and hard/expert mostly 1×1 and 1×2 (see `docs/calibration.md` and `PROFILES`). Which size×tier combinations the app offers is in `OFFERED` (5×5 hard and expert are not).
+
+Rationale (initial): many 1×1s cause swap-cycle ambiguity (more uniqueness failures). Larger pieces touch more lines, which creates interaction (harder deductions). Extreme keep ratios create 0 and full lines, which are easy starts. `keepRatio` is drawn per attempt from the range.
 
 **Cell counting makes clues more informative.** A clue now also says *which sizes* can stay, so uniqueness is common and many puzzles fall to level-1 steps (on the earlier example tiling, every one of the 1,024 kept sets was unique and easy). Expect easy and medium to be plentiful and hard/expert to need tuning: pieces with **equal weights** in shared lines (many 1×1s, 1×2s and 2×1s) create the ambiguity that harder tiers need. The profile table is a starting point for `balloons stats` (BP-21), not a result.
 
@@ -560,7 +562,8 @@ balloons solve    <file|-> | --code <c>  [--format json|text] [--steps]
 balloons grade    <file|-> | --code <c>  [--format json|text]
 balloons validate <file|-> | --code <c>  [--format json|text]
 balloons daily    --date <YYYY-MM-DD> | --from <d> --to <d>  [--out <dir>] [--force] [--format json|ascii]
-balloons stats    --size <n> --difficulty <t> --samples <k> [--seed <s>] [--dump-stuck <dir>]   # calibration and bench
+balloons stats    --size <n> --difficulty <t> --samples <k> [--seed <s>] [--format text|json]
+                  [--dump-stuck <dir>] [--profile <file.json>] [--min-score n] [--max-score n] [--max-attempts n]   # calibration and bench
 balloons encode   <file|->            # JSON -> code
 balloons decode   <code>              # code -> JSON
 balloons play     <file|-> | --code <c>   # optional, milestone M8
