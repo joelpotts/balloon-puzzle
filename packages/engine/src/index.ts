@@ -1,5 +1,17 @@
 export { toAscii } from './ascii.js';
 export { buildBoard, tilingFromCells, validatePuzzle } from './board.js';
+export {
+  DAILY_EPOCH,
+  DAILY_SCHEDULE,
+  addDays,
+  daysBetween,
+  dailyNumber,
+  dailyParams,
+  dailySeed,
+  isIsoDate,
+  weekdayOf,
+} from './daily.js';
+export type { DailyParams, DailySlot } from './daily.js';
 export { generate } from './generator/generate.js';
 export type {
   GenerateDebug,
