@@ -34,10 +34,14 @@ interface SearchState {
   board: Board;
   /** Piece id to `Mark`. */
   marks: Uint8Array;
-  /** Line id to the number of `KEPT` pieces touching it. */
-  keptCounts: Int32Array;
-  /** Line id to the number of `UNKNOWN` pieces touching it. */
-  unknownCounts: Int32Array;
+  /** Piece id to its width: its weight in every row it crosses. */
+  widths: Int32Array;
+  /** Piece id to its height: its weight in every column it crosses. */
+  heights: Int32Array;
+  /** Line id to the cells covered by `KEPT` pieces. */
+  keptCells: Int32Array;
+  /** Line id to the cells covered by `UNKNOWN` pieces (the line's `cap`). */
+  unknownCells: Int32Array;
   /** Line id to its target. */
   targets: Int32Array;
   /** Pieces assigned so far, oldest first; undo pops from the end. */
@@ -57,7 +61,8 @@ interface SearchState {
 
 /**
  * Counts the solutions of a board, up to `limit`, with a depth-first search that propagates
- * line saturation to a fixpoint at every node. Deterministic: the same input always gives
+ * line saturation (in cells, including popping pieces too big for a line's need) to a fixpoint
+ * at every node. Deterministic: the same input always gives
  * the same solutions in the same order. See PLAN.md §3.6 "Complete solver".
  *
  * @param limit Stop as soon as this many solutions are found (default 2; `Infinity` counts all).
@@ -93,12 +98,16 @@ export function countSolutions(
 function createState(board: Board, limit: number, nodeLimit: number): SearchState {
   const pieceCount = board.puzzle.pieces.length;
   const lineCount = board.lines.length;
-  const { rowTargets, colTargets } = board.puzzle;
+  const { rowTargets, colTargets, pieces } = board.puzzle;
   return {
     board,
     marks: new Uint8Array(pieceCount).fill(Mark.UNKNOWN),
-    keptCounts: new Int32Array(lineCount),
-    unknownCounts: Int32Array.from(board.linePieces, (pieceIds) => pieceIds.length),
+    widths: Int32Array.from(pieces, (piece) => piece.width),
+    heights: Int32Array.from(pieces, (piece) => piece.height),
+    keptCells: new Int32Array(lineCount),
+    unknownCells: Int32Array.from(board.lineWeights, (weights) =>
+      weights.reduce((sum, weight) => sum + weight, 0),
+    ),
     targets: Int32Array.from([...rowTargets, ...colTargets]),
     trail: new Int32Array(pieceCount),
     trailLength: 0,
@@ -121,9 +130,14 @@ function applyStartMarks(state: SearchState, startMarks: Marks): void {
   }
 }
 
-/** Number of kept pieces a line still needs. */
+/** Cells a line still needs from its unknown pieces. */
 function needOf(state: SearchState, lineId: number): number {
-  return state.targets[lineId]! - state.keptCounts[lineId]!;
+  return state.targets[lineId]! - state.keptCells[lineId]!;
+}
+
+/** Cells a piece covers in one of its lines: its width in a row, its height in a column. */
+function weightOf(state: SearchState, pieceId: number, lineId: number): number {
+  return lineId < state.board.puzzle.size ? state.widths[pieceId]! : state.heights[pieceId]!;
 }
 
 /** Sets an `UNKNOWN` piece to `KEPT` or `REMOVED`, updates its lines and queues them. */
@@ -131,9 +145,10 @@ function assignPiece(state: SearchState, pieceId: number, mark: Mark): void {
   state.marks[pieceId] = mark;
   state.trail[state.trailLength++] = pieceId;
   for (const lineId of state.board.pieceLines[pieceId]!) {
-    state.unknownCounts[lineId]!--;
+    const weight = weightOf(state, pieceId, lineId);
+    state.unknownCells[lineId]! -= weight;
     if (mark === Mark.KEPT) {
-      state.keptCounts[lineId]!++;
+      state.keptCells[lineId]! += weight;
     }
     enqueueLine(state, lineId);
   }
@@ -146,9 +161,10 @@ function undoTo(state: SearchState, length: number): void {
     const wasKept = state.marks[pieceId] === Mark.KEPT;
     state.marks[pieceId] = Mark.UNKNOWN;
     for (const lineId of state.board.pieceLines[pieceId]!) {
-      state.unknownCounts[lineId]!++;
+      const weight = weightOf(state, pieceId, lineId);
+      state.unknownCells[lineId]! += weight;
       if (wasKept) {
-        state.keptCounts[lineId]!--;
+        state.keptCells[lineId]! -= weight;
       }
     }
   }
@@ -174,52 +190,65 @@ function clearPendingLines(state: SearchState): void {
 }
 
 /**
- * Applies saturation until nothing changes: a line that needs no more kept pieces removes
- * all its unknowns, and a line that needs all its unknowns keeps them.
+ * Applies saturation until nothing changes: a line that needs no more cells removes all its
+ * unknowns, a line that needs every cell its unknowns cover keeps them, and an unknown piece
+ * that covers more of a line than the line still needs is removed. A changed line is queued
+ * again, so each rule runs on fresh counters.
  *
- * @returns false when some line became inconsistent (`need < 0` or `need > unknown`).
+ * @returns false when some line became inconsistent (`need < 0` or `need > cap`).
  */
 function propagate(state: SearchState): boolean {
   while (state.pendingLength > 0) {
     const lineId = state.pendingLines[--state.pendingLength]!;
     state.isPending[lineId] = 0;
     const need = needOf(state, lineId);
-    const unknown = state.unknownCounts[lineId]!;
-    if (need < 0 || need > unknown) {
+    const cap = state.unknownCells[lineId]!;
+    if (need < 0 || need > cap) {
       clearPendingLines(state);
       return false;
     }
-    if (unknown > 0 && need === 0) {
-      assignUnknownPieces(state, lineId, Mark.REMOVED);
-    } else if (unknown > 0 && need === unknown) {
-      assignUnknownPieces(state, lineId, Mark.KEPT);
+    if (cap === 0) {
+      continue;
+    }
+    if (need === 0) {
+      assignUnknownPieces(state, lineId, Mark.REMOVED, 0);
+    } else if (need === cap) {
+      assignUnknownPieces(state, lineId, Mark.KEPT, 0);
+    } else {
+      assignUnknownPieces(state, lineId, Mark.REMOVED, need + 1);
     }
   }
   return true;
 }
 
-function assignUnknownPieces(state: SearchState, lineId: number, mark: Mark): void {
+/** Assigns `mark` to every unknown piece of the line whose weight in it is at least `minWeight`. */
+function assignUnknownPieces(
+  state: SearchState,
+  lineId: number,
+  mark: Mark,
+  minWeight: number,
+): void {
   for (const pieceId of state.board.linePieces[lineId]!) {
-    if (state.marks[pieceId] === Mark.UNKNOWN) {
+    if (state.marks[pieceId] === Mark.UNKNOWN && weightOf(state, pieceId, lineId) >= minWeight) {
       assignPiece(state, pieceId, mark);
     }
   }
 }
 
 /**
- * The most constrained line with unknowns: smallest `min(need, unknown - need)`, ties to the
- * lowest line id. Returns `NO_LINE` when no line has unknowns.
+ * The most constrained line with unknowns: smallest `min(need, cap - need)` in cells, ties to
+ * the lowest line id. Returns `NO_LINE` when no line has unknowns.
  */
 function pickBranchLine(state: SearchState): number {
   let bestLineId = NO_LINE;
   let bestSlack = Infinity;
   for (let lineId = 0; lineId < state.board.lines.length; lineId++) {
-    const unknown = state.unknownCounts[lineId]!;
-    if (unknown === 0) {
+    const cap = state.unknownCells[lineId]!;
+    if (cap === 0) {
       continue;
     }
     const need = needOf(state, lineId);
-    const slack = Math.min(need, unknown - need);
+    const slack = Math.min(need, cap - need);
     if (slack < bestSlack) {
       bestSlack = slack;
       bestLineId = lineId;
