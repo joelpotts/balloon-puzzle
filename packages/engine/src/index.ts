@@ -18,3 +18,5 @@ export type {
   Tier,
 } from './types.js';
 export { ENGINE_VERSION, FORMAT_VERSION, GENERATOR_VERSION } from './version.js';
+export { computeTargets, evaluate, findMistakes, isSolved } from './rules.js';
+export type { Evaluation, LineEval, LineStatus } from './rules.js';
