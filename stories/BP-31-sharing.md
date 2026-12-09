@@ -47,6 +47,9 @@ https://example.org/#/daily
 ### WinDialog (daily)
 Adds a **Share result** button, and also shows the streak.
 
+## Existing code (as built in BP-33)
+- Three themes exist (balloons, plain, bubblewrap). Share text must use the active theme's `shareGlyphs` and `strings`. Add a Bubble wrap case to the share E2E.
+
 ## Acceptance criteria
 - [ ] Unit snapshot tests for `buildDailyShare` (plain and balloons glyph sets, hour-plus times, a week spanning a month boundary).
 - [ ] Unit tests for `shareText` fallbacks with mocked `navigator`.

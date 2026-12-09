@@ -59,6 +59,9 @@ Players get one shared puzzle a day from the static files, with results, streaks
 - Check and Hint enable only when `game.solution !== null`; the daily route must set it from the file. `hintsUsed`, `checksUsed` and the timer's `elapsedMs` are real now and saved with the game, so results and streaks can read them.
 - `ContinueCard` skips daily games (`src/newPuzzle/continueGame.ts`).
 
+## Existing code (as built in BP-22)
+- Daily files: `apps/web/public/daily/YYYY/YYYY-MM-DD.json` with `meta.daily = { date, number, weekday }`, plus `manifest.json` `{ first, last, files, generatorVersions }`. **No real files exist yet** (OPEN-QUESTION Q9: `DAILY_EPOCH` is a placeholder; run `pnpm daily:build` only once it is decided). Test against the week of fixtures in `packages/cli/test/fixtures/daily/` (2027-01-01 to 2027-01-07), served in E2E.
+
 ## Acceptance criteria
 - [ ] Unit tests for streak logic:
   - empty history

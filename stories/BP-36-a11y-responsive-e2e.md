@@ -54,6 +54,9 @@ Verify that each exists, and add the missing ones:
 - The Reduced motion setting (System / On / Off) is saved but nothing reads it yet: make the pop animation and any transitions follow it (System = `prefers-reduced-motion`).
 - At 360×640 the toolbar wraps and the Hint button sits below the fold; check the mobile layout of the play view.
 - ContinueCard can't show difficulty because saves don't store the tier.
+- BP-35: a touch drag that starts on a piece blocks page scrolling from that piece (`preventDefault` on `touchmove`); scrolling from elsewhere works. Only synthetic touch events were tested: check on a real iPhone and Android phone.
+- BP-34: the Help page wasn't checked in dark mode or with reduced motion; on phones the shortcut list pushes "Try it" down. The first-run card stays until dismissed.
+- BP-33: `useMotionReduced` is duplicated in `themes/balloons` and `themes/bubblewrap` (move it to a shared theme folder). The under-clue wording "too many popped/pressed" reads oddly in both themes.
 
 ## Acceptance criteria
 - [ ] `docs/a11y-audit.md` committed, with all serious issues fixed, or ticketed with a justification.
