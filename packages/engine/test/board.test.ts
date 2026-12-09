@@ -109,6 +109,7 @@ describe('validatePuzzle', () => {
     ['too many column targets', { colTargets: [0, 0, 0, 0] }],
     ['a negative target', { rowTargets: [0, -1, 0] }],
     ['a target above the size', { colTargets: [0, 4, 0] }],
+    ['row and column totals that differ', { rowTargets: [3, 0, 0], colTargets: [1, 1, 0] }],
   ])('rejects %s with BAD_TARGETS', (_name, overrides) => {
     expect(errorOf(puzzleOf(threeRows(), overrides)).code).toBe('BAD_TARGETS');
   });
@@ -132,23 +133,23 @@ describe('buildBoard', () => {
   });
 
   it('lists the pieces touching a line in ascending order', () => {
-    expect(board.linePieces[3]).toEqual([3, 7, 8]);
-    expect(board.linePieces[4]).toEqual([7, 8, 9]);
+    expect(board.linePieces[3]).toEqual([8, 9, 10]);
+    expect(board.linePieces[7]).toEqual([1, 7, 9, 12]);
+  });
+
+  it('weighs each piece by its width in a row and its height in a column', () => {
+    // Row 4 holds I (1 wide), J (3 wide) and K; column 3 holds B (2 tall), H, J and M.
+    expect(board.lineWeights[3]).toEqual([1, 3, 1]);
+    expect(board.lineWeights[7]).toEqual([2, 1, 1, 1]);
   });
 
   it('lists the lines touched by a piece in ascending order', () => {
-    expect(board.pieceLines[8]).toEqual([3, 4, 6, 7, 8]);
-    expect(board.pieceLines[0]).toEqual([0, 5, 6]);
+    expect(board.pieceLines[9]).toEqual([3, 5, 6, 7]);
+    expect(board.pieceLines[0]).toEqual([0, 5]);
   });
 
   it('maps each cell to the piece covering it', () => {
-    expect(board.cellPiece).toEqual([
-      ...[0, 0, 1, 2, 2],
-      ...[3, 4, 1, 2, 2],
-      ...[3, 5, 5, 6, 7],
-      ...[3, 8, 8, 8, 7],
-      ...[9, 8, 8, 8, 7],
-    ]);
+    expect(board.cellPiece).toEqual(board5Cells());
   });
 
   it('keeps the puzzle it was built from', () => {
@@ -212,11 +213,11 @@ describe('tilingFromCells', () => {
 /** Row-major piece labels of example5, derived from the PLAN §3.3 ASCII picture. */
 function board5Cells(): number[] {
   return [
-    ...[0, 0, 1, 2, 2],
-    ...[3, 4, 1, 2, 2],
-    ...[3, 5, 5, 6, 7],
-    ...[3, 8, 8, 8, 7],
-    ...[9, 8, 8, 8, 7],
+    ...[0, 1, 1, 2, 3],
+    ...[4, 1, 1, 2, 5],
+    ...[4, 6, 7, 8, 5],
+    ...[9, 9, 9, 8, 10],
+    ...[11, 12, 12, 12, 13],
   ];
 }
 
@@ -248,6 +249,19 @@ describe('structural facts (PLAN §2) on random tilings', () => {
         expect(new Set(lineSets).size).toBe(lineSets.length);
       }),
       { seed: 42, numRuns: 200 },
+    );
+  });
+
+  it('gives every line weights that add up to the size', () => {
+    fc.assert(
+      fc.property(randomBoards, (board) => {
+        const totals = board.lineWeights.map((weights) =>
+          weights.reduce((sum, weight) => sum + weight, 0),
+        );
+
+        expect(totals.every((total) => total === board.puzzle.size)).toBe(true);
+      }),
+      { seed: 42, numRuns: 100 },
     );
   });
 

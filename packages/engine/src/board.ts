@@ -30,13 +30,24 @@ export function buildBoard(puzzle: Puzzle): Board {
   const linePieces = lines.map((_, lineId) =>
     pieces.filter((piece) => pieceTouchesLine(size, piece, lineId)).map((piece) => piece.id),
   );
+  const lineWeights = linePieces.map((pieceIds, lineId) =>
+    pieceIds.map((pieceId) => weightInLine(size, pieces[pieceId]!, lineId)),
+  );
 
-  return { puzzle, lines, linePieces, pieceLines, cellPiece };
+  return { puzzle, lines, linePieces, lineWeights, pieceLines, cellPiece };
 }
 
 /**
- * Checks an untrusted, in-memory puzzle: shape, bounds, perfect tiling, canonical order and
- * target ranges (PLAN.md §3.3). Does not check uniqueness of the solution.
+ * The cells a piece covers in one line it touches (PLAN.md §2 fact 1): its width in a row, its
+ * height in a column. Line ids are rows `0..N-1`, then columns.
+ */
+export function weightInLine(size: number, piece: Readonly<Piece>, lineId: number): number {
+  return lineId < size ? piece.width : piece.height;
+}
+
+/**
+ * Checks an untrusted, in-memory puzzle: shape, bounds, perfect tiling, canonical order,
+ * target ranges and Σ row targets = Σ column targets (PLAN.md §3.3). Does not check uniqueness of the solution.
  */
 export function validatePuzzle(input: unknown): Result<Puzzle> {
   if (!isRecord(input)) {
@@ -65,6 +76,13 @@ export function validatePuzzle(input: unknown): Result<Puzzle> {
     findBadTarget(size, rowTargets, 'rowTargets') ?? findBadTarget(size, colTargets, 'colTargets');
   if (badTargets) {
     return badTargets;
+  }
+  if (sum(rowTargets) !== sum(colTargets)) {
+    // PLAN.md §2 fact 5: both sums count the standing cells, so they must agree.
+    return fail(
+      'BAD_TARGETS',
+      'The row targets and the column targets must add up to the same total.',
+    );
   }
   return ok({ size, pieces: pieces.value, rowTargets, colTargets });
 }
@@ -233,6 +251,10 @@ function findBadTarget(
   return badIndex === UNCOVERED
     ? null
     : fail('BAD_TARGETS', `Each target must be between 0 and ${size}.`, `${name}[${badIndex}]`);
+}
+
+function sum(values: readonly number[]): number {
+  return values.reduce((total, value) => total + value, 0);
 }
 
 function cellsOfPiece(size: number, piece: Piece): number[] {

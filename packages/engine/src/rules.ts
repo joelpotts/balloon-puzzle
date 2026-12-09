@@ -1,21 +1,21 @@
 import type { Board, LineRef, Marks, Solution } from './types.js';
 import { Mark } from './types.js';
 
-/** How a line's standing count compares with its target: below, equal to, or above it. */
+/** How a line's standing cells compare with its target: below, equal to, or above it. */
 export type LineStatus = 'under' | 'exact' | 'over';
 
-/** One row or column checked against its target (PLAN.md §3.2). */
+/** One row or column checked against its target; every count is in cells (PLAN.md §3.2). */
 export interface LineEval {
   line: LineRef;
   target: number;
-  /** Pieces touching the line that are `UNKNOWN` or `KEPT` (PLAN.md §2). */
+  /** Cells of the line covered by `UNKNOWN` or `KEPT` pieces (PLAN.md §2). */
   standing: number;
-  /** Pieces touching the line that are `KEPT`. */
+  /** Cells of the line covered by `KEPT` pieces. */
   kept: number;
-  /** Pieces touching the line that are `UNKNOWN`. */
+  /** Cells of the line covered by `UNKNOWN` pieces. */
   unknown: number;
   status: LineStatus;
-  /** Provably wrong: more kept pieces than the target, or fewer standing pieces than the target. */
+  /** Provably wrong: kept cells above the target, or standing cells below it. */
   broken: boolean;
 }
 
@@ -26,12 +26,13 @@ export interface Evaluation {
 }
 
 /**
- * Counts, for each row and column, the kept pieces touching it. A piece counts once per line
- * it touches, whatever its size (PLAN.md §2 fact 1). Used to derive clues from a solution.
+ * Counts, for each row and column, the cells covered by kept pieces. A kept piece adds its
+ * width to every row it crosses and its height to every column (PLAN.md §2 fact 1). Used to
+ * derive clues from a solution.
  */
 export function computeTargets(board: Board, kept: Solution): { rows: number[]; cols: number[] } {
   const { size } = board.puzzle;
-  const counts = board.lines.map((_, lineId) => countKeptOnLine(board, kept, lineId));
+  const counts = board.lines.map((_, lineId) => countKeptCells(board, kept, lineId));
   return { rows: counts.slice(0, size), cols: counts.slice(size) };
 }
 
@@ -53,11 +54,11 @@ export function evaluate(board: Board, marks: Marks): Evaluation {
 }
 
 /**
- * True when every line has exactly as many standing pieces as its target.
+ * True when every line has exactly as many standing cells as its target.
  * KEPT marks are not required to win.
  */
 export function isSolved(board: Board, marks: Marks): boolean {
-  // OPEN-QUESTION Q2: the win counts standing pieces only; kept marks stay optional (PLAN.md §11).
+  // OPEN-QUESTION Q2: the win counts standing cells only; kept marks stay optional (PLAN.md §11).
   return evaluate(board, marks).solved;
 }
 
@@ -77,14 +78,16 @@ export function findMistakes(board: Board, marks: Marks, solution: Solution): nu
 
 function evaluateLine(board: Board, marks: Marks, lineId: number, line: LineRef): LineEval {
   const target = targetOfLine(board, lineId);
+  const pieceIds = piecesOfLine(board, lineId);
+  const weights = weightsOfLine(board, lineId);
   let kept = 0;
   let unknown = 0;
-  for (const pieceId of piecesOfLine(board, lineId)) {
-    const mark = marks[pieceId];
+  for (let index = 0; index < pieceIds.length; index++) {
+    const mark = marks[pieceIds[index]!];
     if (mark === Mark.KEPT) {
-      kept++;
+      kept += weights[index]!;
     } else if (mark === Mark.UNKNOWN) {
-      unknown++;
+      unknown += weights[index]!;
     }
   }
   const standing = kept + unknown;
@@ -99,14 +102,16 @@ function evaluateLine(board: Board, marks: Marks, lineId: number, line: LineRef)
   };
 }
 
-function countKeptOnLine(board: Board, kept: Solution, lineId: number): number {
-  let count = 0;
-  for (const pieceId of piecesOfLine(board, lineId)) {
-    if (kept[pieceId] === true) {
-      count++;
+function countKeptCells(board: Board, kept: Solution, lineId: number): number {
+  const pieceIds = piecesOfLine(board, lineId);
+  const weights = weightsOfLine(board, lineId);
+  let cells = 0;
+  for (let index = 0; index < pieceIds.length; index++) {
+    if (kept[pieceIds[index]!] === true) {
+      cells += weights[index]!;
     }
   }
-  return count;
+  return cells;
 }
 
 function statusOf(standing: number, target: number): LineStatus {
@@ -132,6 +137,11 @@ function isMistake(mark: Mark | undefined, isKeptInSolution: boolean): boolean {
 /** Piece ids touching a line. Line ids come from a board built by `buildBoard`, so they exist. */
 function piecesOfLine(board: Board, lineId: number): number[] {
   return board.linePieces[lineId]!;
+}
+
+/** The weights of `piecesOfLine`, in the same order. */
+function weightsOfLine(board: Board, lineId: number): number[] {
+  return board.lineWeights[lineId]!;
 }
 
 /** The clue of a line. `buildBoard` checks that both target lists have `size` entries. */

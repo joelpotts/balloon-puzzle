@@ -59,55 +59,72 @@ function touchesLine(piece: Piece, line: LineRef): boolean {
   return piece.col <= line.index && line.index < piece.col + piece.width;
 }
 
-/** Recount of the standing pieces on a line, without using the board's indices. */
+/** Cells of a piece in a line it touches: its width in a row, its height in a column. */
+function weightIn(piece: Piece, line: LineRef): number {
+  return line.axis === 'row' ? piece.width : piece.height;
+}
+
+/** Recount of the standing cells on a line, without using the board's indices. */
 function geometricStanding(pieces: readonly Piece[], marks: Marks, line: LineRef): number {
-  return pieces.filter((piece) => touchesLine(piece, line) && marks[piece.id] !== Mark.REMOVED)
-    .length;
+  return pieces
+    .filter((piece) => touchesLine(piece, line) && marks[piece.id] !== Mark.REMOVED)
+    .reduce((cells, piece) => cells + weightIn(piece, line), 0);
 }
 
 describe('computeTargets', () => {
   it('derives the PLAN §3.3 clues from the example solution', () => {
     const targets = computeTargets(example5Board, example5Solution);
 
-    expect(targets).toEqual({ rows: [2, 2, 3, 2, 1], cols: [2, 1, 1, 1, 1] });
+    expect(targets).toEqual({ rows: [3, 4, 2, 1, 4], cols: [2, 3, 4, 3, 2] });
   });
 
-  it('counts a horizontal 1×3 once in its row and once in each of its columns', () => {
+  it('counts a kept 3-wide piece as 3 in its row and 1 in each of its columns', () => {
     const board = boardFromLabels(3, [0, 0, 0, 1, 2, 3, 4, 5, 6]);
     const keepOnlyFirst = [true, false, false, false, false, false, false];
 
     const targets = computeTargets(board, keepOnlyFirst);
 
-    expect(targets).toEqual({ rows: [1, 0, 0], cols: [1, 1, 1] });
+    expect(targets).toEqual({ rows: [3, 0, 0], cols: [1, 1, 1] });
   });
 
-  it('counts a 2×2 once in each of its 2 rows and 2 columns', () => {
+  it('counts a kept 2×2 as 2 in each of its 2 rows and 2 columns', () => {
     const board = boardFromLabels(3, [0, 0, 1, 0, 0, 2, 3, 4, 5]);
     const keepOnlyFirst = [true, false, false, false, false, false];
 
     const targets = computeTargets(board, keepOnlyFirst);
 
-    expect(targets).toEqual({ rows: [1, 1, 0], cols: [1, 1, 0] });
+    expect(targets).toEqual({ rows: [2, 2, 0], cols: [2, 2, 0] });
+  });
+
+  it('gives row and column totals that both equal the kept cells', () => {
+    const { rows, cols } = computeTargets(example5Board, example5Solution);
+    const keptCells = example5.pieces
+      .filter((piece) => example5Solution[piece.id])
+      .reduce((cells, piece) => cells + piece.width * piece.height, 0);
+
+    const sum = (values: number[]): number => values.reduce((total, value) => total + value, 0);
+
+    expect([sum(rows), sum(cols)]).toEqual([keptCells, keptCells]);
   });
 });
 
 describe('evaluate', () => {
-  it('counts a horizontal 1×3 once in its row and once in each of its columns', () => {
+  it('counts a standing 3-wide piece as 3 in its row and 1 in each of its columns', () => {
     const board = boardFromLabels(3, [0, 0, 0, 1, 2, 3, 4, 5, 6]);
     const marks = standingOnly(7, [0]);
 
     const standing = evaluate(board, marks).lines.map((lineEval) => lineEval.standing);
 
-    expect(standing).toEqual([1, 0, 0, 1, 1, 1]);
+    expect(standing).toEqual([3, 0, 0, 1, 1, 1]);
   });
 
-  it('counts a 2×2 once in each of its 2 rows and 2 columns', () => {
+  it('counts a standing 2×2 as 2 in each of its 2 rows and 2 columns', () => {
     const board = boardFromLabels(3, [0, 0, 1, 0, 0, 2, 3, 4, 5]);
     const marks = standingOnly(6, [0]);
 
     const standing = evaluate(board, marks).lines.map((lineEval) => lineEval.standing);
 
-    expect(standing).toEqual([1, 1, 0, 1, 1, 0]);
+    expect(standing).toEqual([2, 2, 0, 2, 2, 0]);
   });
 
   it('lists rows first and then columns, in line-id order', () => {
@@ -120,41 +137,41 @@ describe('evaluate', () => {
   });
 
   it.each([
-    // Row 0 of example5 is touched by pieces A, B and C (ids 0, 1, 2); its target is 2.
+    // Row 0 of example5 holds A, B, C and D (ids 0..3) covering 1, 2, 1 and 1 cells; target 3.
     {
-      name: 'under: fewer standing pieces than the target',
+      name: 'under: fewer standing cells than the target',
       overrides: { 0: Mark.REMOVED, 1: Mark.REMOVED },
-      expected: { standing: 1, status: 'under', broken: true },
+      expected: { standing: 2, status: 'under', broken: true },
     },
     {
-      name: 'exact: standing pieces equal the target',
-      overrides: { 2: Mark.REMOVED },
-      expected: { standing: 2, status: 'exact', broken: false },
+      name: 'exact: standing cells equal the target',
+      overrides: { 0: Mark.REMOVED, 3: Mark.REMOVED },
+      expected: { standing: 3, status: 'exact', broken: false },
     },
     {
-      name: 'over: more standing pieces than the target',
+      name: 'over: more standing cells than the target',
       overrides: {},
-      expected: { standing: 3, status: 'over', broken: false },
+      expected: { standing: 5, status: 'over', broken: false },
     },
     {
-      name: 'broken: more kept pieces than the target',
+      name: 'broken: more kept cells than the target',
       overrides: { 0: Mark.KEPT, 1: Mark.KEPT, 2: Mark.KEPT },
-      expected: { standing: 3, status: 'over', broken: true },
+      expected: { standing: 5, status: 'over', broken: true },
     },
   ])('reports $name for row 0', ({ overrides, expected }) => {
     const marks = marksWith(EXAMPLE5_PIECE_COUNT, overrides);
 
     const row0 = evaluate(example5Board, marks).lines[0];
 
-    expect(row0).toMatchObject({ target: 2, ...expected });
+    expect(row0).toMatchObject({ target: 3, ...expected });
   });
 
-  it('reports kept and unknown counts that add up to the standing count', () => {
-    const marks = marksWith(EXAMPLE5_PIECE_COUNT, { 0: Mark.KEPT, 1: Mark.REMOVED });
+  it('reports kept and unknown cells that add up to the standing cells', () => {
+    const marks = marksWith(EXAMPLE5_PIECE_COUNT, { 0: Mark.REMOVED, 1: Mark.KEPT });
 
     const row0 = evaluate(example5Board, marks).lines[0];
 
-    expect(row0).toMatchObject({ kept: 1, unknown: 1, standing: 2 });
+    expect(row0).toMatchObject({ kept: 2, unknown: 2, standing: 4 });
   });
 
   it('is solved for the example solution marks', () => {
@@ -201,10 +218,10 @@ describe('findMistakes', () => {
 
   it('lists, in ascending order, removed-but-kept and kept-but-removed pieces', () => {
     const marks = solutionMarks(example5Solution);
-    marks[6] = Mark.REMOVED; // the solution keeps piece 6
-    marks[2] = Mark.KEPT; // the solution removes piece 2
+    marks[7] = Mark.REMOVED; // the solution keeps piece 7 (H)
+    marks[0] = Mark.KEPT; // the solution removes piece 0 (A)
 
-    expect(findMistakes(example5Board, marks, example5Solution)).toEqual([2, 6]);
+    expect(findMistakes(example5Board, marks, example5Solution)).toEqual([0, 7]);
   });
 
   it('never reports an UNKNOWN piece, even one the solution keeps', () => {
@@ -215,7 +232,7 @@ describe('findMistakes', () => {
 });
 
 describe('rules properties', () => {
-  it('evaluate agrees with a geometric recount of standing pieces', () => {
+  it('evaluate agrees with a geometric recount of standing cells', () => {
     fc.assert(
       fc.property(
         fc.array(markValues, { minLength: EXAMPLE5_PIECE_COUNT, maxLength: EXAMPLE5_PIECE_COUNT }),
@@ -230,7 +247,7 @@ describe('rules properties', () => {
     );
   });
 
-  it('computeTargets agrees with a geometric recount of kept pieces', () => {
+  it('computeTargets agrees with a geometric recount of kept cells', () => {
     fc.assert(
       fc.property(
         fc.array(solutionValues, {
@@ -241,8 +258,9 @@ describe('rules properties', () => {
           const { rows, cols } = computeTargets(example5Board, solution);
 
           const keptOn = (line: LineRef): number =>
-            example5.pieces.filter((piece) => touchesLine(piece, line) && solution[piece.id])
-              .length;
+            example5.pieces
+              .filter((piece) => touchesLine(piece, line) && solution[piece.id])
+              .reduce((cells, piece) => cells + weightIn(piece, line), 0);
           const expectedRows = rows.map((_, index) => keptOn({ axis: 'row', index }));
           const expectedCols = cols.map((_, index) => keptOn({ axis: 'col', index }));
           expect({ rows, cols }).toEqual({ rows: expectedRows, cols: expectedCols });
