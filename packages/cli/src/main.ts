@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { parseCommandArgs } from './args.js';
 import type { Command } from './command.js';
+import { dailyCommand } from './commands/daily.js';
 import { decodeCommand } from './commands/decode.js';
 import { encodeCommand } from './commands/encode.js';
 import { generateCommand } from './commands/generate.js';
@@ -20,6 +21,7 @@ const COMMANDS: readonly Command[] = [
   validateCommand,
   encodeCommand,
   decodeCommand,
+  dailyCommand,
   statsCommand,
 ];
 const ROOT_HELP_FLAGS = ['--help', '-h'];

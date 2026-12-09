@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { buildBoard, generate, toAscii } from '@game/engine';
+import { generate } from '@game/engine';
 import type { GenerateParams, Result } from '@game/engine';
 
 import { chooseFormat } from '../args.js';
@@ -11,7 +11,7 @@ import type { Command } from '../command.js';
 import { ExitCode, USAGE_ERROR_CODE, exitCodeForGenerateError } from '../exitCodes.js';
 import { readOptionalInteger, readRequiredInteger, readTier } from '../flagValues.js';
 import { clearProgress, writeError, writeJson, writeProgress, writeText } from '../io.js';
-import { produce } from '../produce.js';
+import { asciiBlock, produce } from '../produce.js';
 import type { Produced } from '../produce.js';
 import { fail, ok } from '../util/result.js';
 
@@ -193,12 +193,6 @@ function printProduced(produced: readonly Produced[], format: Format): void {
     return;
   }
   writeText(produced.map(asciiBlock).join('\n\n'));
-}
-
-function asciiBlock({ generated, code }: Produced): string {
-  const { seed, generatorVersion, grade, attempts, puzzle } = generated;
-  const header = `seed: ${seed}  generator: v${String(generatorVersion)}  tier: ${grade.tier}  score: ${String(grade.score)}  attempts: ${String(attempts)}`;
-  return [header, toAscii(buildBoard(puzzle)), `code: ${code}`].join('\n');
 }
 
 async function writeFiles(outDir: string, produced: readonly Produced[]): Promise<void> {

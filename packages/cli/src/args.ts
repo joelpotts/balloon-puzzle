@@ -22,6 +22,11 @@ const OPTION_DEFINITIONS = {
   samples: { type: 'string' },
   'dump-stuck': { type: 'string' },
   profile: { type: 'string' },
+  date: { type: 'string' },
+  from: { type: 'string' },
+  to: { type: 'string' },
+  today: { type: 'string' },
+  force: { type: 'boolean' },
 } as const;
 
 /** Flags that take a value, with the `CommandArgs` field each one fills. */
@@ -39,13 +44,17 @@ const VALUE_FLAGS = {
   samples: 'samples',
   'dump-stuck': 'dumpStuck',
   profile: 'profile',
+  date: 'date',
+  from: 'from',
+  to: 'to',
+  today: 'today',
 } as const;
 type ValueFlag = keyof typeof VALUE_FLAGS;
 
 const ALWAYS_ALLOWED_FLAGS = ['help', 'debug'];
 
 /** Options a command may accept on top of the always-allowed `--help` and `--debug`. */
-export type OptionalFlag = ValueFlag | 'steps';
+export type OptionalFlag = ValueFlag | 'steps' | 'force';
 
 /** The parsed command line of one command. */
 export interface CommandArgs {
@@ -54,6 +63,8 @@ export interface CommandArgs {
   isDebug: boolean;
   /** `--steps`: list every solver step. */
   hasSteps: boolean;
+  /** `--force`: overwrite existing files. */
+  hasForce: boolean;
   format?: string;
   code?: string;
   size?: string;
@@ -69,6 +80,14 @@ export interface CommandArgs {
   dumpStuck?: string;
   /** `--profile <file.json>`. */
   profile?: string;
+  /** `--date <YYYY-MM-DD>`. */
+  date?: string;
+  /** `--from <YYYY-MM-DD>`. */
+  from?: string;
+  /** `--to <YYYY-MM-DD>`. */
+  to?: string;
+  /** `--today <YYYY-MM-DD>`: replaces the machine's UTC date. */
+  today?: string;
 }
 
 /**
@@ -105,6 +124,7 @@ export function parseCommandArgs(
       isHelp: values.help === true,
       isDebug: values.debug === true,
       hasSteps: values.steps === true,
+      hasForce: values.force === true,
       ...valueFields,
     });
   } catch (error) {
