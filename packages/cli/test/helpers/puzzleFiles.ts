@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** Share code of the PLAN §3.3 5x5 example. */
-export const EXAMPLE5_CODE = 'AQVBUgQCkCIyEhERng';
+export const EXAMPLE5_CODE = 'AQUFEBEAGACANCFCNDIt';
 
 export const EXAMPLE5_PATH = fileURLToPath(new URL('../fixtures/example5.json', import.meta.url));
 

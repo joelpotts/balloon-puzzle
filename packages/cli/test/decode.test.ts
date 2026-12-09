@@ -30,7 +30,7 @@ describe('balloons decode', () => {
 
     const decoded = await runCli(['decode', encoded.stdout.trim()]);
 
-    expect(JSON.parse(decoded.stdout)).toMatchObject({ size: 5, rowTargets: [2, 2, 3, 2, 1] });
+    expect(JSON.parse(decoded.stdout)).toMatchObject({ size: 5, rowTargets: [3, 4, 2, 1, 4] });
   });
 
   it('draws the board with piece labels for --format ascii', async () => {
