@@ -1,0 +1,161 @@
+import { expect, test } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+
+const EXAMPLE5 = '/#/p/AQVBUgQCkCIyEhERng';
+/** Pieces to remove to solve the example (solution keep = 1101001100). */
+const WINNING_PIECES = [2, 4, 5, 8, 9];
+const LONG_PRESS_WAIT_MS = 450;
+const MOVE_PAST_TOLERANCE_PX = 9;
+
+function piece(page: Page, pieceId: number): Locator {
+  return page.locator(`[data-piece-id="${pieceId}"]`);
+}
+
+/** Taps on touch projects and clicks on desktop, as a player would. */
+async function activate(page: Page, pieceId: number, hasTouch: boolean): Promise<void> {
+  if (hasTouch) {
+    await piece(page, pieceId).tap();
+  } else {
+    await piece(page, pieceId).click();
+  }
+}
+
+/** Starts a touch press on a piece; the caller decides how it ends. */
+async function touchDown(target: Locator): Promise<{ x: number; y: number }> {
+  const box = await target.boundingBox();
+  if (box === null) {
+    throw new Error('piece is not visible');
+  }
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await target.dispatchEvent('pointerdown', { pointerType: 'touch', clientX: x, clientY: y });
+  return { x, y };
+}
+
+async function touchUp(target: Locator): Promise<void> {
+  await target.dispatchEvent('pointerup', { pointerType: 'touch' });
+}
+
+async function touchTap(target: Locator): Promise<void> {
+  await touchDown(target);
+  await touchUp(target);
+  await target.dispatchEvent('click', { detail: 1 });
+}
+
+test.describe('playing the example', () => {
+  test('removing the five winning pieces shows the win dialog', async ({ page }, testInfo) => {
+    await page.goto(EXAMPLE5);
+
+    for (const pieceId of WINNING_PIECES) {
+      await activate(page, pieceId, Boolean(testInfo.project.use.hasTouch));
+    }
+
+    const dialog = page.getByRole('dialog', { name: /solved/i });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'New puzzle' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Home' })).toBeVisible();
+  });
+
+  test('the board is locked and undo is disabled after the win', async ({ page }, testInfo) => {
+    await page.goto(EXAMPLE5);
+    for (const pieceId of WINNING_PIECES) {
+      await activate(page, pieceId, Boolean(testInfo.project.use.hasTouch));
+    }
+
+    await page.getByRole('button', { name: 'View board' }).click();
+
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+    await piece(page, 0).click({ force: true });
+    await expect(piece(page, 0)).toHaveAccessibleName(/undecided/);
+  });
+
+  test('marks are restored after a reload in the middle of a solve', async ({ page }, testInfo) => {
+    await page.goto(EXAMPLE5);
+    await activate(page, 2, Boolean(testInfo.project.use.hasTouch));
+    await activate(page, 4, Boolean(testInfo.project.use.hasTouch));
+
+    // Navigating away forces the save (pagehide), as a real reload does.
+    await page.reload();
+
+    await expect(piece(page, 2)).toHaveAccessibleName(/removed/);
+    await expect(piece(page, 4)).toHaveAccessibleName(/removed/);
+    await expect(piece(page, 5)).toHaveAccessibleName(/undecided/);
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeEnabled();
+  });
+
+  test('reset asks first and is undone in one step', async ({ page }, testInfo) => {
+    await page.goto(EXAMPLE5);
+    await activate(page, 2, Boolean(testInfo.project.use.hasTouch));
+    await activate(page, 4, Boolean(testInfo.project.use.hasTouch));
+
+    await page.getByRole('button', { name: 'Reset' }).click();
+    await page.getByRole('button', { name: 'Clear', exact: true }).click();
+    await expect(piece(page, 2)).toHaveAccessibleName(/undecided/);
+    await page.getByRole('button', { name: 'Undo' }).click();
+
+    await expect(piece(page, 2)).toHaveAccessibleName(/removed/);
+    await expect(piece(page, 4)).toHaveAccessibleName(/removed/);
+  });
+
+  test('right click marks a piece as kept', async ({ page }) => {
+    await page.goto(EXAMPLE5);
+
+    await piece(page, 0).click({ button: 'right' });
+
+    await expect(piece(page, 0)).toHaveAccessibleName(/kept/);
+  });
+});
+
+test.describe('touch input', () => {
+  test('a long-press marks a piece as kept', async ({ page }) => {
+    await page.goto(EXAMPLE5);
+    const target = piece(page, 0);
+
+    await touchDown(target);
+    await page.waitForTimeout(LONG_PRESS_WAIT_MS);
+    await touchUp(target);
+    await target.dispatchEvent('click', { detail: 1 });
+
+    await expect(target).toHaveAccessibleName(/kept/);
+  });
+
+  test('moving more than 8 px cancels the long-press', async ({ page }) => {
+    await page.goto(EXAMPLE5);
+    const target = piece(page, 0);
+
+    const { x, y } = await touchDown(target);
+    await target.dispatchEvent('pointermove', {
+      pointerType: 'touch',
+      clientX: x + MOVE_PAST_TOLERANCE_PX,
+      clientY: y,
+    });
+    await page.waitForTimeout(LONG_PRESS_WAIT_MS);
+    await touchUp(target);
+
+    await expect(target).toHaveAccessibleName(/undecided/);
+  });
+
+  test('a tap removes with the Remove tool and keeps with the Mark tool', async ({ page }) => {
+    await page.goto(EXAMPLE5);
+
+    await touchTap(piece(page, 0));
+    await page.getByRole('button', { name: 'Keep' }).click();
+    await touchTap(piece(page, 1));
+
+    await expect(piece(page, 0)).toHaveAccessibleName(/removed/);
+    await expect(piece(page, 1)).toHaveAccessibleName(/kept/);
+  });
+
+  test('with the Mark tool a long-press removes', async ({ page }) => {
+    await page.goto(EXAMPLE5);
+    await page.getByRole('button', { name: 'Keep' }).click();
+    const target = piece(page, 3);
+
+    await touchDown(target);
+    await page.waitForTimeout(LONG_PRESS_WAIT_MS);
+    await touchUp(target);
+    await target.dispatchEvent('click', { detail: 1 });
+
+    await expect(target).toHaveAccessibleName(/removed/);
+  });
+});

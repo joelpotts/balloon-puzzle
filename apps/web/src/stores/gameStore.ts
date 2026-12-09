@@ -68,6 +68,9 @@ export const useGameStore = defineStore('game', () => {
   const locked = computed(() => completedAt.value !== null);
   const canUndo = computed(() => !locked.value && history.value.past.length > 0);
   const canRedo = computed(() => !locked.value && history.value.future.length > 0);
+  const canReset = computed(
+    () => !locked.value && marks.value.some((mark) => mark !== Mark.UNKNOWN),
+  );
 
   let saveTimer: ReturnType<typeof setTimeout> | null = null;
   let hasUnsavedChanges = false;
@@ -225,6 +228,7 @@ export const useGameStore = defineStore('game', () => {
     locked,
     canUndo,
     canRedo,
+    canReset,
     load,
     act,
     undo,
