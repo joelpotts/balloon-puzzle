@@ -4,7 +4,7 @@ import { computed } from 'vue';
 import type { LineEval } from '@game/engine';
 
 import { useTheme } from '../../composables/useTheme';
-import { HINT_LABEL_WORDS, clueDisplay, clueLabel } from './boardLabels';
+import { HINT_LABEL_WORDS, clueBadge, clueDisplay, clueLabel } from './boardLabels';
 
 interface Props {
   line: LineEval;
@@ -20,16 +20,7 @@ const label = computed(() => {
   const text = clueLabel(line, strings.value);
   return highlighted ? `${text}, ${HINT_LABEL_WORDS}` : text;
 });
-const badge = computed(() => {
-  const { kind, delta } = display.value;
-  if (kind === 'exact') {
-    return '✓';
-  }
-  if (kind === 'over') {
-    return `−${delta}`;
-  }
-  return kind === 'under' ? `⚠ +${delta}` : '⚠';
-});
+const badge = computed(() => clueBadge(display.value));
 </script>
 
 <template>

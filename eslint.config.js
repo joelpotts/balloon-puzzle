@@ -280,7 +280,8 @@ export default defineConfig(
   },
   {
     files: ['apps/web/src/**/*.vue'],
-    ignores: ['apps/web/src/themes/**'],
+    // The credits carry the product name "Balloons" word for word (PLAN §13.3), in every theme.
+    ignores: ['apps/web/src/themes/**', 'apps/web/src/components/help/CreditsSection.vue'],
     rules: {
       'vue/no-restricted-syntax': [
         'error',

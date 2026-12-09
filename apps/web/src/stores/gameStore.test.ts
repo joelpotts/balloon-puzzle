@@ -9,7 +9,7 @@ import { EXAMPLE5_CODE, boardFromCode, marksFromDigits } from '../components/boa
 import { encodeMarks } from '../persistence/gameSave';
 import { gameKey, loadGamesIndex } from '../persistence/storage';
 import { nonUniqueCode } from '../engine/testPuzzles';
-import { SAVE_DEBOUNCE_MS, useGameStore } from './gameStore';
+import { SAVE_DEBOUNCE_MS, useGameStore, useTutorialGameStore } from './gameStore';
 import { useSettingsStore } from './settingsStore';
 
 const engine = vi.hoisted(() => ({ client: null as EngineClient | null }));
@@ -458,3 +458,51 @@ function validSave(overrides: Record<string, unknown>) {
     ...overrides,
   };
 }
+
+describe('useTutorialGameStore', () => {
+  it('plays a puzzle without writing a saved game or the games index', () => {
+    const tutorial = useTutorialGameStore();
+    tutorial.load(SOURCE, board);
+
+    solve(tutorial);
+    tutorial.flushSave();
+    vi.advanceTimersByTime(SAVE_DEBOUNCE_MS * 2);
+
+    expect(tutorial.solved).toBe(true);
+    expect(localStorage.length).toBe(0);
+  });
+
+  it('does not restore a game the play store saved for the same code', () => {
+    const game = newGame();
+    game.act(0, 'primary');
+    game.flushSave();
+    const tutorial = useTutorialGameStore();
+
+    tutorial.load(SOURCE, board);
+
+    expect(tutorial.marks).toEqual(marksFromDigits('00000000000000'));
+    expect(tutorial.analysis.status).toBe('idle');
+  });
+
+  it('keeps the play store separate from the tutorial store', () => {
+    const game = newGame();
+    const tutorial = useTutorialGameStore();
+    tutorial.load(SOURCE, board);
+
+    tutorial.act(0, 'primary');
+
+    expect(game.marks[0]).toBe(Mark.UNKNOWN);
+  });
+
+  it('reads a click as remove or keep whatever the input mode setting is', () => {
+    useSettingsStore().settings.inputMode = 'cycle';
+    const tutorial = useTutorialGameStore();
+    tutorial.load(SOURCE, board);
+
+    tutorial.act(0, 'primary');
+    tutorial.act(1, 'secondary');
+
+    expect(tutorial.marks[0]).toBe(Mark.REMOVED);
+    expect(tutorial.marks[1]).toBe(Mark.KEPT);
+  });
+});

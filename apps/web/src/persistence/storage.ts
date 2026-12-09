@@ -7,6 +7,8 @@ export const SETTINGS_KEY = 'bp:v1:settings';
 export const GAMES_INDEX_KEY = 'bp:v1:games-index';
 export const DAILY_KEY = 'bp:v1:daily';
 export const SCHEMA_KEY = 'bp:schema';
+/** Set when the player dismisses the first-run card on Home (BP-34). */
+export const INTRO_DISMISSED_KEY = 'bp:v1:intro-dismissed';
 const GAME_KEY_PREFIX = 'bp:v1:game:';
 const APP_KEY_PREFIX = 'bp:';
 
@@ -126,6 +128,20 @@ export function clearAll(): void {
   for (const key of appKeys) {
     storage.removeItem(key);
   }
+}
+
+/** Whether any `bp:*` key exists, i.e. the app has been used in this browser before. */
+export function hasAppData(): boolean {
+  const storage = getStorage();
+  if (storage === null) {
+    return false;
+  }
+  for (let i = 0; i < storage.length; i++) {
+    if (storage.key(i)?.startsWith(APP_KEY_PREFIX)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /**

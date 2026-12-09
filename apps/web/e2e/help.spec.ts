@@ -1,0 +1,191 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+
+const PUZZLE_URL = /#\/p\/[A-Za-z0-9_-]+$/;
+const MAX_TUTORIAL_STEPS = 10;
+const SAVE_DEBOUNCE_WAIT_MS = 500;
+/** The tutorial's first piece is part of its solution (kept), so removing it is a wrong move. */
+const KEPT_PIECE = 0;
+
+/** The tutorial board by piece id (4×4); the solution keeps 0, 1, 2, 3, 6 and 7. */
+const ALL_PIECES = '[data-piece-id]';
+
+function tutorialStep(page: Page): Locator {
+  return page.getByRole('group', { name: 'Current step' });
+}
+
+function highlightedPieces(page: Page): Locator {
+  return page.locator(`${ALL_PIECES}[aria-label*="part of the hint"]`);
+}
+
+/** Every `bp:v1:game:*` entry and the games index, as the app stores them. */
+async function savedGames(page: Page): Promise<Record<string, string | null>> {
+  return page.evaluate(() => {
+    const entries: Record<string, string | null> = {
+      'bp:v1:games-index': localStorage.getItem('bp:v1:games-index'),
+    };
+    for (let index = 0; index < localStorage.length; index++) {
+      const key = localStorage.key(index) ?? '';
+      if (key.startsWith('bp:v1:game:')) {
+        entries[key] = localStorage.getItem(key);
+      }
+    }
+    return entries;
+  });
+}
+
+/** Does what the prompt says: remove with a click, keep with a right-click (a tap on touch). */
+async function carryOut(piece: Locator, isKeep: boolean, isMobile: boolean): Promise<void> {
+  if (!isKeep) {
+    await piece.click();
+  } else if (isMobile) {
+    await piece.tap();
+  } else {
+    await piece.click({ button: 'right' });
+  }
+}
+
+/** Follows the prompts until the last step is done. */
+async function completeTutorial(page: Page, isMobile: boolean): Promise<void> {
+  const done = tutorialStep(page).getByText("You've got it!");
+  for (let step = 0; step < MAX_TUTORIAL_STEPS && !(await done.isVisible()); step++) {
+    const prompt = (await tutorialStep(page).textContent()) ?? '';
+    const isKeep = /Mark the highlighted .* as /.test(prompt);
+    // Read the ids first: each move shrinks what is highlighted.
+    const pieceIds = await highlightedPieces(page).evaluateAll((pieces) =>
+      pieces.map((piece) => piece.getAttribute('data-piece-id')),
+    );
+    for (const pieceId of pieceIds) {
+      await carryOut(page.locator(`[data-piece-id="${pieceId}"]`), isKeep, isMobile);
+    }
+  }
+  await expect(done).toBeVisible();
+}
+
+test.describe('Help', () => {
+  test('lists the rules, the shortcuts and the credits', async ({ page }) => {
+    await page.goto('/#/help');
+
+    await expect(page.getByRole('heading', { name: 'Rules' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Credits' })).toBeVisible();
+    await expect(page.getByText('how many of its squares must still be covered')).toBeVisible();
+    await expect(
+      page.getByText('Balloons is not affiliated with or endorsed by Nikoli.'),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'https://www.nikoli.co.jp/en/puzzles/tilepaint/' }),
+    ).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  test('serves the generated license list', async ({ page }) => {
+    const response = await page.request.get('/licenses.txt');
+
+    expect(response.ok()).toBe(true);
+    expect(await response.text()).toContain('vue@');
+  });
+
+  test('has no accessibility violations', async ({ page }) => {
+    await page.goto('/#/help');
+    await expect(page.getByRole('heading', { name: 'Try it' })).toBeVisible();
+
+    const results = await new AxeBuilder({ page }).analyze();
+
+    expect(results.violations).toEqual([]);
+  });
+
+  test('completes the tutorial by following its prompts, then starts a puzzle', async ({
+    page,
+    isMobile,
+  }) => {
+    await page.goto('/#/help');
+    await expect(tutorialStep(page)).toContainText(/^Step 1 of \d/);
+
+    await completeTutorial(page, isMobile);
+    await page.getByRole('button', { name: 'Start a 6×6 easy puzzle' }).click();
+
+    await expect(page).toHaveURL(PUZZLE_URL);
+    await expect(page.locator('[data-analysis="unique"]')).toBeVisible();
+  });
+
+  test('takes back a wrong move', async ({ page }) => {
+    await page.goto('/#/help');
+    const piece = page.locator(`[data-piece-id="${KEPT_PIECE}"]`);
+
+    await piece.click();
+
+    const message = tutorialStep(page).getByText('Not quite, try again.');
+    await expect(message).toBeVisible();
+    await expect(piece).toHaveAccessibleName(/undecided/);
+    await expect(message).toBeHidden();
+  });
+
+  test('does not touch saved games or the games index', async ({ page, isMobile }) => {
+    await page.goto('/#/');
+    await page.getByRole('radio', { name: '6×6' }).check();
+    await page.getByRole('radio', { name: 'easy' }).check();
+    await page.getByRole('button', { name: 'Start' }).click();
+    await expect(page).toHaveURL(PUZZLE_URL);
+    await page.locator('[data-piece-id="0"]').click();
+    await page.getByRole('link', { name: 'Help' }).click();
+    // Leaving the play screen writes its game one last time; the tutorial starts after that.
+    await expect(page.getByRole('heading', { name: 'Try it' })).toBeVisible();
+    await page.waitForTimeout(SAVE_DEBOUNCE_WAIT_MS);
+    const before = await savedGames(page);
+
+    const wrongPiece = page.locator(`[data-piece-id="${KEPT_PIECE}"]`);
+    await wrongPiece.click();
+    await expect(wrongPiece).toHaveAccessibleName(/undecided/);
+    await completeTutorial(page, isMobile);
+    await page.waitForTimeout(SAVE_DEBOUNCE_WAIT_MS);
+
+    expect(Object.keys(before).length).toBeGreaterThan(1);
+    expect(await savedGames(page)).toEqual(before);
+  });
+
+  test('is playable with the keyboard alone', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Keyboard play is a desktop feature.');
+    await page.goto('/#/help');
+    const [firstId] = await highlightedPieces(page).evaluateAll((pieces) =>
+      pieces.map((piece) => piece.getAttribute('data-piece-id')),
+    );
+    const piece = page.locator(`[data-piece-id="${firstId}"]`);
+
+    await piece.focus();
+    await page.keyboard.press('k');
+
+    // Step 1 keeps pieces, so K is right; the move sticks and the live region says so.
+    await expect(piece).toHaveAccessibleName(/kept$/);
+    await expect(page.locator('[aria-live="polite"]')).not.toBeEmpty();
+  });
+});
+
+test.describe('first visit', () => {
+  test('shows the "New here?" card, which links to the help and can be dismissed for good', async ({
+    page,
+  }) => {
+    await page.goto('/#/');
+    const card = page.getByRole('region', { name: 'New here?' });
+    await expect(card).toBeVisible();
+    await expect(card.getByRole('link', { name: 'Learn how to play' })).toHaveAttribute(
+      'href',
+      '#/help',
+    );
+
+    await card.getByRole('button', { name: 'Dismiss' }).click();
+    await expect(card).toBeHidden();
+    await page.reload();
+
+    await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
+    await expect(card).toBeHidden();
+  });
+
+  test('stays away once the app has stored anything', async ({ page }) => {
+    await page.goto('/#/');
+    await page.evaluate(() => localStorage.setItem('bp:schema', '0'));
+    await page.reload();
+
+    await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'New here?' })).toBeHidden();
+  });
+});
