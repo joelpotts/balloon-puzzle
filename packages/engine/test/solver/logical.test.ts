@@ -119,6 +119,13 @@ describe('solveLogically', () => {
     expect(result.steps).toHaveLength(2);
   });
 
+  it('reports solved when the puzzle is finished in exactly the step limit', () => {
+    const result = solveLogically(board, { maxLevel: 1, startMarks: keptAD, stepLimit: 5 });
+
+    expect(result.status).toBe('solved');
+    expect(result.steps).toHaveLength(5);
+  });
+
   it('only uses the techniques in the enabled list', () => {
     const result = solveLogically(board, { startMarks: keptAD, enabled: ['line-empty-full'] });
 

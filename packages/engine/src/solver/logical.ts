@@ -70,12 +70,17 @@ export function runLoop(
   stepLimit: number,
 ): { status: LogicalResult['status']; steps: Step[] } {
   const steps: Step[] = [];
-  while (steps.length < stepLimit) {
+  for (;;) {
+    // Check the outcome before the limit, so a puzzle solved in exactly `stepLimit` steps
+    // is reported as solved, not stuck.
     if (isContradictory(ctx)) {
       return { status: 'contradiction', steps };
     }
     if (isSolved(ctx)) {
       return { status: 'solved', steps };
+    }
+    if (steps.length >= stepLimit) {
+      return { status: 'stuck', steps };
     }
     const step = findFirstStep(ctx, techniques);
     if (!step) {
@@ -84,7 +89,6 @@ export function runLoop(
     applyStep(ctx, step);
     steps.push(step);
   }
-  return { status: 'stuck', steps };
 }
 
 /** Applies a step's decisions to the context and refreshes the lines they touch. */
