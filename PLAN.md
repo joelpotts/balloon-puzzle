@@ -65,7 +65,7 @@ How the rules are enforced:
 ├─ package.json              # workspace scripts: build, test, lint, typecheck, daily:build
 ├─ pnpm-workspace.yaml
 ├─ tsconfig.base.json        # strict: true, noUncheckedIndexedAccess, exactOptionalPropertyTypes
-├─ vitest.workspace.ts
+├─ vitest.config.ts         # test.projects: ['packages/*', 'apps/*'] (Vitest 5 has no workspace file)
 ├─ packages/
 │  ├─ engine/
 │  │  ├─ src/
@@ -853,7 +853,7 @@ export interface Theme {
 
 ## 8. Testing strategy
 
-Tooling: **Vitest** everywhere (same config style as Vite, fast, native TS and ESM) through a root `vitest.workspace.ts`. Add **fast-check** (dev-only) for property tests, **@vue/test-utils + happy-dom** for components, and **Playwright** for E2E and the cross-browser determinism check. Coverage target: engine ≥ 90 % lines.
+Tooling: **Vitest** everywhere (same config style as Vite, fast, native TS and ESM) through a root `vitest.config.ts` that lists the packages in `test.projects` (Vitest 5 replaced workspace files with projects). Add **fast-check** (dev-only) for property tests, **@vue/test-utils + happy-dom** for components, and **Playwright** for E2E and the cross-browser determinism check. Coverage target: engine ≥ 90 % lines.
 
 ### Engine unit tests
 - `rules`: targets for hand-made boards (incl. the 1×3 and 2×2 counting examples from the brief); `evaluate` statuses; `isSolved`; `findMistakes`.
@@ -904,7 +904,7 @@ Each milestone ends with something runnable and a green CI. Use small PRs, each 
 
 | # | Milestone | Deliverables | Done when |
 |---|---|---|---|
-| **M0** | Scaffold | pnpm workspace, tsconfig base, ESLint (+ engine restrictions), Prettier, Vitest workspace, CI (lint, typecheck, test, the engine "no deps" check) | `pnpm test` runs a trivial test in each package; CI green |
+| **M0** | Scaffold | pnpm workspace, tsconfig base, ESLint (+ engine restrictions), Prettier, Vitest projects config, CI (lint, typecheck, test, the engine "no deps" check) | `pnpm test` runs a trivial test in each package; CI green |
 | **M1** | Engine core | types, rng, board/validate, rules, history, JSON + code serialization, `toAscii` | unit tests incl. the §3.4 test vector; `node -e` script prints the §3.3 ASCII from its JSON |
 | **M2** | Solver | `countSolutions`; techniques T1–T5 and T7 (T6 behind a flag); `solveLogically`, `nextStep`; technique fixtures | example log matches §4; soundness and brute-force properties pass |
 | **M3** | Generator + grader | tiling, profiles, repair, `generate`, `grade`, grading config; golden tests; perf bench script | property suite green; golden file committed; perf table §3.10 met (or combos dropped and documented) |
