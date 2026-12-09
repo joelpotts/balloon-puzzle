@@ -64,6 +64,11 @@ balloons stats --size <n> --difficulty <t> --samples <k> [--seed <s>=bench] [--f
 - `docs/playtest/README.md` gives instructions: solve each puzzle, record the time and a felt difficulty (1–5), and log the results in a shared sheet with columns `code, size, felt (1-5), minutes, gave up?, notes`.
 - **The story is complete without the playtest results.** Results feed a follow-up tuning story.
 
+## Existing code (as built in BP-15)
+- Read `Generated.debug`: `{ uniqueFirstTry, uniqueAfterRepair, repairs, rejections: Record<RejectionReason, number> }` with reasons `searchLimit`, `noMerge`, `repairsExhausted`, `unrated`, `tierMiss`, `scoreMiss`. `debug` exists only on success; on failure only the message carries the counts. Measure wall time in the CLI.
+- BP-15's sweep (30 seeds per size × tier) found these slow combinations, candidates for "not offered": 12×12 easy (p50 7.0 s, p95 33 s), 12×12 medium (p50 1.9 s, p95 9.7 s), 11×11 easy (p50 0.96 s, p95 4.0 s), 11×11 medium (borderline, p95 1.7 s). Confirm with this story's own numbers.
+- `--profile` files are validated by `generate` (`BAD_PARAMS` with a `profile.*` path).
+
 ## Acceptance criteria
 - [ ] `stats` command implemented with tests (small k, JSON shape, deterministic with a fixed seed except for timing fields).
 - [ ] `docs/calibration.md` committed with every section above.

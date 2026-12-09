@@ -40,6 +40,9 @@ export const DAILY_SCHEDULE: Record<1|2|3|4|5|6|7, { size: number; tier: Tier; m
 - `dailyParams` returns `{ size, tier, minScore, weekday }` from the schedule.
 - Changing the schedule changes generator output for dailies, so it **bumps `GENERATOR_VERSION`** (mention this in a code comment).
 
+## Existing code (as built in BP-15)
+- `generate` returns `GENERATION_FAILED` after `maxAttempts` (default 2000) when a `minScore`/`maxScore` band is out of reach for that tier and size. Pick daily score bands from measured percentiles (BP-21), not by guess.
+
 ## Acceptance criteria
 - [ ] `weekdayOf('2026-12-09') === 3` (Wednesday), `weekdayOf('2027-01-01') === 5` (Friday), and `weekdayOf('2000-01-01') === 6` (Saturday).
 - [ ] Leap years: `isIsoDate('2028-02-29')` is true and `isIsoDate('2027-02-29')` is false; `addDays('2028-02-28', 1) === '2028-02-29'`.

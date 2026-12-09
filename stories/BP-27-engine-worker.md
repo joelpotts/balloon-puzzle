@@ -46,6 +46,9 @@ Run the heavy engine calls (generation, uniqueness check, grading) off the main 
 ## Existing code (as built in BP-25)
 - `gameStore.ts` computes the solution with `solveOnMainThread` (boards of ≤ 60 pieces, `countSolutions` with `nodeLimit` 100,000; otherwise `null`). Replace it with the worker call and drop the 60-piece cap.
 
+## Existing code (as built in BP-15)
+- `generate` is synchronous and checks `hooks.shouldAbort` once per attempt, so a cancel message can't reach it mid-call: keep `cancel()` = `worker.terminate()` as specified. Use `onProgress(attempt)` for progress messages.
+
 ## Acceptance criteria
 - [ ] Unit tests for the RPC client with a fake Worker: id matching, error propagation, cancel rejects pending calls, timeout.
 - [ ] E2E: open the example code; Check and Hint become enabled after analysis. Open a crafted non-unique code (generate one in the test from a 2×2 of 1×1s with all targets 1: `encodeCode` in Node during test setup) and the banner shows.

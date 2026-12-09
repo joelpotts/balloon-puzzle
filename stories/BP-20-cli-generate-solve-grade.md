@@ -65,6 +65,10 @@ JSON for example5:
 - Tests spawn the built CLI with `runCli` (`test/helpers/runCli.ts`, supports `stdin`); `vitest.config.mjs` builds engine and CLI in `globalSetup`.
 - `validate` prints its verdict on stdout even for exit 4 (PLAN §5); follow the same rule for verdict-style output.
 
+## Existing code (as built in BP-15)
+- Map `generate` errors to exit codes: `BAD_PARAMS` → 2 (usage) or 3 (bad profile file), `GENERATION_FAILED` → 5, `ABORTED` → 1. The `GENERATION_FAILED` message includes the attempt count and rejection counts.
+- `--count` seeds `<seed>#k` must still be ≤ 64 characters: `generate` returns `BAD_PARAMS` otherwise.
+
 ## Acceptance criteria
 - [ ] Golden tests for the `solve --steps` text and `grade` JSON for example5.
 - [ ] `generate --seed x --size 6 --difficulty easy` is byte-identical across two runs, and `--count 3` gives 3 distinct puzzles.

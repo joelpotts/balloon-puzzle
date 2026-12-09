@@ -30,6 +30,11 @@ Already in BP-03. Reference them here; there's no need to duplicate.
 ### 4. Cross-runtime
 Use **Vitest browser mode** (`@vitest/browser` + the `playwright` provider) for a dedicated `engine-browser` Vitest project, run via the engine script **`test:browser`** (the `generator-version-bump` skill relies on this name). It runs `generate.test.ts` and `rng.test.ts` in Chromium, WebKit and Firefox. Install the Playwright browsers in CI (`pnpm exec playwright install --with-deps`).
 
+## Existing code (as built in BP-15)
+- `generate(seed, params, hooks?)` in `packages/engine/src/generator/generate.ts`, exported from `@game/engine` with `GenerateParams`, `Generated` (incl. `debug`), `GenerateHooks`, `GenerateDebug`, `RejectionReason`. `GENERATOR_VERSION` is still 1: these goldens freeze version 1.
+- Keep the CI golden set fast: 11×11 and 12×12 **easy/medium** take seconds and up to ~1,900 attempts (BP-15 sweep); prefer sizes ≤ 10 for easy/medium and 12×12 only for hard/expert.
+- Cross-process determinism is already tested by spawning `node --import scripts/tsResolveHook.mjs`; reuse that pattern.
+
 ## Acceptance criteria
 - [ ] Changing one profile weight in BP-14 makes the golden test fail with the message above (verify locally and revert).
 - [ ] Browser-mode project passes in all three browsers in CI. Total golden runtime in CI is < 2 min.
