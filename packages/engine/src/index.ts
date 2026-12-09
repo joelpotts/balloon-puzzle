@@ -2,6 +2,8 @@
 export const ENGINE_PLACEHOLDER = 'engine';
 
 export { buildBoard, tilingFromCells, validatePuzzle } from './board.js';
+export { createRng } from './rng.js';
+export type { Rng } from './rng.js';
 export { Mark } from './types.js';
 export type {
   Axis,
