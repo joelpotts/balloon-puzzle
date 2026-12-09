@@ -11,7 +11,7 @@ const emit = defineEmits<{
 const router = useRouter();
 const { theme } = useTheme();
 
-// BP-28 gives "New puzzle" its own route; until then both buttons lead to the home page.
+// "New puzzle" goes to the home screen, where the New puzzle panel starts the next game.
 function handleNavigate(): void {
   void router.push('/');
 }

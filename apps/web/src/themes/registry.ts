@@ -20,3 +20,9 @@ export function isThemeId(value: unknown): value is ThemeId {
 export function loadTheme(id: ThemeId): Promise<Theme> {
   return THEME_LOADERS[id]();
 }
+
+/** Theme ids with the name shown in the settings screen, in display order. */
+export const THEME_OPTIONS: readonly { id: ThemeId; label: string }[] = [
+  { id: 'balloons', label: 'Balloons' },
+  { id: 'plain', label: 'Plain' },
+];

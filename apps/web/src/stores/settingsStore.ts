@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia';
 import { reactive, watch } from 'vue';
 
+import type { Tier } from '@game/engine';
+
 import { SETTINGS_KEY, load, save } from '../persistence/storage';
 import { DEFAULT_THEME_ID, isThemeId } from '../themes/registry';
 import type { ThemeId } from '../themes/registry';
@@ -15,6 +17,26 @@ export interface Settings {
   sound: boolean;
   reducedMotion: ReducedMotion;
   showTimer: boolean;
+  /** Size last chosen on the New puzzle panel. */
+  lastSize: number;
+  /** Difficulty last chosen on the New puzzle panel. */
+  lastTier: Tier;
+}
+
+/** Smallest and largest board size free play offers (PLAN §6.2). */
+export const MIN_SIZE = 5;
+export const MAX_SIZE = 12;
+
+/** Every difficulty, easiest first. */
+export const TIERS: readonly Tier[] = ['easy', 'medium', 'hard', 'expert'];
+
+/** Whether `value` is a difficulty the engine knows. */
+export function isTier(value: unknown): value is Tier {
+  return TIERS.some((tier) => tier === value);
+}
+
+function isSize(value: unknown): value is number {
+  return Number.isInteger(value) && (value as number) >= MIN_SIZE && (value as number) <= MAX_SIZE;
 }
 
 /** Settings used on first run and whenever stored settings are unusable. */
@@ -24,9 +46,14 @@ export const DEFAULT_SETTINGS: Settings = {
   sound: false,
   reducedMotion: 'system',
   showTimer: true,
+  lastSize: 6,
+  lastTier: 'easy',
 };
 
-function isSettings(value: unknown): value is Settings {
+/** The stored shape: settings added after the first release may be missing and get defaults. */
+type StoredSettings = Omit<Settings, 'lastSize' | 'lastTier'> & Partial<Settings>;
+
+function isSettings(value: unknown): value is StoredSettings {
   if (typeof value !== 'object' || value === null) {
     return false;
   }
@@ -38,13 +65,16 @@ function isSettings(value: unknown): value is Settings {
     (candidate.reducedMotion === 'system' ||
       candidate.reducedMotion === 'on' ||
       candidate.reducedMotion === 'off') &&
-    typeof candidate.showTimer === 'boolean'
+    typeof candidate.showTimer === 'boolean' &&
+    (candidate.lastSize === undefined || isSize(candidate.lastSize)) &&
+    (candidate.lastTier === undefined || isTier(candidate.lastTier))
   );
 }
 
 export const useSettingsStore = defineStore('settings', () => {
   const settings = reactive<Settings>({
-    ...load(SETTINGS_KEY, DEFAULT_SETTINGS, isSettings),
+    ...DEFAULT_SETTINGS,
+    ...load<StoredSettings>(SETTINGS_KEY, DEFAULT_SETTINGS, isSettings),
   });
 
   watch(settings, () => save(SETTINGS_KEY, { ...settings }), { deep: true, flush: 'sync' });

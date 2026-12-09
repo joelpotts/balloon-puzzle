@@ -48,6 +48,18 @@ export interface Analysis {
   grade: Grade | null;
 }
 
+/** What is already known about a puzzle the app just generated, so `load` can skip `analyse`. */
+export interface KnownAnalysis {
+  /** The solution as a '0'/'1' string ('1' = kept), as the worker returns it. */
+  solution: string;
+  grade: Grade;
+}
+
+/** Options for {@link useGameStore}'s `load`. */
+export interface LoadOptions {
+  known?: KnownAnalysis;
+}
+
 const NO_ANALYSIS: Analysis = { status: 'idle', grade: null };
 
 /** A worker '0'/'1' solution string as a `Solution` ('1' = kept). */
@@ -87,6 +99,8 @@ export const useGameStore = defineStore('game', () => {
   let saveTimer: ReturnType<typeof setTimeout> | null = null;
   let hasUnsavedChanges = false;
   let areLeaveListenersAdded = false;
+  /** A fresh puzzle's analysis, waiting for the play screen to load that code. */
+  let handedOff: { code: string; known: KnownAnalysis } | null = null;
   /** Counts loads, so the answer for a puzzle that was replaced meanwhile is dropped. */
   let loadCount = 0;
 
@@ -180,8 +194,24 @@ export const useGameStore = defineStore('game', () => {
     }
   }
 
+  /** Remembers the analysis of a puzzle that was just generated; the next `load` of `code` uses it. */
+  function handOffAnalysis(code: string, known: KnownAnalysis): void {
+    handedOff = { code, known };
+  }
+
+  /** The known analysis for a source: passed in, or handed off for the same code (taken once). */
+  function takeKnown(newSource: GameSource, options: LoadOptions): KnownAnalysis | null {
+    const pending = handedOff;
+    handedOff = null;
+    if (options.known !== undefined) {
+      return options.known;
+    }
+    const isSameCode = newSource.kind === 'code' && pending?.code === newSource.code;
+    return isSameCode && pending !== null ? pending.known : null;
+  }
+
   /** Starts a puzzle, restoring its saved game when there is a valid one. */
-  function load(newSource: GameSource, newBoard: Board): void {
+  function load(newSource: GameSource, newBoard: Board, options: LoadOptions = {}): void {
     flushSave();
     addLeaveListeners();
     source.value = newSource;
@@ -195,7 +225,11 @@ export const useGameStore = defineStore('game', () => {
     completedAt.value = null;
     loadCount += 1;
     solution.value = null;
-    if (newSource.kind === 'code') {
+    const known = takeKnown(newSource, options);
+    if (known !== null) {
+      solution.value = solutionFromString(known.solution);
+      analysis.value = { status: 'unique', grade: known.grade };
+    } else if (newSource.kind === 'code') {
       analysis.value = { status: 'pending', grade: null };
       void analyseCode(newSource.code, loadCount);
     } else {
@@ -289,6 +323,7 @@ export const useGameStore = defineStore('game', () => {
     canRedo,
     canReset,
     load,
+    handOffAnalysis,
     act,
     clear,
     undo,
