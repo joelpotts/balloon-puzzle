@@ -35,3 +35,5 @@ export { ENGINE_VERSION, FORMAT_VERSION, GENERATOR_VERSION } from './version.js'
 export { PROFILES } from './generator/profiles.js';
 export type { ShapeWeight, SizeProfile } from './generator/profiles.js';
 export { randomTiling } from './generator/tiling.js';
+export { nextStep, solveLogically } from './solver/logical.js';
+export type { LogicalResult, SolveOptions, Step, TechniqueId } from './solver/types.js';
