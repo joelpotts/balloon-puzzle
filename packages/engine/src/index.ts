@@ -20,3 +20,13 @@ export type {
 export { ENGINE_VERSION, FORMAT_VERSION, GENERATOR_VERSION } from './version.js';
 export { computeTargets, evaluate, findMistakes, isSolved } from './rules.js';
 export type { Evaluation, LineEval, LineStatus } from './rules.js';
+export {
+  applyBatch,
+  applyMove,
+  emptyHistory,
+  pushBatch,
+  redo,
+  resetBatch,
+  undo,
+} from './history.js';
+export type { History, Move, MoveBatch } from './history.js';
