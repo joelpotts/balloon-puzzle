@@ -35,6 +35,10 @@ Freeze a small, documented public API, and write the README that serves as the *
    - **Credits:** the exact text from PLAN §13.3.
 4. Create the root `README.md` (short project overview, workspace commands, links to PLAN.md and the stories) with the same credit text.
 
+## Existing code (as built in BP-16, BP-17, BP-39)
+- The README's conventions for bumping `GENERATOR_VERSION` must link to `packages/engine/test/golden/generate.test.ts` and `CHANGELOG.md` (BP-16 criterion carried over: no README existed then).
+- Exports added since the stories were written, all needing README entries and the API snapshot: `line-fit` in `TechniqueId`, `Board.lineWeights`, the daily module (`DAILY_EPOCH`, `DAILY_SCHEDULE`, `DailyParams`, `DailySlot`, `isIsoDate`, `dailySeed`, `weekdayOf`, `daysBetween`, `addDays`, `dailyNumber`, `dailyParams`). Targets count cells.
+
 ## Acceptance criteria
 - [ ] The API snapshot test exists and passes.
 - [ ] Every exported symbol has TSDoc (add a lint rule such as `eslint-plugin-jsdoc` `require-jsdoc` for exported functions in the engine, or a simple custom test).

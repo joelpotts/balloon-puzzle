@@ -56,6 +56,11 @@ Generate from `DAILY_EPOCH` (BP-17; the placeholder until Q9 is answered) to +12
 - Engine: `dailySeed`, `dailyParams`, `dailyNumber`, `weekdayOf`, `addDays`, `daysBetween`, `isIsoDate`, `DAILY_EPOCH`, `DAILY_SCHEDULE` (`packages/engine/src/daily.ts`). Date functions throw `RangeError` outside 2000–2199. `dailyParams` omits `minScore` until BP-21 fills it in.
 - CLI: reuse the generate loop and `meta` building from `packages/cli/src/commands/generate.ts` (share it, don't copy it), and `writeJson`/`writeError`/`ExitCode`.
 
+## Existing code (as built in BP-16)
+- `packages/engine/test/golden/daily.test.ts` regenerates committed daily files and compares them. It takes the date from the file name and reads `meta.id`, `meta.generatorVersion` and `solution` (a `'0'/'1'` string): write files with exactly those fields.
+- `dailyParams` includes a `weekday` field; strip it before passing params to `generate` if you want the call to be exact.
+- Changing `DAILY_SCHEDULE` or score bands needs the `generator-version-bump` skill (`golden:update`, CHANGELOG.md entry).
+
 ## Acceptance criteria
 - [ ] CLI tests: a single date, a range, the skip-existing behaviour, `--force` refusal for past dates, manifest contents, ascii format.
 - [ ] CI job fails on each condition: a buffer that's too short, a tampered file (edit one target), and a modified existing file in a PR (simulate with a test repo, or document a manual verification in the PR).
