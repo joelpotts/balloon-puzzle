@@ -30,7 +30,7 @@ describe('toPuzzleFile', () => {
     const file = toPuzzleFile({
       puzzle: example5,
       solution: example5Solution,
-      meta: { score: 11, tier: 'medium', custom: 1, id: 'AQVBUgQCkCIyEhERng' },
+      meta: { score: 15, tier: 'medium', custom: 1, id: 'AQUFEBEAGACANCFCNDIt' },
     });
 
     expect(Object.keys(file)).toEqual([
@@ -78,7 +78,7 @@ describe('parsePuzzleFile', () => {
   it('keeps the meta of the example, including tier and score', () => {
     const result = parsePuzzleFile(example5Json);
 
-    expect(result.ok && result.value.file.meta).toMatchObject({ tier: 'medium', score: 11 });
+    expect(result.ok && result.value.file.meta).toMatchObject({ tier: 'medium', score: 15 });
   });
 
   it('ignores unknown top-level keys', () => {
@@ -148,7 +148,7 @@ describe('parsePuzzleFile', () => {
 
   it('passes through NOT_CANONICAL from validatePuzzle', () => {
     const json = freshJson();
-    json.pieces = [[0, 0, 2, 1], ...(json.pieces as number[][]).slice(1)].reverse();
+    json.pieces = [...(json.pieces as number[][])].reverse();
 
     expect(errorOf(json).code).toBe('NOT_CANONICAL');
   });
@@ -168,10 +168,10 @@ describe('parsePuzzleFile', () => {
   });
 
   it.each([
-    ['too short', '110100110'],
-    ['too long', '11010011001'],
-    ['not 0/1', '11010011a0'],
-    ['not a string', 1101001100],
+    ['too short', '0110100100101'],
+    ['too long', '011010010010110'],
+    ['not 0/1', '0110100100101a'],
+    ['not a string', 1101001001011],
   ])('rejects a solution that is %s with BAD_SOLUTION', (_name, solution) => {
     expect(errorOf({ ...freshJson(), solution })).toMatchObject({
       code: 'BAD_SOLUTION',
@@ -180,7 +180,7 @@ describe('parsePuzzleFile', () => {
   });
 
   it('rejects a solution that does not give the targets with SOLUTION_MISMATCH', () => {
-    expect(errorOf({ ...freshJson(), solution: '0000000000' }).code).toBe('SOLUTION_MISMATCH');
+    expect(errorOf({ ...freshJson(), solution: '00000000000000' }).code).toBe('SOLUTION_MISMATCH');
   });
 
   it.each([

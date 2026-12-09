@@ -6,17 +6,17 @@ import { example5, example5Solution } from './fixtures/example5.js';
 
 /** The PLAN §3.3 example with labels (story BP-08, golden 1). */
 const EXAMPLE5_LABELLED = [
-  '      2   1   1   1   1',
+  '      2   3   4   3   2',
   '    +---+---+---+---+---+',
-  ' 2  | A     | B | C     |',
-  '    +---+---+   +   +   +',
-  ' 2  | D | E |   |       |',
-  '    +   +---+---+---+---+',
-  ' 3  |   | F     | G | H |',
+  ' 3  | A | B     | C | D |',
+  '    +---+   +   +   +---+',
+  ' 4  | E |       |   | F |',
   '    +   +---+---+---+   +',
-  ' 2  |   | I         |   |',
-  '    +---+   +   +   +   +',
-  ' 1  | J |           |   |',
+  ' 2  |   | G | H | I |   |',
+  '    +---+---+---+   +---+',
+  ' 1  | J         |   | K |',
+  '    +---+---+---+---+---+',
+  ' 4  | L | M         | N |',
   '    +---+---+---+---+---+',
 ].join('\n');
 
@@ -45,21 +45,21 @@ describe('toAscii', () => {
     expect(toAscii(board, { labels: true })).toBe(EXAMPLE5_LABELLED);
   });
 
-  it('shows the solution keep 1101001100 with removed pieces as dots', () => {
+  it('shows the solution keep 01101001001011 with removed pieces as dots', () => {
     const board = buildBoard(example5);
 
     expect(toAscii(board, { labels: true, solution: example5Solution })).toMatchInlineSnapshot(`
-      "      2   1   1   1   1
+      "      2   3   4   3   2
           +---+---+---+---+---+
-       2  | A     | B | .   . |
-          +---+---+   +   +   +
-       2  | D | . |   | .   . |
-          +   +---+---+---+---+
-       3  |   | .   . | G | H |
+       3  | . | B     | C | . |
+          +---+   +   +   +---+
+       4  | E |       |   | . |
           +   +---+---+---+   +
-       2  |   | .   .   . |   |
-          +---+   +   +   +   +
-       1  | . | .   .   . |   |
+       2  |   | . | H | . | . |
+          +---+---+---+   +---+
+       1  | .   .   . | . | K |
+          +---+---+---+---+---+
+       4  | . | M         | N |
           +---+---+---+---+---+"
     `);
   });
@@ -102,14 +102,14 @@ describe('toAscii', () => {
 
   it('shows kept pieces as o and removed pieces as dots when there are no labels', () => {
     const board = buildBoard(example5);
-    const marks = new Array<Mark>(10).fill(Mark.UNKNOWN);
-    marks[0] = Mark.KEPT;
+    const marks = new Array<Mark>(14).fill(Mark.UNKNOWN);
+    marks[1] = Mark.KEPT;
     marks[9] = Mark.REMOVED;
 
     const lines = toAscii(board, { marks }).split('\n');
 
-    expect(lines[2]).toBe(' 2  | o     |   |       |');
-    expect(lines[10]).toBe(' 1  | . |           |   |');
+    expect(lines[2]).toBe(' 3  |   | o     |   |   |');
+    expect(lines[8]).toBe(' 1  | .   .   . |   |   |');
   });
 
   it('hides the targets when targets is false', () => {
@@ -117,7 +117,7 @@ describe('toAscii', () => {
 
     expect(lines).toHaveLength(11);
     expect(lines[0]).toBe('    +---+---+---+---+---+');
-    expect(lines[1]).toBe('    |       |   |       |');
+    expect(lines[1]).toBe('    |   |       |   |   |');
   });
 
   it('throws a RangeError when marks do not have one entry per piece', () => {
