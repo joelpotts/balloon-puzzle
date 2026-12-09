@@ -58,6 +58,8 @@ Verify that each exists, and add the missing ones:
 - BP-34: the Help page wasn't checked in dark mode or with reduced motion; on phones the shortcut list pushes "Try it" down. The first-run card stays until dismissed.
 - BP-33: `useMotionReduced` is duplicated in `themes/balloons` and `themes/bubblewrap` (move it to a shared theme folder). The under-clue wording "too many popped/pressed" reads oddly in both themes.
 
+- BP-30: check the Stats calendar (links with hidden text per day state), `DailyUnavailable` (`role="alert"`) and the loading message (`role="status"`). The Home DailyCard offers Play even when the day's file is missing; the player only learns it after opening it.
+
 ## Acceptance criteria
 - [ ] `docs/a11y-audit.md` committed, with all serious issues fixed, or ticketed with a justification.
 - [ ] All E2E scenarios above present and green in CI across the three Playwright projects.

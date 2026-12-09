@@ -50,6 +50,9 @@ Adds a **Share result** button, and also shows the streak.
 ## Existing code (as built in BP-33)
 - Three themes exist (balloons, plain, bubblewrap). Share text must use the active theme's `shareGlyphs` and `strings`. Add a Bubble wrap case to the share E2E.
 
+## Existing code (as built in BP-30)
+- Daily results: `useDailyStore().results[date]` (`DailyResult`: `solved`, `timeMs`, `hintsUsed`, `checksUsed`, `completedOnDay`, `number`) in `src/stores/dailyStore.ts`; streaks via `currentStreak`/`maxStreak` getters. `ThemeStrings.streakGlyph` exists in all themes. Results store no tier or generator version: take them from `dailyParams(date)` and the loaded file. `WinDialog.vue` shows the daily streak but has no Share button yet.
+
 ## Acceptance criteria
 - [ ] Unit snapshot tests for `buildDailyShare` (plain and balloons glyph sets, hour-plus times, a week spanning a month boundary).
 - [ ] Unit tests for `shareText` fallbacks with mocked `navigator`.
