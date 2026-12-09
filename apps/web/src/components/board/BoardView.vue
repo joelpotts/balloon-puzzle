@@ -6,6 +6,7 @@ import type { Board, Evaluation, LineEval, Marks } from '@game/engine';
 
 import { nextFocusPiece } from '../../a11y/navigation';
 import type { Cursor, FocusDirection } from '../../a11y/navigation';
+import { useStrokeInput } from '../../composables/useStrokeInput';
 import { useTheme } from '../../composables/useTheme';
 import ClueCell from './ClueCell.vue';
 import PieceView from './PieceView.vue';
@@ -27,6 +28,11 @@ interface Props {
   locked?: boolean;
   /** What a touch tap does; see `PieceView`. */
   touchTool?: PieceAction;
+  /**
+   * Press and drag paints the same change onto every piece crossed (PLAN §6.4), reported as
+   * `strokeStart`, `strokeOver` and `strokeEnd`. Off by default: then only `pieceAction` is emitted.
+   */
+  dragPaint?: boolean;
 }
 
 const {
@@ -37,6 +43,7 @@ const {
   mistakes = [],
   locked = false,
   touchTool = 'primary',
+  dragPaint = false,
 } = defineProps<Props>();
 
 const emit = defineEmits<{
@@ -44,6 +51,12 @@ const emit = defineEmits<{
   /** Backspace or Delete: set the piece back to undecided. */
   pieceClear: [pieceId: number];
   pieceFocus: [pieceId: number];
+  /** A stroke began on a piece with this action. Only with `dragPaint`. */
+  strokeStart: [pieceId: number, action: PieceAction];
+  /** The stroke reached another piece. */
+  strokeOver: [pieceId: number];
+  /** The pointer was released; the stroke is complete. */
+  strokeEnd: [];
 }>();
 
 /** Navigation keys and where they take the cursor (PLAN §6.4). */
@@ -63,6 +76,17 @@ const instructionsId = useId();
 const root = useTemplateRef<HTMLElement>('root');
 /** The cell the keyboard is at; focus sits on the piece covering it (roving tabindex). */
 const cursor = ref<Cursor>({ row: 0, col: 0 });
+
+const stroke = useStrokeInput({
+  root,
+  isEnabled: () => !locked,
+  canPaint: () => dragPaint,
+  touchTool: () => touchTool,
+  onAct: (pieceId, action) => emit('pieceAction', pieceId, action),
+  onStrokeStart: (pieceId, action) => emit('strokeStart', pieceId, action),
+  onStrokeOver: (pieceId) => emit('strokeOver', pieceId),
+  onStrokeEnd: () => emit('strokeEnd'),
+});
 
 const size = computed(() => board.puzzle.size);
 const gridStyle = computed(() => ({
@@ -173,12 +197,20 @@ watch(
   <div
     ref="root"
     class="board-view"
+    :class="{ 'is-painting': stroke.isPainting.value }"
     role="application"
     aria-roledescription="puzzle board"
     :aria-label="boardLabel"
     :aria-describedby="instructionsId"
     :style="gridStyle"
+    @contextmenu.capture="stroke.handleClickCapture"
     @contextmenu.prevent
+    @click.capture="stroke.handleClickCapture"
+    @pointerdown="stroke.handlePointerDown"
+    @pointermove="stroke.handlePointerMove"
+    @pointerup="stroke.handlePointerEnd"
+    @pointercancel="stroke.handlePointerEnd"
+    @touchmove="stroke.handleTouchMove"
     @keydown="handleKeydown"
     @keyup="handleKeyup"
   >
@@ -226,5 +258,9 @@ watch(
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+}
+
+.board-view.is-painting {
+  touch-action: none;
 }
 </style>

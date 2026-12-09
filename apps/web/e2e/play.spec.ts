@@ -120,7 +120,9 @@ test.describe('touch input', () => {
     await expect(target).toHaveAccessibleName(/kept/);
   });
 
-  test('moving more than 8 px cancels the long-press', async ({ page }) => {
+  test('moving more than 8 px cancels the long-press and starts a drag with the tool', async ({
+    page,
+  }) => {
     await page.goto(EXAMPLE5);
     const target = piece(page, 0);
 
@@ -133,7 +135,8 @@ test.describe('touch input', () => {
     await page.waitForTimeout(LONG_PRESS_WAIT_MS);
     await touchUp(target);
 
-    await expect(target).toHaveAccessibleName(/undecided/);
+    // Not kept (the long-press never fired): the drag painted the tool's action instead.
+    await expect(target).toHaveAccessibleName(/removed|popped/);
   });
 
   test('a tap removes with the Remove tool and keeps with the Mark tool', async ({ page }) => {

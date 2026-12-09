@@ -17,12 +17,13 @@ Press and drag across pieces to apply the same change to each of them in one str
   - compute the first piece's transition `S → T`
   - apply it immediately
   - `setPointerCapture`
-- **On `pointermove`:** find the piece under the pointer (`document.elementFromPoint` plus a `data-piece` attribute). If it's a new piece whose current mark is `S`, apply `S → T` to it. Pieces in any other state are skipped.
+- **On `pointermove`:** find the piece under the pointer (`document.elementFromPoint` plus the `data-piece-id` attribute). If it's a new piece whose current mark is `S`, apply `S → T` to it. Pieces in any other state are skipped.
 - **On `pointerup`/`pointercancel`:** commit all moves of the stroke as **one `MoveBatch`** (`pushBatch`).
   - During the stroke, update the marks optimistically for rendering, but push the history only once.
   - On cancel, keep the moves already applied (same as up).
 - **Touch:** dragging starts only after the pointer moves > 8 px from the start. A long-press (400 ms without moving) still triggers the secondary action, and a long-press followed by a drag paints with the secondary action.
-- Don't break the scrolling of the page outside the board. The board itself uses `touch-action: none` only while a stroke is active, and `manipulation` otherwise.
+- Don't break the scrolling of the page outside the board. The board uses `touch-action: none` while a stroke is active and `manipulation` otherwise. A browser reads `touch-action` when the touch starts, so the board also cancels `touchmove` for a touch that began on a piece. Scrolling by dragging from a piece is therefore off; scrolling from anywhere else works.
+- `BoardView` has an opt-in `dragPaint` prop (off by default, so the tutorial's board is unchanged). With it, the board emits `strokeStart`, `strokeOver` and `strokeEnd`; the long-press timer lives in the board, not in each piece.
 - Cycle mode: drag-paint uses the first piece's cycle transition `S → T` the same way.
 - Keyboard: no change.
 
