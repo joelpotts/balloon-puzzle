@@ -31,3 +31,4 @@ export {
 } from './history.js';
 export type { History, Move, MoveBatch } from './history.js';
 export { decodeCode, encodeCode } from './serialize/shareCode.js';
+export { toAscii } from './ascii.js';
