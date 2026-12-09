@@ -152,6 +152,15 @@ Types: `Piece`, `Puzzle`, `Board`, `Mark`, `Marks`, `Solution`, `Axis`, `LineRef
 - `undo(marks, history)` and `redo(marks, history)`: `{ marks, history }`, or `null` when there is
   nothing to do.
 
+### Navigation
+
+([`src/navigation.ts`](src/navigation.ts)) Types: `Cell`, `NeighbourDirection`, `Neighbour`.
+
+- `neighbourPiece(board, cell, direction)`: the piece a keyboard move reaches from a cell
+  (`left`, `right`, `up`, `down`, or `rowStart`, `rowEnd`, `colStart`, `colEnd` for the edges), as
+  `{ pieceId, cell }`, or `null` when the move leaves the grid or stays in the same piece. Arrows
+  keep the cell's other coordinate, so a move there and back returns to the same piece.
+
 ### Solver
 
 ([`src/solver/`](src/solver)) Types: `TechniqueId`, `Step`, `LogicalResult`, `SolveOptions`,

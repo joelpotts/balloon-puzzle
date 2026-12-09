@@ -6,6 +6,7 @@ import { decodeCommand } from './commands/decode.js';
 import { encodeCommand } from './commands/encode.js';
 import { generateCommand } from './commands/generate.js';
 import { gradeCommand } from './commands/grade.js';
+import { playCommand } from './commands/play.js';
 import { solveCommand } from './commands/solve.js';
 import { statsCommand } from './commands/stats.js';
 import { validateCommand } from './commands/validate.js';
@@ -23,6 +24,7 @@ const COMMANDS: readonly Command[] = [
   decodeCommand,
   dailyCommand,
   statsCommand,
+  playCommand,
 ];
 const ROOT_HELP_FLAGS = ['--help', '-h'];
 
