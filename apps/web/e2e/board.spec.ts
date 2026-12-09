@@ -1,0 +1,76 @@
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+
+const EXAMPLE5 = '#/p/AQVBUgQCkCIyEhERng';
+/** A generated 12×12 board (56 pieces); only its size matters here. */
+const BIG_12 = '#/p/AQyYJjUiFDEEQiIRZCIBAjAREBgTGCECRAIVQUREM0AjI0NDQRMkMjIzSg';
+const MIN_CELL_PX = 24;
+
+const VIEWPORTS = [
+  { name: '360x640', width: 360, height: 640 },
+  { name: '1440x900', width: 1440, height: 900 },
+];
+
+async function hasHorizontalScroll(page: Page): Promise<boolean> {
+  return page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  );
+}
+
+for (const viewport of VIEWPORTS) {
+  test(`example board fits without horizontal scroll at ${viewport.name}`, async ({ page }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+
+    await page.goto(`/${EXAMPLE5}`);
+
+    await expect(page.getByRole('application', { name: /puzzle board/i })).toBeVisible();
+    await expect(page.locator('button.piece-view')).toHaveCount(10);
+    expect(await hasHorizontalScroll(page)).toBe(false);
+  });
+
+  // Baselines are drawn by one project only (desktop Chromium): system fonts and anti-aliasing
+  // differ between engines, so comparing every project would make the suite flaky.
+  test(`example board looks as expected at ${viewport.name}`, async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop-chromium', 'baselines come from desktop-chromium');
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+
+    await page.goto(`/${EXAMPLE5}`);
+    await expect(page.locator('button.piece-view')).toHaveCount(10);
+
+    await expect(page).toHaveScreenshot(`example5-${viewport.name}.png`, {
+      animations: 'disabled',
+      maxDiffPixelRatio: 0.02,
+    });
+  });
+}
+
+test('a 12x12 board at 360 px wide fits with cells of at least 24 px', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+
+  await page.goto(`/${BIG_12}`);
+
+  const board = page.getByRole('application', { name: /puzzle board/i });
+  await expect(board).toBeVisible();
+  const box = await board.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box?.width).toBeLessThanOrEqual(360);
+  expect(await hasHorizontalScroll(page)).toBe(false);
+  // Every 1x1 piece is exactly one cell, so its box is the cell size (less its 2 px margins).
+  const cellSizes = await page
+    .locator('button.piece-view')
+    .evaluateAll((buttons) =>
+      buttons
+        .map((button) => button.getBoundingClientRect())
+        .map((rect) => Math.min(rect.width, rect.height)),
+    );
+  expect(Math.min(...cellSizes) + 4).toBeGreaterThanOrEqual(MIN_CELL_PX);
+});
+
+test('an invalid code shows a friendly message with a link home', async ({ page }) => {
+  await page.goto('/#/p/AQVBUgQCkCIyEhERmg');
+
+  await expect(page.getByText("This puzzle code isn't valid")).toBeVisible();
+  await page.getByRole('link', { name: /home/i }).last().click();
+
+  await expect(page).toHaveURL(/#\/$/);
+});
