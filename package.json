@@ -14,7 +14,8 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check:engine-deps": "node scripts/checkEngineDeps.mjs"
+    "check:engine-deps": "node scripts/checkEngineDeps.mjs",
+    "playtest:pack": "node --import ./scripts/tsResolveHook.mjs scripts/playtestPack.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
