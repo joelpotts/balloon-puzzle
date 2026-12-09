@@ -52,6 +52,10 @@ balloons daily --date <YYYY-MM-DD> | --from <d> --to <d>
 ### Initial batch
 Generate from `DAILY_EPOCH` (BP-17; the placeholder until Q9 is answered) to +120 days, and commit. Only commit real daily files once `DAILY_EPOCH` is confirmed and BP-21 calibration is done. Until then, commit to a `fixtures/` location used only by tests.
 
+## Existing code (as built in BP-17 and BP-20)
+- Engine: `dailySeed`, `dailyParams`, `dailyNumber`, `weekdayOf`, `addDays`, `daysBetween`, `isIsoDate`, `DAILY_EPOCH`, `DAILY_SCHEDULE` (`packages/engine/src/daily.ts`). Date functions throw `RangeError` outside 2000–2199. `dailyParams` omits `minScore` until BP-21 fills it in.
+- CLI: reuse the generate loop and `meta` building from `packages/cli/src/commands/generate.ts` (share it, don't copy it), and `writeJson`/`writeError`/`ExitCode`.
+
 ## Acceptance criteria
 - [ ] CLI tests: a single date, a range, the skip-existing behaviour, `--force` refusal for past dates, manifest contents, ascii format.
 - [ ] CI job fails on each condition: a buffer that's too short, a tampered file (edit one target), and a modified existing file in a PR (simulate with a test repo, or document a manual verification in the PR).

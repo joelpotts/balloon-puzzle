@@ -50,6 +50,10 @@ Players get one shared puzzle a day from the static files, with results, streaks
   - a month calendar marking solved-on-day, solved-later and missed days; previous/next month navigation
   - links into archive dates
 
+## Existing code (as built in BP-17 and BP-27)
+- A daily load leaves `game.analysis.status` at `idle`: set `game.solution` from the daily file's `solution` so Check and Hint work.
+- Engine date helpers (`addDays`, `weekdayOf`, `dailyNumber`, `isIsoDate`) are available; "today" still comes from the browser's local date (CLAUDE.md).
+
 ## Acceptance criteria
 - [ ] Unit tests for streak logic:
   - empty history

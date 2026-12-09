@@ -69,6 +69,11 @@ balloons stats --size <n> --difficulty <t> --samples <k> [--seed <s>=bench] [--f
 - BP-15's sweep (30 seeds per size × tier) found these slow combinations, candidates for "not offered": 12×12 easy (p50 7.0 s, p95 33 s), 12×12 medium (p50 1.9 s, p95 9.7 s), 11×11 easy (p50 0.96 s, p95 4.0 s), 11×11 medium (borderline, p95 1.7 s). Confirm with this story's own numbers.
 - `--profile` files are validated by `generate` (`BAD_PARAMS` with a `profile.*` path).
 
+## Existing code (as built in BP-20)
+- `packages/cli/src/commands/generate.ts` holds the generate loop (`produce`) and the puzzle-file `meta` building; it is not exported yet. Move what `stats` needs into a shared module instead of copying it.
+- Flags `--size`, `--difficulty`, `--seed`, `--count`, `--min-score`, `--max-score`, `--max-attempts` already exist in `src/args.ts` (`OptionalFlag`, table-driven allowed-flag check).
+- Technique short names for text output live in `src/report.ts` (`techniqueShortName`).
+
 ## Acceptance criteria
 - [ ] `stats` command implemented with tests (small k, JSON shape, deterministic with a fixed seed except for timing fields).
 - [ ] `docs/calibration.md` committed with every section above.

@@ -60,6 +60,9 @@ Enabled only when `solution` is known. Flow (PLAN §3.9):
 - The timer is not built: `elapsedMs` is saved and restored but never advances.
 - Hints and checks must increment `hintsUsed` / `checksUsed` in `useGameStore` and go through its save path (`scheduleSave`, or `flushSave()` when leaving).
 
+## Existing code (as built in BP-27)
+- Enable Check and Hint when `game.solution !== null`. `game.analysis.status` is `idle | pending | unique | multiple | none | unverified`, and `game.analysis.grade` is set for unique puzzles. PlayView already shows the non-unique/unverified banners.
+
 ## Acceptance criteria
 - [ ] Timer unit tests with fake timers and a mocked `visibilityState` (pauses when hidden, freezes at the win).
 - [ ] `explain` snapshot tests for every technique, using the BP-11/12 fixtures plus example5's first step.

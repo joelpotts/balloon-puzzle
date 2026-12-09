@@ -39,6 +39,11 @@ The home screen for free play, plus the settings screen.
 ## Existing code (as built in BP-25)
 - `WinDialog.vue`'s "New puzzle" and "Home" buttons both go to `#/` for now. Point "New puzzle" at the new-puzzle flow.
 
+## Existing code (as built in BP-27)
+- `useEngineWorker()` (`src/engine/useEngineWorker.ts`) gives `generate(seed, params)`, `analyse(code)` and `cancel()`; rejections are `EngineWorkerError` with `code` `CANCELLED`, `TIMEOUT` or `WORKER_ERROR`.
+- `GeneratingOverlay.vue` (shows after 150 ms, Cancel) and the temporary route `/p/new?size=&tier=&seed=` with `GeneratePuzzleView.vue`: replace that view with the real New puzzle screen, keep (or move) the E2E in `e2e/worker.spec.ts` that cancels a 12×12 expert generation (seed `d`).
+- After generating, the app redirects to `/p/<code>` and analyses the code again; pass the solution you already have to skip that (follow-up from BP-27).
+
 ## Acceptance criteria
 - [ ] Component tests: offered/disabled combinations; ImportCodeField parsing (bare code, hash URL, full URL, garbage).
 - [ ] E2E: pick 6×6 easy, Start, a puzzle appears, and the URL is `#/p/<code>`; going back home shows ContinueCard; Continue restores the marks.
