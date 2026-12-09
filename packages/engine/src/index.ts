@@ -1,2 +1,18 @@
 /** Placeholder until the engine gets its first real export (BP-02). */
 export const ENGINE_PLACEHOLDER = 'engine';
+
+export { buildBoard, tilingFromCells, validatePuzzle } from './board.js';
+export { Mark } from './types.js';
+export type {
+  Axis,
+  Board,
+  EngineError,
+  LineRef,
+  Marks,
+  Piece,
+  Puzzle,
+  Result,
+  Solution,
+  Tier,
+} from './types.js';
+export { ENGINE_VERSION, FORMAT_VERSION, GENERATOR_VERSION } from './version.js';
