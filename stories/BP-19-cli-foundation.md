@@ -34,24 +34,24 @@ The `balloons` CLI skeleton (argument parsing, input/output, exit codes) plus th
 | 6 | `validate` only: solution field contradicts targets (`SOLUTION_MISMATCH`) |
 
 ### Files
-- `src/main.ts`: subcommand dispatch, global flags (`--debug`, `--format`).
+- `src/main.ts`: subcommand dispatch, global flags (`--help`, `--debug`; `--format` and `--code` where a command takes them).
 - `src/io.ts`: `readPuzzleInput(args): Promise<Result<{ puzzle, solution?, file? }>>`, `writeJson`, `writeText`.
 - `src/commands/{encode,decode,validate}.ts`.
 
 ### Commands
 - `balloons encode <file|->`: JSON → code on stdout (plus a newline).
-- `balloons decode <code> [--format json|ascii]`: code → puzzle JSON (no solution); `ascii` uses `toAscii` with labels.
+- `balloons decode <code> [--format json|ascii]`: code → puzzle JSON (no solution); `ascii` uses `toAscii` with labels. The JSON is a plain puzzle file (no `cliOutputVersion`), so it can be piped into the other commands. `--code <code>` is accepted as an alternative to the positional.
 - `balloons validate <file|-> | --code <c> [--format json|text]`:
   1. Parse/validate. On failure, exit 3 (or 6 for `SOLUTION_MISMATCH`).
   2. `countSolutions(board, 2)`. If not exhausted, exit 1 with code `SEARCH_LIMIT`. If count ≠ 1, exit 4.
-  3. Output: `{ cliOutputVersion, valid, solutionCount, error? }`, e.g.:
+  3. Output: `{ cliOutputVersion, valid, solutionCount, error? }` (`error.code` is `NOT_UNIQUE` or `NO_SOLUTION`). The verdict for a puzzle that parses but is not uniquely solvable goes to **stdout** next to exit 4 (PLAN §5 sample); it is a result, not an input error. Default format is `text` (`valid: yes (1 solution)`). Every other failure (exit 1, 2, 3, 6) leaves stdout empty. E.g.:
      ```json
      {"cliOutputVersion":1,"valid":false,"error":{"code":"NOT_UNIQUE","message":"2+ solutions"},"solutionCount":2}
      ```
 
 ## Tests (`packages/cli/test/`)
 Spawn the built CLI with `node:child_process` (`execFile`, build in `globalSetup`). Cover:
-- each exit code at least once
+- each exit code at least once (exit 5 only as a constant check: no command can fail generation until BP-20, which should add the real test)
 - stdin input
 - `--code` input
 - the example5 encode → `AQVBUgQCkCIyEhERng`

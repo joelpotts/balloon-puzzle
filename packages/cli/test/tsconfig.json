@@ -2,9 +2,10 @@
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
     "types": ["node"],
+    "resolveJsonModule": true,
     "emitDeclarationOnly": true,
     "outDir": "../../../.tsbuild/cli-test"
   },
-  "include": ["."],
+  "include": [".", "../package.json"],
   "references": [{ "path": ".." }]
 }
