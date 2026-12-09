@@ -31,6 +31,7 @@ export type Solution = boolean[];
 /** Player or solver state, indexed by piece id. */
 export type Marks = Mark[];
 
+/** Whether a line is a row or a column. */
 export type Axis = 'row' | 'col';
 
 /** One row or column, 0-based. */
@@ -39,6 +40,7 @@ export interface LineRef {
   index: number;
 }
 
+/** Difficulty tier, easiest first (PLAN.md §3.8). */
 export type Tier = 'easy' | 'medium' | 'hard' | 'expert';
 
 /**
@@ -62,6 +64,7 @@ export interface Board {
   cellPiece: number[];
 }
 
+/** The outcome of anything driven by untrusted input: a value, or an error to show. Never thrown. */
 export type Result<T, E = EngineError> = { ok: true; value: T } | { ok: false; error: E };
 
 /** A failure that callers can branch on (`code`) and show to people (`message`). */

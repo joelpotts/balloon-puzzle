@@ -44,3 +44,9 @@ Freeze a small, documented public API, and write the README that serves as the *
 - [ ] Every exported symbol has TSDoc (add a lint rule such as `eslint-plugin-jsdoc` `require-jsdoc` for exported functions in the engine, or a simple custom test).
 - [ ] The README quick-start code is executed by a test (extract it into `test/readmeExample.test.ts`).
 - [ ] The credit text is present in both READMEs, word for word as in PLAN §13.3.
+
+## As built
+- `src/index.ts` was audited, not rewritten: every export is documented and consumed or planned (see the PR notes); `AsciiOptions` was added as the parameter type of `toAscii`. `randomTiling`, `LEVEL_WEIGHTS`, `TIER_RULES`, `GenerateDebug` and friends stay because BP-13, BP-14 and BP-21 use them.
+- `test/api.test.ts`: inline snapshot of `Object.keys(api).sort()`, plus a TSDoc check that walks every export of `src/index.ts` with the TypeScript compiler API (no new dependency, no ESLint plugin).
+- `test/readmeExample.test.ts` runs the fenced quick-start block of the engine README (between its `quick-start` markers). `test/readme.test.ts` checks the credit text of both READMEs against PLAN §13.3, that every runtime export appears in the README, the example JSON against `test/fixtures/example5.json`, the share-code vector and the RNG reference values.
+- The README does not hard-code the current `GENERATOR_VERSION`.
