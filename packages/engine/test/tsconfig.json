@@ -3,9 +3,10 @@
   "compilerOptions": {
     "lib": ["ES2022"],
     "types": [],
+    "resolveJsonModule": true,
     "emitDeclarationOnly": true,
     "outDir": "../../../.tsbuild/engine-test"
   },
-  "include": ["."],
+  "include": [".", "../package.json"],
   "references": [{ "path": ".." }]
 }
