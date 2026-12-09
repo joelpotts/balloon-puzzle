@@ -9,12 +9,11 @@ import {
   computeTargets,
   countSolutions,
   createRng,
+  nextStep,
   randomTiling,
   solveLogically,
 } from '../../src/index.js';
 import type { Board, Step, Tier } from '../../src/index.js';
-import { createContext } from '../../src/solver/logical.js';
-import { isSubsetOf } from '../../src/solver/shareGraph.js';
 import { example5 } from '../fixtures/example5.js';
 
 const board = buildBoard(example5);
@@ -31,81 +30,75 @@ describe('window techniques on example5 (PLAN.md §4 solve log)', () => {
 
     expect(result.status).toBe('solved');
     expect(result.steps.map(summarise)).toEqual([
-      [
-        'pair-overlap',
-        [3, 4],
-        [
-          [3, KEPT],
-          [9, REMOVED],
-        ],
-      ],
-      ['line-saturation', [5], [[0, KEPT]]],
+      ['line-saturation', [3], [[9, REMOVED]]],
       [
         'line-saturation',
-        [6],
+        [7],
         [
-          [4, REMOVED],
-          [5, REMOVED],
+          [1, KEPT],
+          [7, KEPT],
+          [12, KEPT],
+        ],
+      ],
+      ['line-saturation', [6], [[6, REMOVED]]],
+      [
+        'pair-overlap',
+        [1, 2],
+        [
+          [2, KEPT],
           [8, REMOVED],
         ],
       ],
       [
         'line-saturation',
-        [2],
+        [0],
         [
-          [6, KEPT],
-          [7, KEPT],
+          [0, REMOVED],
+          [3, REMOVED],
         ],
       ],
-      ['line-saturation', [7], [[1, KEPT]]],
-      ['line-saturation', [0], [[2, REMOVED]]],
+      ['line-saturation', [3], [[10, KEPT]]],
+      ['line-saturation', [9], [[5, REMOVED]]],
+      ['line-saturation', [1], [[4, KEPT]]],
+      ['line-saturation', [5], [[11, REMOVED]]],
+      ['line-saturation', [4], [[13, KEPT]]],
     ]);
   });
 
-  it('uses exactly one pair-overlap step and no pair-subset or triple-window step', () => {
+  it('uses exactly one pair-overlap step and no line-fit, pair-subset or triple-window step', () => {
     const techniques = solveLogically(board).steps.map((step) => step.technique);
 
     expect(techniques.filter((id) => id === 'pair-overlap')).toHaveLength(1);
+    expect(techniques).not.toContain('line-fit');
     expect(techniques).not.toContain('pair-subset');
     expect(techniques).not.toContain('triple-window');
   });
 
-  it('starts with no subset relation among the unknown sets that share a piece', () => {
-    const ctx = createContext(
-      board,
-      board.puzzle.pieces.map(() => Mark.UNKNOWN),
-    );
+  it('finds no line-fit or pair-subset step where saturation gets stuck', () => {
+    const stuck = solveLogically(board, { maxLevel: 1 }).marks;
 
-    const subsetPairs: [number, number][] = [];
-    for (const [a, unknownA] of ctx.unknown.entries()) {
-      for (const [b, unknownB] of ctx.unknown.entries()) {
-        const sharesPiece = unknownA.some((piece) => unknownB.includes(piece));
-        if (a !== b && sharesPiece && isSubsetOf(unknownA, unknownB)) {
-          subsetPairs.push([a, b]);
-        }
-      }
-    }
-
-    expect(subsetPairs).toEqual([]);
+    expect(nextStep(board, stuck, { enabled: ['line-fit', 'pair-subset'] })).toBeNull();
   });
 
   it('explains the pair-overlap step with kMin, kMax, needs and the shared pieces', () => {
-    const [firstStep] = solveLogically(board).steps;
+    const overlapStep = solveLogically(board).steps[3];
 
-    // Row 4 (D, H, I) needs 2 and row 5 (H, I, J) needs 1; they share H and I.
-    expect(firstStep?.detail).toMatchObject({
+    // Row 2 (C, E, F) needs 2 cells and row 3 (E, F, I) needs 1; they share E and F.
+    expect(overlapStep?.detail).toMatchObject({
       needs: [2, 1],
-      shared: [7, 8],
+      shared: [4, 5],
       kMin: 1,
       kMax: 1,
     });
   });
 
-  it('finds nothing at level 2 from the start, so it is stuck', () => {
+  it('is stuck at level 2 after the three saturation steps', () => {
     const result = solveLogically(board, { maxLevel: 2 });
 
     expect(result.status).toBe('stuck');
-    expect(result.steps).toEqual([]);
+    expect(result.steps.map((step) => step.technique)).toEqual(
+      Array.from({ length: 3 }, () => 'line-saturation'),
+    );
   });
 });
 

@@ -3,7 +3,7 @@ import type { SolverContext, Step, Technique } from '../types.js';
 import { analyseWindow } from '../window.js';
 
 /**
- * T5: the three-line window, e.g. two rows bridged by a column, or three adjacent rows that
+ * T5: the three-line window (weighted, like every window), e.g. two rows bridged by a column, or three adjacent rows that
  * share tall pieces. Only connected triples are tried. See PLAN.md §4 and §3.6.
  */
 export const tripleWindow: Technique = {

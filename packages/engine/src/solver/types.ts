@@ -4,6 +4,7 @@ import type { Board, Mark, Marks } from '../types.js';
 export type TechniqueId =
   | 'line-empty-full'
   | 'line-saturation'
+  | 'line-fit'
   | 'pair-subset'
   | 'pair-overlap'
   | 'triple-window'
@@ -45,8 +46,10 @@ export interface SolveOptions {
 
 /**
  * What a technique sees: the board, the current marks, and for every line (by line id) its
- * `target`, its `need` (target minus kept) and its `unknown` piece ids (ascending). The solver
- * recomputes `need` and `unknown` after every applied step, so techniques only read them.
+ * `target`, its `need` (target minus the cells of kept pieces), its `unknown` piece ids
+ * (ascending) and their `unknownWeights` (cells in that line, same order). Every count is in
+ * cells (PLAN.md §3.6). The solver recomputes the per-line arrays after every applied step, so
+ * techniques only read them.
  */
 export interface SolverContext {
   board: Board;
@@ -54,6 +57,7 @@ export interface SolverContext {
   target: number[];
   need: number[];
   unknown: number[][];
+  unknownWeights: number[][];
 }
 
 /** A deduction rule that plugs into the solver loop. */

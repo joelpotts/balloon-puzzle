@@ -8,7 +8,8 @@ const MIN_BAND_LENGTH = 2;
 
 /**
  * T6 (experimental, off by default): for a band of consecutive rows (or columns) `[from..to]`,
- * the band's targets add up to `Σ kept × w`, where `w` is how many band lines a piece touches.
+ * the band's targets add up to `Σ kept × w`, where `w` is how many cells of a piece lie inside
+ * the band.
  * Used like a weighted window (PLAN.md §4 T6): the unknown pieces are grouped by weight, and a
  * group is decided when it holds 0 (or all) kept pieces in every count vector that adds up to
  * `R`, the weight still to be kept. Bands are tried per axis (rows first), shortest first, then
@@ -27,7 +28,7 @@ interface Band {
   to: number;
 }
 
-/** Unknown pieces of a band that touch the same number of band lines. */
+/** Unknown pieces of a band that have the same number of cells inside the band. */
 interface WeightGroup {
   weight: number;
   pieces: number[];
@@ -100,8 +101,9 @@ function weighBand(
 ): { remaining: number; groups: WeightGroup[] } {
   const weightOf = new Map<number, number>();
   for (const lineId of lines) {
-    for (const piece of ctx.board.linePieces[lineId]!) {
-      weightOf.set(piece, (weightOf.get(piece) ?? 0) + 1);
+    const lineWeights = ctx.board.lineWeights[lineId]!;
+    for (const [index, piece] of ctx.board.linePieces[lineId]!.entries()) {
+      weightOf.set(piece, (weightOf.get(piece) ?? 0) + lineWeights[index]!);
     }
   }
   let remaining = lines.reduce((sum, lineId) => sum + ctx.target[lineId]!, 0);

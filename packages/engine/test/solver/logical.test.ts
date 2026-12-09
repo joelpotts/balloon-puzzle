@@ -2,7 +2,7 @@
 // The engine test tsconfig has no Node types; this file needs them only for the opt-in bench.
 import { describe, expect, it } from 'vitest';
 
-import { Mark, buildBoard, nextStep, solveLogically } from '../../src/index.js';
+import { Mark, buildBoard, nextStep, solveLogically, tilingFromCells } from '../../src/index.js';
 import type { Marks } from '../../src/index.js';
 import { example5, example5Solution } from '../fixtures/example5.js';
 import { singleCellBoard } from '../helpers/singleCellBoard.js';
@@ -12,14 +12,15 @@ const PIECE_COUNT = example5.pieces.length;
 const PIECE_A = 0;
 const PIECE_B = 1;
 const PIECE_C = 2;
-const PIECE_D = 3;
+const LEVEL_1_STEPS_FROM_KEPT_C = 10;
 
 /** Marks for `pieceCount` pieces: `UNKNOWN` unless overridden. */
 function marksWith(pieceCount: number, overrides: Record<number, Mark> = {}): Marks {
   return Array.from({ length: pieceCount }, (_, id) => overrides[id] ?? Mark.UNKNOWN);
 }
 
-const keptAD = marksWith(PIECE_COUNT, { [PIECE_A]: Mark.KEPT, [PIECE_D]: Mark.KEPT });
+// Keeping C is what the pair-overlap step of PLAN.md §4 proves; after it, level 1 is enough.
+const keptC = marksWith(PIECE_COUNT, { [PIECE_C]: Mark.KEPT });
 const removedABC = marksWith(PIECE_COUNT, {
   [PIECE_A]: Mark.REMOVED,
   [PIECE_B]: Mark.REMOVED,
@@ -27,15 +28,15 @@ const removedABC = marksWith(PIECE_COUNT, {
 });
 
 describe('solveLogically', () => {
-  it('gets stuck on example5 at level 1 without any step', () => {
+  it('gets stuck on example5 at level 1 after the three saturation steps of PLAN.md §4', () => {
     const result = solveLogically(board, { maxLevel: 1 });
 
     expect(result.status).toBe('stuck');
-    expect(result.steps).toEqual([]);
+    expect(result.steps.map((step) => step.lines)).toEqual([[3], [7], [6]]);
   });
 
-  it('solves example5 at level 1 once A and D are kept, in the documented order', () => {
-    const result = solveLogically(board, { maxLevel: 1, startMarks: keptAD });
+  it('solves example5 at level 1 once C is kept, in the expected order', () => {
+    const result = solveLogically(board, { maxLevel: 1, startMarks: keptC });
 
     const summary = result.steps.map((step) => ({
       lines: step.lines,
@@ -43,26 +44,58 @@ describe('solveLogically', () => {
     }));
     expect(result.status).toBe('solved');
     expect(summary).toEqual([
-      { lines: [5], decisions: [[9, Mark.REMOVED]] },
+      { lines: [3], decisions: [[9, Mark.REMOVED]] },
       {
-        lines: [6],
+        lines: [7],
         decisions: [
-          [4, Mark.REMOVED],
-          [5, Mark.REMOVED],
-          [8, Mark.REMOVED],
-        ],
-      },
-      {
-        lines: [2],
-        decisions: [
-          [6, Mark.KEPT],
+          [1, Mark.KEPT],
           [7, Mark.KEPT],
+          [12, Mark.KEPT],
         ],
       },
-      { lines: [7], decisions: [[1, Mark.KEPT]] },
-      { lines: [0], decisions: [[2, Mark.REMOVED]] },
+      {
+        lines: [0],
+        decisions: [
+          [0, Mark.REMOVED],
+          [3, Mark.REMOVED],
+        ],
+      },
+      { lines: [6], decisions: [[6, Mark.REMOVED]] },
+      { lines: [8], decisions: [[8, Mark.REMOVED]] },
+      { lines: [3], decisions: [[10, Mark.KEPT]] },
+      { lines: [9], decisions: [[5, Mark.REMOVED]] },
+      { lines: [1], decisions: [[4, Mark.KEPT]] },
+      { lines: [5], decisions: [[11, Mark.REMOVED]] },
+      { lines: [4], decisions: [[13, Mark.KEPT]] },
     ]);
     expect(result.marks.map((mark) => mark === Mark.KEPT)).toEqual(example5Solution);
+  });
+
+  it('removes only the pieces that cover more cells than the line needs', () => {
+    // Row 4 needs 1 cell: J covers 3 of them, I and K one each.
+    const step = nextStep(board, marksWith(PIECE_COUNT), { maxLevel: 1 });
+
+    expect(step).toEqual({
+      technique: 'line-saturation',
+      level: 1,
+      lines: [3],
+      decisions: [{ piece: 9, value: Mark.REMOVED }],
+      detail: { target: 1, kept: 0, need: 1, cap: 5, weights: [1, 3, 1] },
+    });
+  });
+
+  it('keeps every unknown piece when they cover exactly the cells the line needs', () => {
+    const afterFirstStep = marksWith(PIECE_COUNT, { 9: Mark.REMOVED });
+
+    const step = nextStep(board, afterFirstStep, { maxLevel: 1 });
+
+    // Column 3 needs 4 cells: B (2 tall), H and M.
+    expect(step?.lines).toEqual([7]);
+    expect(step?.decisions.map(({ piece, value }) => [piece, value])).toEqual([
+      [1, Mark.KEPT],
+      [7, Mark.KEPT],
+      [12, Mark.KEPT],
+    ]);
   });
 
   it('uses line-empty-full first for a row with target 0', () => {
@@ -79,7 +112,7 @@ describe('solveLogically', () => {
     });
   });
 
-  it('keeps a whole untouched line whose target equals its piece count', () => {
+  it('keeps a whole untouched line whose target equals its cell count', () => {
     const fullRow = singleCellBoard(3, [3, 1, 1], [2, 2, 1]);
 
     const step = nextStep(fullRow, marksWith(9));
@@ -89,49 +122,77 @@ describe('solveLogically', () => {
   });
 
   it('applies line-saturation, not line-empty-full, to a line with a decided piece', () => {
-    const result = solveLogically(board, { maxLevel: 1, startMarks: keptAD });
+    const result = solveLogically(board, { maxLevel: 1, startMarks: keptC });
 
     expect(result.steps.map((step) => step.technique)).toEqual(
-      Array.from({ length: 5 }, () => 'line-saturation'),
+      Array.from({ length: LEVEL_1_STEPS_FROM_KEPT_C }, () => 'line-saturation'),
     );
-    expect(result.steps[0]?.detail).toEqual({ target: 2, kept: 2, unknown: 1 });
+    expect(result.steps[2]?.detail).toEqual({
+      target: 3,
+      kept: 3,
+      need: 0,
+      cap: 2,
+      weights: [1, 1],
+    });
   });
 
   it('returns contradiction for start marks that break a target', () => {
     expect(solveLogically(board, { startMarks: removedABC }).status).toBe('contradiction');
   });
 
+  it('returns contradiction when no subset of a line covers exactly its target', () => {
+    // A A A
+    // B C D
+    // E F G   Row 1 needs 2 cells, but its only piece covers 3.
+    const tiling = tilingFromCells(3, [0, 0, 0, 1, 2, 3, 4, 5, 6]);
+    if (!tiling.ok) {
+      throw new Error('bad test tiling');
+    }
+    const wideRow = buildBoard({
+      size: 3,
+      pieces: tiling.value,
+      rowTargets: [2, 0, 0],
+      colTargets: [1, 1, 0],
+    });
+
+    expect(solveLogically(wideRow)).toMatchObject({ status: 'contradiction', steps: [] });
+  });
+
   it('returns stuck when the step limit is reached', () => {
-    const result = solveLogically(board, { maxLevel: 1, startMarks: keptAD, stepLimit: 2 });
+    const result = solveLogically(board, { maxLevel: 1, startMarks: keptC, stepLimit: 2 });
 
     expect(result.status).toBe('stuck');
     expect(result.steps).toHaveLength(2);
   });
 
   it('reports solved when the puzzle is finished in exactly the step limit', () => {
-    const result = solveLogically(board, { maxLevel: 1, startMarks: keptAD, stepLimit: 5 });
+    const result = solveLogically(board, {
+      maxLevel: 1,
+      startMarks: keptC,
+      stepLimit: LEVEL_1_STEPS_FROM_KEPT_C,
+    });
 
     expect(result.status).toBe('solved');
-    expect(result.steps).toHaveLength(5);
+    expect(result.steps).toHaveLength(LEVEL_1_STEPS_FROM_KEPT_C);
   });
 
   it('only uses the techniques in the enabled list', () => {
-    const result = solveLogically(board, { startMarks: keptAD, enabled: ['line-empty-full'] });
+    const result = solveLogically(board, { startMarks: keptC, enabled: ['line-empty-full'] });
 
     expect(result.status).toBe('stuck');
     expect(result.steps).toEqual([]);
   });
 
   it('does not change the start marks it is given', () => {
-    const start = [...keptAD];
+    const start = [...keptC];
 
     solveLogically(board, { maxLevel: 1, startMarks: start });
 
-    expect(start).toEqual(keptAD);
+    expect(start).toEqual(keptC);
   });
 
   it('is deterministic', () => {
-    const options = { maxLevel: 1, startMarks: keptAD };
+    const options = { maxLevel: 1, startMarks: keptC };
 
     expect(solveLogically(board, options)).toEqual(solveLogically(board, options));
   });
@@ -139,13 +200,15 @@ describe('solveLogically', () => {
 
 describe('nextStep', () => {
   it('returns the first step solveLogically would take', () => {
-    const options = { maxLevel: 1, startMarks: keptAD };
+    const options = { maxLevel: 1, startMarks: keptC };
 
-    expect(nextStep(board, keptAD, options)).toEqual(solveLogically(board, options).steps[0]);
+    expect(nextStep(board, keptC, options)).toEqual(solveLogically(board, options).steps[0]);
   });
 
   it('returns null when stuck', () => {
-    expect(nextStep(board, marksWith(PIECE_COUNT), { maxLevel: 1 })).toBeNull();
+    const stuck = solveLogically(board, { maxLevel: 1 }).marks;
+
+    expect(nextStep(board, stuck, { maxLevel: 1 })).toBeNull();
   });
 
   it('returns null when solved', () => {

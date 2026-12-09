@@ -3,7 +3,7 @@ import type { SolverContext, Step, Technique } from '../types.js';
 
 /**
  * T1: a line that has no decided piece yet and a target of 0 loses all its pieces; a target
- * equal to its piece count keeps them all. See PLAN.md §4.
+ * of N (every cell of the line) keeps them all. See PLAN.md §4.
  */
 export const lineEmptyFull: Technique = {
   id: 'line-empty-full',
@@ -18,7 +18,7 @@ function findLineEmptyFull(ctx: SolverContext): Step | null {
       continue;
     }
     const target = ctx.target[lineId]!;
-    const value = valueForUntouchedLine(target, pieceIds.length);
+    const value = valueForUntouchedLine(target, ctx.board.puzzle.size);
     if (value !== null) {
       return buildStep(lineId, pieceIds, value, target);
     }
@@ -26,11 +26,11 @@ function findLineEmptyFull(ctx: SolverContext): Step | null {
   return null;
 }
 
-function valueForUntouchedLine(target: number, count: number): Mark | null {
+function valueForUntouchedLine(target: number, lineCells: number): Mark | null {
   if (target === 0) {
     return Mark.REMOVED;
   }
-  return target === count ? Mark.KEPT : null;
+  return target === lineCells ? Mark.KEPT : null;
 }
 
 function buildStep(lineId: number, pieceIds: number[], value: Mark, target: number): Step {

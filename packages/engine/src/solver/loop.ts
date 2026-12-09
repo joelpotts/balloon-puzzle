@@ -18,6 +18,7 @@ export function createContext(board: Board, marks: Marks): SolverContext {
     target,
     need: new Array<number>(size * 2).fill(0),
     unknown: board.lines.map(() => []),
+    unknownWeights: board.lines.map(() => []),
   };
   for (const lineId of board.lines.keys()) {
     refreshLine(ctx, lineId);
@@ -33,12 +34,13 @@ export function copyContext(ctx: SolverContext): SolverContext {
     target: ctx.target,
     need: [...ctx.need],
     unknown: ctx.unknown.map((pieceIds) => [...pieceIds]),
+    unknownWeights: ctx.unknownWeights.map((weights) => [...weights]),
   };
 }
 
 /**
  * Runs the loop on `ctx`, applying steps to it (so pass a copy to keep the original).
- * A line is inconsistent when `need` is below 0 or above its unknown count.
+ * A line is inconsistent when no subset of its unknown pieces covers exactly `need` cells.
  */
 export function runLoop(
   ctx: SolverContext,
@@ -92,9 +94,28 @@ export function findFirstStep(ctx: SolverContext, techniques: readonly Technique
   return null;
 }
 
-/** The lowest line id whose need is below 0 or above its unknown count, or -1 if none. */
+/**
+ * The lowest line id that is inconsistent, or -1 if none. A line is consistent iff its `need`
+ * is the weight sum of some subset of its unknown pieces (PLAN.md §3.6 "Constraint model").
+ */
 export function findBrokenLine(ctx: SolverContext): number {
-  return ctx.need.findIndex((need, lineId) => need < 0 || need > ctx.unknown[lineId]!.length);
+  return ctx.need.findIndex((need, lineId) => !canCoverExactly(ctx.unknownWeights[lineId]!, need));
+}
+
+/**
+ * True when some subset of `weights` adds up to exactly `cells`. A bitset subset-sum: bit `s`
+ * of `reachable` is set when some subset sums to `s`. Lines hold at most 15 cells, so the
+ * sums fit in one 32-bit integer.
+ */
+export function canCoverExactly(weights: readonly number[], cells: number): boolean {
+  if (cells < 0) {
+    return false;
+  }
+  let reachable = 1;
+  for (const weight of weights) {
+    reachable |= reachable << weight;
+  }
+  return (reachable & (1 << cells)) !== 0;
 }
 
 /** True when some line can no longer reach its target. */
@@ -108,16 +129,21 @@ export function isSolved(ctx: SolverContext): boolean {
 }
 
 function refreshLine(ctx: SolverContext, lineId: number): void {
-  let kept = 0;
+  const pieceIds = ctx.board.linePieces[lineId]!;
+  const weights = ctx.board.lineWeights[lineId]!;
+  let keptCells = 0;
   const unknown: number[] = [];
-  for (const pieceId of ctx.board.linePieces[lineId]!) {
-    const mark = ctx.marks[pieceId];
+  const unknownWeights: number[] = [];
+  for (let index = 0; index < pieceIds.length; index++) {
+    const mark = ctx.marks[pieceIds[index]!];
     if (mark === Mark.KEPT) {
-      kept++;
+      keptCells += weights[index]!;
     } else if (mark === Mark.UNKNOWN) {
-      unknown.push(pieceId);
+      unknown.push(pieceIds[index]!);
+      unknownWeights.push(weights[index]!);
     }
   }
-  ctx.need[lineId] = ctx.target[lineId]! - kept;
+  ctx.need[lineId] = ctx.target[lineId]! - keptCells;
   ctx.unknown[lineId] = unknown;
+  ctx.unknownWeights[lineId] = unknownWeights;
 }

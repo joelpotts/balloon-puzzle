@@ -19,6 +19,7 @@ describe('TECHNIQUE_REGISTRY', () => {
     expect(entries).toEqual([
       ['line-empty-full', 1, true],
       ['line-saturation', 1, true],
+      ['line-fit', 2, true],
       ['pair-subset', 2, true],
       ['pair-overlap', 3, true],
       ['triple-window', 4, true],
@@ -35,6 +36,7 @@ describe('selectTechniques', () => {
     expect(ids).toEqual([
       'line-empty-full',
       'line-saturation',
+      'line-fit',
       'pair-subset',
       'pair-overlap',
       'triple-window',
@@ -83,12 +85,9 @@ describe('default solver options', () => {
 
     expect(result.status).toBe('solved');
     expect(result.steps.map(({ technique }) => technique)).toEqual([
+      ...Array.from({ length: 3 }, () => 'line-saturation'),
       'pair-overlap',
-      'line-saturation',
-      'line-saturation',
-      'line-saturation',
-      'line-saturation',
-      'line-saturation',
+      ...Array.from({ length: 6 }, () => 'line-saturation'),
     ]);
     expect(result.marks.filter((mark) => mark === Mark.UNKNOWN)).toEqual([]);
   });
