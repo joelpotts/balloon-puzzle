@@ -32,3 +32,5 @@ export type {
   Tier,
 } from './types.js';
 export { ENGINE_VERSION, FORMAT_VERSION, GENERATOR_VERSION } from './version.js';
+export { countSolutions } from './solver/complete.js';
+export type { CountSolutionsOptions, CountSolutionsResult } from './solver/complete.js';
