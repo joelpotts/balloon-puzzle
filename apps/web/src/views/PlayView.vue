@@ -11,6 +11,7 @@ import type { Shortcut } from '../a11y/shortcuts';
 import BoardView from '../components/board/BoardView.vue';
 import ClueList from '../components/board/ClueList.vue';
 import type { PieceAction } from '../components/board/pieceAction';
+import DailyUnavailable from '../components/DailyUnavailable.vue';
 import GameHeader from '../components/GameHeader.vue';
 import HintBanner from '../components/HintBanner.vue';
 import KeyboardHelp from '../components/KeyboardHelp.vue';
@@ -20,6 +21,7 @@ import { useAnnouncer } from '../composables/useAnnouncer';
 import { useGameTimer } from '../composables/useGameTimer';
 import { useHints } from '../composables/useHints';
 import { useTheme } from '../composables/useTheme';
+import { useDailyPuzzle } from '../daily/useDailyPuzzle';
 import { useGameStore } from '../stores/gameStore';
 import { useSettingsStore } from '../stores/settingsStore';
 
@@ -33,6 +35,7 @@ const hints = useHints();
 const { hint, highlight, shownMistakes, notice, canAssist } = hints;
 
 useGameTimer();
+const { status: dailyStatus, isToday: isDailyToday } = useDailyPuzzle();
 
 const code = computed(() => (typeof route.params.code === 'string' ? route.params.code : null));
 const decoded = computed(() => (code.value === null ? null : decodeCode(code.value)));
@@ -46,16 +49,15 @@ const touchTool = computed<PieceAction>(() =>
 const isWinDialogOpen = ref(false);
 const isHelpOpen = ref(false);
 
-const description = computed(() => {
-  if (typeof route.params.date === 'string') {
-    return `Daily puzzle for ${route.params.date}`;
-  }
-  return 'Daily puzzle for today';
-});
+const isDailyRoute = computed(() => dailyStatus.value !== 'idle');
+/** Whether the board for the current route is ready to show. */
+const isBoardReady = computed(() =>
+  isDailyRoute.value ? dailyStatus.value === 'ready' : isCodeValid.value,
+);
 
 /** A non-blocking note about a puzzle the worker could not prove unique; play continues. */
 const analysisNotice = computed<string | null>(() => {
-  if (!isCodeValid.value) {
+  if (!isBoardReady.value) {
     return null;
   }
   switch (game.analysis.status) {
@@ -224,10 +226,17 @@ watch(
     >
       {{ analysisNotice }}
     </p>
-    <template v-if="code === null">
-      <p>{{ description }}</p>
-    </template>
-    <template v-else-if="isCodeValid && game.board !== null && game.evaluation !== null">
+    <p
+      v-if="dailyStatus === 'loading'"
+      role="status"
+    >
+      Loading the puzzle…
+    </p>
+    <DailyUnavailable
+      v-else-if="dailyStatus === 'unavailable'"
+      :isToday="isDailyToday"
+    />
+    <template v-else-if="isBoardReady && game.board !== null && game.evaluation !== null">
       <GameHeader
         :elapsedMs="game.elapsedMs"
         :showTimer="settings.showTimer"

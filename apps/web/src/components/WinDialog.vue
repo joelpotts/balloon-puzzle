@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { useTheme } from '../composables/useTheme';
+import { useDailyStore } from '../stores/dailyStore';
+import { useGameStore } from '../stores/gameStore';
 import ModalDialog from './ModalDialog.vue';
 
 const emit = defineEmits<{
@@ -9,7 +12,11 @@ const emit = defineEmits<{
 }>();
 
 const router = useRouter();
-const { theme } = useTheme();
+const { theme, strings } = useTheme();
+const game = useGameStore();
+const daily = useDailyStore();
+
+const isDaily = computed(() => game.source?.kind === 'daily');
 
 // "New puzzle" goes to the home screen, where the New puzzle panel starts the next game.
 function handleNavigate(): void {
@@ -32,6 +39,13 @@ function handleNavigate(): void {
     >
       Solved!
     </h2>
+    <p
+      v-if="isDaily"
+      class="win-dialog-streak"
+    >
+      <span aria-hidden="true">{{ strings.streakGlyph }}</span>
+      Daily streak: {{ daily.currentStreak }}
+    </p>
     <div class="win-dialog-actions">
       <button
         type="button"

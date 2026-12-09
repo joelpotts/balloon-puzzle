@@ -26,6 +26,8 @@ export interface ThemeStrings {
   appTitle: string;
   /** Visually hidden instructions read when the board gets focus (BP-26). */
   boardInstructions: string;
+  /** Marks the current daily streak, e.g. a flame (BP-30). Decorative: the count is also written out. */
+  streakGlyph: string;
 }
 
 /** Glyphs used in the share text. */

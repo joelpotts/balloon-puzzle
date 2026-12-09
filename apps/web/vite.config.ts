@@ -7,5 +7,6 @@ export default defineConfig({
     name: 'web',
     environment: 'happy-dom',
     include: ['src/**/*.test.ts'],
+    exclude: ['src/**/*.tz.test.ts', '**/node_modules/**'],
   },
 });

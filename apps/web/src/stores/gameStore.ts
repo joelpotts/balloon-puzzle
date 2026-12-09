@@ -62,6 +62,8 @@ export interface KnownAnalysis {
 /** Options for {@link useGameStore}'s `load`. */
 export interface LoadOptions {
   known?: KnownAnalysis;
+  /** A solution the puzzle's source supplies (a daily file), so no analysis is needed. */
+  solution?: Solution;
 }
 
 const NO_ANALYSIS: Analysis = { status: 'idle', grade: null };
@@ -259,7 +261,10 @@ function setUpGameStore({ persist, inputMode }: GameStoreOptions) {
     loadCount += 1;
     solution.value = null;
     const known = takeKnown(newSource, options);
-    if (known !== null) {
+    if (options.solution !== undefined) {
+      solution.value = options.solution;
+      analysis.value = NO_ANALYSIS;
+    } else if (known !== null) {
       solution.value = solutionFromString(known.solution);
       analysis.value = { status: 'unique', grade: known.grade };
     } else if (persist && newSource.kind === 'code') {
