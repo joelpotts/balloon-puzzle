@@ -167,6 +167,7 @@ function runAttempt(setup: AttemptSetup, rng: Rng): AttemptOutcome {
   if (unique.kind === 'rejected') {
     return unique;
   }
+  // OPEN-QUESTION Q4: contradiction (T7) is allowed for expert only; band-sum stays off (Q16).
   const result = grade(unique.candidate.board, { allowContradiction: setup.tier === 'expert' });
   if (result.tier === 'unrated') {
     return { kind: 'rejected', reason: 'unrated' };

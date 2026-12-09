@@ -6,7 +6,6 @@ export type {
   GenerateHooks,
   GenerateParams,
   Generated,
-  RejectionReason,
 } from './generator/generate.js';
 export { PROFILES } from './generator/profiles.js';
 export type { ShapeWeight, SizeProfile } from './generator/profiles.js';
