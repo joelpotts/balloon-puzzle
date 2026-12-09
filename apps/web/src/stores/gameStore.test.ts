@@ -1,0 +1,312 @@
+import { createPinia, setActivePinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { Mark } from '@game/engine';
+
+import { EXAMPLE5_CODE, boardFromCode, marksFromDigits } from '../components/board/testHelpers';
+import { encodeMarks } from '../persistence/gameSave';
+import { gameKey, loadGamesIndex } from '../persistence/storage';
+import { SAVE_DEBOUNCE_MS, useGameStore } from './gameStore';
+import { useSettingsStore } from './settingsStore';
+
+const board = boardFromCode(EXAMPLE5_CODE);
+const SOURCE = { kind: 'code', code: EXAMPLE5_CODE } as const;
+/** Pieces to remove to solve the example (solution keep = 1101001100). */
+const WINNING_PIECES = [2, 4, 5, 8, 9];
+
+function newGame() {
+  const game = useGameStore();
+  game.load(SOURCE, board);
+  return game;
+}
+
+function solve(game: ReturnType<typeof newGame>): void {
+  for (const pieceId of WINNING_PIECES) {
+    game.act(pieceId, 'primary');
+  }
+}
+
+function storedGame(): Record<string, unknown> | null {
+  const raw = localStorage.getItem(gameKey(EXAMPLE5_CODE));
+  return raw === null ? null : (JSON.parse(raw) as Record<string, unknown>);
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.useFakeTimers();
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  setActivePinia(createPinia());
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe('useGameStore actions', () => {
+  it('starts with every piece unknown and nothing to undo', () => {
+    const game = newGame();
+
+    expect(game.marks).toEqual(marksFromDigits('0000000000'));
+    expect(game.canUndo).toBe(false);
+    expect(game.canRedo).toBe(false);
+  });
+
+  it('applies a primary action in tool mode', () => {
+    const game = newGame();
+
+    game.act(2, 'primary');
+
+    expect(game.marks[2]).toBe(Mark.REMOVED);
+  });
+
+  it('applies a primary action as a cycle in cycle mode', () => {
+    useSettingsStore().settings.inputMode = 'cycle';
+    const game = newGame();
+
+    game.act(2, 'primary');
+    game.act(2, 'primary');
+
+    expect(game.marks[2]).toBe(Mark.KEPT);
+  });
+
+  it('applies a secondary action as a keep toggle', () => {
+    const game = newGame();
+
+    game.act(2, 'secondary');
+    expect(game.marks[2]).toBe(Mark.KEPT);
+    game.act(2, 'secondary');
+
+    expect(game.marks[2]).toBe(Mark.UNKNOWN);
+  });
+
+  it('ignores a piece id that does not exist', () => {
+    const game = newGame();
+
+    game.act(99, 'primary');
+
+    expect(game.canUndo).toBe(false);
+  });
+
+  it('undoes and redoes one action at a time', () => {
+    const game = newGame();
+    game.act(0, 'primary');
+    game.act(1, 'secondary');
+
+    game.undo();
+    expect(game.marks).toEqual(marksFromDigits('1000000000'));
+    expect(game.canRedo).toBe(true);
+    game.redo();
+
+    expect(game.marks).toEqual(marksFromDigits('1200000000'));
+  });
+
+  it('clears the redo stack when a new action is made', () => {
+    const game = newGame();
+    game.act(0, 'primary');
+    game.undo();
+
+    game.act(1, 'primary');
+
+    expect(game.canRedo).toBe(false);
+  });
+
+  it('resets every mark as one undoable step', () => {
+    const game = newGame();
+    game.act(0, 'primary');
+    game.act(1, 'secondary');
+    game.act(3, 'primary');
+
+    game.reset();
+    expect(game.marks).toEqual(marksFromDigits('0000000000'));
+    game.undo();
+
+    expect(game.marks).toEqual(marksFromDigits('1201000000'));
+  });
+
+  it('does not record a reset of an empty board', () => {
+    const game = newGame();
+
+    game.reset();
+
+    expect(game.canUndo).toBe(false);
+  });
+});
+
+describe('useGameStore win', () => {
+  it('is solved when every line has its target standing, without any kept marks', () => {
+    const game = newGame();
+
+    solve(game);
+
+    expect(game.solved).toBe(true);
+    expect(game.completedAt).not.toBeNull();
+  });
+
+  it('does not win while one piece is still missing', () => {
+    const game = newGame();
+
+    game.act(2, 'primary');
+
+    expect(game.solved).toBe(false);
+    expect(game.completedAt).toBeNull();
+  });
+
+  it('locks the board and disables undo after the win', () => {
+    const game = newGame();
+    solve(game);
+
+    game.act(0, 'primary');
+    game.undo();
+    game.reset();
+
+    expect(game.locked).toBe(true);
+    expect(game.canUndo).toBe(false);
+    expect(game.marks).toEqual(marksFromDigits('0010110011'));
+  });
+
+  it('finds the unique solution of a small board', () => {
+    const game = newGame();
+
+    expect(game.solution).toEqual([
+      true,
+      true,
+      false,
+      true,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+    ]);
+  });
+});
+
+describe('useGameStore autosave', () => {
+  it('writes the game 300 ms after the last change and not before', () => {
+    const game = newGame();
+
+    game.act(0, 'primary');
+    vi.advanceTimersByTime(SAVE_DEBOUNCE_MS - 1);
+    expect(storedGame()).toBeNull();
+    vi.advanceTimersByTime(1);
+
+    expect(storedGame()?.marks).toBe('1000000000');
+  });
+
+  it('restarts the wait on every change', () => {
+    const game = newGame();
+
+    game.act(0, 'primary');
+    vi.advanceTimersByTime(200);
+    game.act(1, 'primary');
+    vi.advanceTimersByTime(200);
+    expect(storedGame()).toBeNull();
+    vi.advanceTimersByTime(100);
+
+    expect(storedGame()?.marks).toBe('1100000000');
+  });
+
+  it('saves at once when the page becomes hidden', () => {
+    const game = newGame();
+    game.act(0, 'primary');
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    expect(storedGame()?.marks).toBe('1000000000');
+  });
+
+  it('does not save when the page becomes visible', () => {
+    const game = newGame();
+    game.act(0, 'primary');
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    expect(storedGame()).toBeNull();
+  });
+
+  it('saves at once on pagehide', () => {
+    const game = newGame();
+    game.act(0, 'primary');
+
+    window.dispatchEvent(new Event('pagehide'));
+
+    expect(storedGame()?.marks).toBe('1000000000');
+  });
+
+  it('saves at once when the puzzle is won', () => {
+    const game = newGame();
+
+    solve(game);
+
+    expect(storedGame()?.completedAt).toBe(game.completedAt);
+    expect(loadGamesIndex()).toMatchObject([{ key: EXAMPLE5_CODE, completed: true }]);
+  });
+
+  it('restores marks, history and counters in a new session', () => {
+    const first = newGame();
+    first.act(0, 'primary');
+    first.act(1, 'secondary');
+    first.undo();
+    first.flushSave();
+
+    setActivePinia(createPinia());
+    const second = newGame();
+
+    expect(second.marks).toEqual(marksFromDigits('1000000000'));
+    expect(second.canUndo).toBe(true);
+    expect(second.canRedo).toBe(true);
+  });
+
+  it('restores a won game as locked', () => {
+    solve(newGame());
+
+    setActivePinia(createPinia());
+    const game = newGame();
+
+    expect(game.locked).toBe(true);
+    expect(game.solved).toBe(true);
+  });
+
+  it.each([
+    ['not JSON', '{"marks": '],
+    ['marks of the wrong length', JSON.stringify(validSave({ marks: '100' }))],
+    ['marks with a bad digit', JSON.stringify(validSave({ marks: '1000000003' }))],
+    ['a history that names a missing piece', JSON.stringify(validSave({ history: badHistory() }))],
+    ['a negative time', JSON.stringify(validSave({ elapsedMs: -1 }))],
+  ])('ignores a save with %s', (_name, raw) => {
+    localStorage.setItem(gameKey(EXAMPLE5_CODE), raw);
+
+    const game = newGame();
+
+    expect(game.marks).toEqual(marksFromDigits('0000000000'));
+    expect(game.canUndo).toBe(false);
+  });
+
+  it('accepts a well-formed save', () => {
+    localStorage.setItem(gameKey(EXAMPLE5_CODE), JSON.stringify(validSave({})));
+
+    const game = newGame();
+
+    expect(encodeMarks(game.marks)).toBe('1000000000');
+  });
+});
+
+function badHistory() {
+  return { past: [[{ piece: 50, from: 0, to: 1 }]], future: [] };
+}
+
+function validSave(overrides: Record<string, unknown>) {
+  return {
+    marks: '1000000000',
+    history: { past: [[{ piece: 0, from: 0, to: 1 }]], future: [] },
+    elapsedMs: 5,
+    hintsUsed: 0,
+    checksUsed: 0,
+    savedAt: 1,
+    ...overrides,
+  };
+}

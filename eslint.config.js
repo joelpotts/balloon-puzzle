@@ -166,7 +166,7 @@ export default defineConfig(
       'vue/define-props-declaration': ['error', 'type-based'],
       'vue/define-emits-declaration': ['error', 'type-literal'],
       'vue/require-typed-ref': 'error',
-      'vue/multi-word-component-names': ['error', { ignores: ['App'] }],
+      'vue/multi-word-component-names': ['error', { ignores: ['App', 'Toolbar'] }],
       'vue/no-v-html': 'error',
       'vue/no-unused-refs': 'error',
       'vue/no-useless-v-bind': 'error',

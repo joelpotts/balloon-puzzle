@@ -70,3 +70,11 @@ Make the board playable with mouse and touch: state transitions, undo/redo/reset
 - [ ] E2E (all Playwright projects): open `#/p/AQVBUgQCkCIyEhERng`, remove C, E, F, I and J by click/tap, and the win dialog appears. Reload mid-solve and the marks are restored.
 - [ ] E2E touch: long-press marks a piece as KEPT, and the tool toggle switches tap behaviour.
 - [ ] Clicking a piece updates the board in < 16 ms (Performance API measure in a component test, or a manual note in the PR).
+
+## As built (BP-25)
+- `puzzleKey` is a getter on `useGameStore` (derived from `source`), not state. Extra getters: `locked` (win), `canReset`. `flushSave()` is exported for BP-29 and tests.
+- `BoardView` and `PieceView` gained a `touchTool?: PieceAction` prop (what a touch tap does). The `pieceAction` emit is unchanged: PieceView turns touch taps, long-presses, mouse clicks and key presses into `'primary'` / `'secondary'` itself (a key press is a `click` with `detail === 0`). BP-26 keyboard handling can emit `pieceAction` directly.
+- Long-press lives in `src/composables/useLongPress.ts`; the reset confirm and win dialogs share `ModalDialog.vue` (native `<dialog>`; focus lands on the "Solved!" heading).
+- "New puzzle" and "Home" in `WinDialog` both go to `#/` until BP-28 adds a new-puzzle route.
+- The unique-solution check on load (<= 60 pieces, `nodeLimit` 100000) runs on the main thread until BP-27 moves it to the worker; `elapsedMs` is saved and restored but nothing advances it yet (BP-29 owns the timer).
+- `eslint.config.js`: `Toolbar` added to the `vue/multi-word-component-names` ignores (name fixed by PLAN §6.2).

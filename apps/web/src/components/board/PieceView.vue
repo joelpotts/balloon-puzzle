@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 
 import type { Mark, Piece } from '@game/engine';
 
+import { useLongPress } from '../../composables/useLongPress';
 import { useTheme } from '../../composables/useTheme';
 import { pieceLabel } from './boardLabels';
 import type { PieceAction } from './pieceAction';
@@ -13,9 +14,18 @@ interface Props {
   highlighted?: boolean;
   mistake?: boolean;
   locked?: boolean;
+  /** What a touch tap does (the toolbar's tool); a long-press does the other action. */
+  touchTool?: PieceAction;
 }
 
-const { piece, state, highlighted = false, mistake = false, locked = false } = defineProps<Props>();
+const {
+  piece,
+  state,
+  highlighted = false,
+  mistake = false,
+  locked = false,
+  touchTool = 'primary',
+} = defineProps<Props>();
 
 const emit = defineEmits<{
   pieceAction: [pieceId: number, action: PieceAction];
@@ -25,6 +35,14 @@ const emit = defineEmits<{
 const { theme, strings } = useTheme();
 
 const isFocused = ref(false);
+/** Pointer type of the latest press; tells a touch tap from a mouse click or a key press. */
+const lastPointerType = ref<string | null>(null);
+
+const longPress = useLongPress(() => {
+  if (!locked) {
+    emit('pieceAction', piece.id, touchTool === 'primary' ? 'secondary' : 'primary');
+  }
+});
 
 const label = computed(() => pieceLabel(piece, state, strings.value));
 const gridStyle = computed(() => ({
@@ -33,15 +51,30 @@ const gridStyle = computed(() => ({
 }));
 const paletteIndex = computed(() => piece.id % theme.value.palette.length);
 
-function handleClick(): void {
-  if (!locked) {
-    emit('pieceAction', piece.id, 'primary');
+function isTouchLike(): boolean {
+  return lastPointerType.value === 'touch' || lastPointerType.value === 'pen';
+}
+
+function handlePointerDown(event: PointerEvent): void {
+  lastPointerType.value = event.pointerType;
+  if (isTouchLike()) {
+    longPress.start(event);
   }
+}
+
+function handleClick(event: MouseEvent): void {
+  if (longPress.consumeFired() || locked) {
+    return;
+  }
+  // A key press also fires `click`, but with `detail` 0 and no touch pointer before it.
+  const isTouchTap = isTouchLike() && event.detail !== 0;
+  emit('pieceAction', piece.id, isTouchTap ? touchTool : 'primary');
 }
 
 function handleContextMenu(event: MouseEvent): void {
   event.preventDefault();
-  if (!locked) {
+  // On touch, the long-press timer already applied the action; the menu event is only noise.
+  if (!locked && !isTouchLike()) {
     emit('pieceAction', piece.id, 'secondary');
   }
 }
@@ -60,6 +93,11 @@ function handleFocus(): void {
     :aria-label="label"
     :aria-disabled="locked ? 'true' : undefined"
     :data-piece-id="piece.id"
+    @pointerdown="handlePointerDown"
+    @pointermove="longPress.move"
+    @pointerup="longPress.cancel"
+    @pointercancel="longPress.cancel"
+    @pointerleave="longPress.cancel"
     @click="handleClick"
     @contextmenu="handleContextMenu"
     @focus="handleFocus"
@@ -89,6 +127,9 @@ function handleFocus(): void {
   color: var(--piece-stroke);
   cursor: pointer;
   touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .piece-view[aria-disabled='true'] {

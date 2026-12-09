@@ -22,6 +22,8 @@ interface Props {
   /** Ids of pieces to flag as mistakes. */
   mistakes?: number[];
   locked?: boolean;
+  /** What a touch tap does; see `PieceView`. */
+  touchTool?: PieceAction;
 }
 
 const {
@@ -31,6 +33,7 @@ const {
   highlight = { lines: [], pieces: [] },
   mistakes = [],
   locked = false,
+  touchTool = 'primary',
 } = defineProps<Props>();
 
 const emit = defineEmits<{
@@ -63,6 +66,7 @@ function clueStyle(line: LineEval): Record<string, number> {
     aria-roledescription="puzzle board"
     :aria-label="boardLabel"
     :style="gridStyle"
+    @contextmenu.prevent
   >
     <ClueCell
       v-for="(line, lineId) in evaluation.lines"
@@ -79,6 +83,7 @@ function clueStyle(line: LineEval): Record<string, number> {
       :highlighted="highlight.pieces.includes(piece.id)"
       :mistake="mistakes.includes(piece.id)"
       :locked="locked"
+      :touchTool="touchTool"
       @pieceAction="(id, action) => emit('pieceAction', id, action)"
       @pieceFocus="(id) => emit('pieceFocus', id)"
     />
@@ -95,5 +100,9 @@ function clueStyle(line: LineEval): Record<string, number> {
   margin: 0 auto;
   background: var(--board-bg);
   border-radius: 0.5rem;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 </style>
