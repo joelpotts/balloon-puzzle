@@ -1,6 +1,3 @@
-/** Placeholder until the engine gets its first real export (BP-02). */
-export const ENGINE_PLACEHOLDER = 'engine';
-
 export { toAscii } from './ascii.js';
 export { buildBoard, tilingFromCells, validatePuzzle } from './board.js';
 export { PROFILES } from './generator/profiles.js';
