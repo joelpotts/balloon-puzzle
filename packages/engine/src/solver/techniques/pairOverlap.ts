@@ -1,4 +1,4 @@
-import { buildShareGraph, isSubsetOf } from '../shareGraph.js';
+import { areParallel, buildShareGraph, isSubsetOf } from '../shareGraph.js';
 import type { SolverContext, Step, Technique } from '../types.js';
 import { analyseWindow } from '../window.js';
 
@@ -45,15 +45,19 @@ function buildStep(ctx: SolverContext, a: number, b: number): Step | null {
     level: 3,
     lines: [a, b],
     decisions: window.decisions,
-    detail: { ...window.detail, ...sharedBounds(ctx, a, b) },
+    // The closed-form bounds only make sense when a shared piece weighs the same in both lines.
+    detail: areParallel(ctx, a, b)
+      ? { ...window.detail, ...sharedBounds(ctx, a, b) }
+      : { ...window.detail },
   };
 }
 
 /**
  * The closed form of PLAN.md §4 for explaining the step, in cells: with S = U(A) ∩ U(B), the
  * shared pieces cover between `kMin = max(0, need(A) − cap(A\S), need(B) − cap(B\S))` and
- * `kMax = min(cap(S), need(A), need(B))` cells. A shared piece has the same weight in two
- * parallel lines (PLAN.md §2 fact 2), so `cap(S)` is measured in line A.
+ * `kMax = min(cap(S), need(A), need(B))` cells. Only for parallel lines: there a shared piece has
+ * the same weight in both (PLAN.md §2 fact 2), so `cap(S)` is measured in line A. A row and a
+ * column weigh their shared piece differently, so their steps carry no bounds.
  */
 function sharedBounds(
   ctx: SolverContext,

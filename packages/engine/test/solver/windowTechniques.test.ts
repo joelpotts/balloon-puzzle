@@ -157,3 +157,42 @@ describe.skipIf(!process.env.BENCH)('bench: solveLogically with window technique
     expect(p95Ms).toBeLessThan(BENCH_P95_BUDGET_MS);
   });
 });
+
+describe('pair techniques and parallel lines (PLAN.md §2 fact 2, §4 T3/T4)', () => {
+  /** Random 6×6 puzzles with a random kept set, run with only level 1 plus one pair technique. */
+  function pairSteps(technique: 'pair-subset' | 'pair-overlap'): Step[] {
+    const rng = createRng(`parallel-${technique}`);
+    const steps: Step[] = [];
+    for (let run = 0; run < 300; run++) {
+      const pieces = randomTiling(6, PROFILES.hard, rng);
+      const zeros = new Array<number>(6).fill(0);
+      const empty = buildBoard({ size: 6, pieces, rowTargets: zeros, colTargets: zeros });
+      const kept = pieces.map(() => rng.int(2) === 1);
+      const { rows, cols } = computeTargets(empty, kept);
+      const puzzleBoard = buildBoard({ ...empty.puzzle, rowTargets: rows, colTargets: cols });
+      const result = solveLogically(puzzleBoard, {
+        enabled: ['line-empty-full', 'line-saturation', technique],
+      });
+      steps.push(...result.steps.filter((step) => step.technique === technique));
+    }
+    return steps;
+  }
+
+  const isParallel = ([a, b]: number[]): boolean => a! < 6 === b! < 6;
+
+  it('uses pair-subset only on two rows or two columns', () => {
+    const steps = pairSteps('pair-subset');
+
+    expect(steps.length).toBeGreaterThan(0);
+    expect(steps.every((step) => isParallel(step.lines))).toBe(true);
+  });
+
+  it('gives pair-overlap kMin/kMax only for parallel lines', () => {
+    const steps = pairSteps('pair-overlap');
+
+    expect(steps.length).toBeGreaterThan(0);
+    for (const step of steps) {
+      expect('kMin' in (step.detail ?? {}), String(step.lines)).toBe(isParallel(step.lines));
+    }
+  });
+});

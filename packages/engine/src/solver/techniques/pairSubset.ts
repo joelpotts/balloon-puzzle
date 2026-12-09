@@ -1,9 +1,9 @@
-import { buildShareGraph, isSubsetOf } from '../shareGraph.js';
+import { areParallel, buildShareGraph, isSubsetOf } from '../shareGraph.js';
 import type { SolverContext, Step, Technique } from '../types.js';
 import { analyseWindow } from '../window.js';
 
 /**
- * T3: two lines A, B where every unknown piece of A is also in B. A shared piece has the same
+ * T3: two parallel lines A, B where every unknown piece of A is also in B. A shared piece has the same
  * weight in two parallel lines (PLAN.md §2 fact 2), so the pieces only B has must cover exactly
  * `need(B) − need(A)` cells, which decides the ones that fit that sum in no way or in every
  * way. Implemented as a two-line window over weighted groups. See PLAN.md §4.
@@ -18,7 +18,7 @@ function findPairSubset(ctx: SolverContext): Step | null {
   const shares = buildShareGraph(ctx);
   for (let a = 0; a < shares.length; a++) {
     for (let b = a + 1; b < shares.length; b++) {
-      if (!shares[a]![b]) {
+      if (!shares[a]![b] || !areParallel(ctx, a, b)) {
         continue;
       }
       const subsetPair = orderAsSubset(ctx, a, b);

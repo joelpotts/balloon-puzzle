@@ -30,7 +30,7 @@ const FIXTURES: TechniqueFixture[] = [
     technique: 'line-fit',
     level: 2,
     json: lineFitJson,
-    // Column 2 needs 2 cells from a 1-tall and a 2-tall piece: only the 2-tall one fits.
+    // Column 1 needs 2 cells from a 1-tall and a 2-tall piece: only the 2-tall one fits.
     firstStep: {
       lines: [3],
       decisions: [
@@ -43,7 +43,7 @@ const FIXTURES: TechniqueFixture[] = [
     technique: 'pair-subset',
     level: 2,
     json: pairSubsetJson,
-    // Everything left in column 3 is also in column 2, and both need 2: piece 7 (column 2 only) goes.
+    // Everything left in column 2 is also in column 1, and both need 2: piece 7 (column 1 only) goes.
     firstStep: { lines: [6, 7], decisions: [[7, REMOVED]] },
   },
   {

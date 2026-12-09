@@ -33,3 +33,8 @@ export function isSubsetOf(inner: readonly number[], outer: readonly number[]): 
   const outerSet = new Set(outer);
   return inner.every((piece) => outerSet.has(piece));
 }
+
+/** True when two line ids are both rows or both columns. */
+export function areParallel(ctx: Readonly<SolverContext>, a: number, b: number): boolean {
+  return ctx.board.lines[a]!.axis === ctx.board.lines[b]!.axis;
+}
