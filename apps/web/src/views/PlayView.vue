@@ -90,6 +90,21 @@ function handlePieceAction(pieceId: number, action: PieceAction): void {
   }
 }
 
+/** Ends a stroke and says what it did: like a single move for one piece, a count for more. */
+function handleStrokeEnd(): void {
+  const moves = game.strokeEnd();
+  const [first] = moves;
+  if (first === undefined) {
+    return;
+  }
+  if (moves.length === 1) {
+    announceMove(first.piece);
+    return;
+  }
+  const text = `${moves.length} ${strings.value.pieces} changed.`;
+  announce(game.locked ? `${text} Solved!` : text);
+}
+
 function handlePieceClear(pieceId: number): void {
   const before = game.marks[pieceId];
   game.clear(pieceId);
@@ -225,7 +240,11 @@ watch(
         :highlight="highlight"
         :mistakes="shownMistakes"
         :touchTool="touchTool"
+        dragPaint
         @pieceAction="handlePieceAction"
+        @strokeStart="game.strokeBegin"
+        @strokeOver="game.strokeOver"
+        @strokeEnd="handleStrokeEnd"
         @pieceClear="handlePieceClear"
       />
       <HintBanner

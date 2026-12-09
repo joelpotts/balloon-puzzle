@@ -3,7 +3,6 @@ import { computed, ref } from 'vue';
 
 import type { Mark, Piece } from '@game/engine';
 
-import { useLongPress } from '../../composables/useLongPress';
 import { useTheme } from '../../composables/useTheme';
 import { pieceLabel } from './boardLabels';
 import type { PieceAction } from './pieceAction';
@@ -16,7 +15,7 @@ interface Props {
   locked?: boolean;
   /** Whether this is the board's one tab stop (roving tabindex); the others get -1. */
   tabbable?: boolean;
-  /** What a touch tap does (the toolbar's tool); a long-press does the other action. */
+  /** What a touch tap does (the toolbar's tool). The board handles long-presses and drags. */
   touchTool?: PieceAction;
 }
 
@@ -41,12 +40,6 @@ const isFocused = ref(false);
 /** Pointer type of the latest press; tells a touch tap from a mouse click or a key press. */
 const lastPointerType = ref<string | null>(null);
 
-const longPress = useLongPress(() => {
-  if (!locked) {
-    emit('pieceAction', piece.id, touchTool === 'primary' ? 'secondary' : 'primary');
-  }
-});
-
 const label = computed(() => pieceLabel(piece, state, strings.value, { mistake, highlighted }));
 const gridStyle = computed(() => ({
   gridRow: `${piece.row + 2} / span ${piece.height}`,
@@ -60,13 +53,10 @@ function isTouchLike(): boolean {
 
 function handlePointerDown(event: PointerEvent): void {
   lastPointerType.value = event.pointerType;
-  if (isTouchLike()) {
-    longPress.start(event);
-  }
 }
 
 function handleClick(event: MouseEvent): void {
-  if (longPress.consumeFired() || locked) {
+  if (locked) {
     return;
   }
   // A key press also fires `click`, but with `detail` 0 and no touch pointer before it. The board
@@ -78,7 +68,7 @@ function handleClick(event: MouseEvent): void {
 
 function handleContextMenu(event: MouseEvent): void {
   event.preventDefault();
-  // On touch, the long-press timer already applied the action; the menu event is only noise.
+  // On touch, the board's long-press already applied the action; the menu event is only noise.
   if (!locked && !isTouchLike()) {
     emit('pieceAction', piece.id, 'secondary');
   }
@@ -100,10 +90,6 @@ function handleFocus(): void {
     :aria-disabled="locked ? 'true' : undefined"
     :data-piece-id="piece.id"
     @pointerdown="handlePointerDown"
-    @pointermove="longPress.move"
-    @pointerup="longPress.cancel"
-    @pointercancel="longPress.cancel"
-    @pointerleave="longPress.cancel"
     @click="handleClick"
     @contextmenu="handleContextMenu"
     @focus="handleFocus"

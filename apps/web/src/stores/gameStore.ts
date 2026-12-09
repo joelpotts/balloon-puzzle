@@ -20,6 +20,8 @@ import type { GameSave } from '../persistence/gameSave';
 import { gameKey, load as loadStored, saveGame } from '../persistence/storage';
 import { nextMark } from './markTransitions';
 import { useSettingsStore } from './settingsStore';
+import { startStroke, strokeStep } from './strokeStep';
+import type { Stroke } from './strokeStep';
 
 /** Where the current puzzle came from. */
 export type GameSource = { kind: 'daily'; date: string } | { kind: 'code'; code: string };
@@ -110,6 +112,8 @@ export const useGameStore = defineStore('game', () => {
   let handedOff: { code: string; known: KnownAnalysis } | null = null;
   /** Counts loads, so the answer for a puzzle that was replaced meanwhile is dropped. */
   let loadCount = 0;
+  /** The drag-paint stroke in progress, if any. Its marks are applied already; its history is not. */
+  let stroke: Stroke | null = null;
 
   function buildSave(): GameSave {
     return {
@@ -130,7 +134,8 @@ export const useGameStore = defineStore('game', () => {
       saveTimer = null;
     }
     const key = puzzleKey.value;
-    if (!hasUnsavedChanges || key === null) {
+    // Mid-stroke the marks are ahead of the history; the stroke's end schedules the next save.
+    if (!hasUnsavedChanges || key === null || stroke !== null) {
       return;
     }
     hasUnsavedChanges = false;
@@ -220,6 +225,7 @@ export const useGameStore = defineStore('game', () => {
   /** Starts a puzzle, restoring its saved game when there is a valid one. */
   function load(newSource: GameSource, newBoard: Board, options: LoadOptions = {}): void {
     flushSave();
+    stroke = null;
     addLeaveListeners();
     source.value = newSource;
     board.value = newBoard;
@@ -247,11 +253,19 @@ export const useGameStore = defineStore('game', () => {
 
   /** Applies one batch through the engine, records it, and detects the win. */
   function commit(batch: MoveBatch): void {
+    if (board.value === null || batch.length === 0) {
+      return;
+    }
+    marks.value = applyBatch(marks.value, batch);
+    record(batch);
+  }
+
+  /** Records a batch whose marks are already applied: history, win check and save. */
+  function record(batch: MoveBatch): void {
     const currentBoard = board.value;
     if (currentBoard === null || batch.length === 0) {
       return;
     }
-    marks.value = applyBatch(marks.value, batch);
     history.value = pushBatch(history.value, batch);
     if (evaluate(currentBoard, marks.value).solved) {
       completedAt.value = Date.now();
@@ -270,6 +284,38 @@ export const useGameStore = defineStore('game', () => {
     }
     const to = nextMark(from, action, settings.inputMode);
     commit([{ piece: pieceId, from, to }]);
+  }
+
+  /**
+   * A drag-paint stroke begins on a piece (PLAN §6.4): its change `S → T` is applied at once and
+   * painted onto each piece the stroke reaches that is still `S`. Marks update live; the history
+   * gets the whole stroke as one batch when it ends.
+   */
+  function strokeBegin(pieceId: number, action: PieceAction): void {
+    const from = marks.value[pieceId];
+    if (locked.value || from === undefined) {
+      return;
+    }
+    stroke = startStroke(from, nextMark(from, action, settings.inputMode));
+    strokeOver(pieceId);
+  }
+
+  /** The stroke reached another piece. */
+  function strokeOver(pieceId: number): void {
+    if (stroke === null) {
+      return;
+    }
+    const result = strokeStep(marks.value, stroke, pieceId);
+    stroke = result.stroke;
+    marks.value = result.marks;
+  }
+
+  /** The stroke ended (pointer up or cancel): records what it painted as one undo step. */
+  function strokeEnd(): MoveBatch {
+    const moves = stroke?.moves ?? [];
+    stroke = null;
+    record(moves);
+    return moves;
   }
 
   /** The player cleared a piece back to UNKNOWN (Backspace/Delete); a no-op when it already is. */
@@ -369,6 +415,9 @@ export const useGameStore = defineStore('game', () => {
     handOffAnalysis,
     act,
     clear,
+    strokeBegin,
+    strokeOver,
+    strokeEnd,
     undo,
     redo,
     reset,
