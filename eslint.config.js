@@ -71,6 +71,8 @@ export default defineConfig(
       '**/node_modules/**',
       '**/playwright-report/**',
       'apps/web/public/**',
+      // Agent worktrees are separate checkouts with work in progress; lint them from inside.
+      '.claude/worktrees/**',
     ],
   },
 
