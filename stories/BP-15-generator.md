@@ -68,3 +68,12 @@ Keep internal counters (attempts, uniqueness first-try rate, repairs, unrated re
 - [ ] `shouldAbort` returning true stops within one attempt.
 - [ ] Perf (opt-in bench, record in the PR): 6×6 easy p50 < 30 ms; 8×8 medium p50 < 100 ms; **10×10 hard p50 < 300 ms and p95 < 1.5 s**; 12×12 expert p50 < 2 s. Combinations that miss their target are listed in the PR as "not offered" candidates for BP-21.
 - [ ] Repair is covered by a unit test: a crafted non-unique board (2×2 swap cycle of 1×1s) is fixed by one merge.
+
+## As built (BP-15)
+- Files: `src/generator/generate.ts` (`generate`, types), `params.ts` (`BAD_PARAMS` checks), `candidate.ts` (`buildCandidate`: board with targets derived from the solution), `repair.ts` (`repairByMerge(candidate, foundSolutions, profile, rng)`).
+- Public exports: `generate` plus the types `GenerateParams`, `Generated`, `GenerateHooks`, `GenerateDebug`.
+- `Generated.debug` is always set on success: `{ uniqueFirstTry, uniqueAfterRepair, repairs, rejections: { searchLimit, noMerge, repairsExhausted, unrated, tierMiss, scoreMiss } }`, counted over all attempts of the call. The `GENERATION_FAILED` message lists the same rejection counts.
+- `BAD_PARAMS` also covers a non-integer size, non-finite scores, `maxAttempts` < 1 or non-integer, and a `profile` override whose shapes, `keepPercent`, `maxSide`, `maxArea` or `maxRepairs` would make tiling or the keep draw throw.
+- The merged piece is kept when `rng.int(2) === 1`. The repair rng shuffles `D` first, then draws that bit.
+- `Rng.fork(label)` now checks only the label's alphabet, not the 64-character length of the derived seed, so a 64-character seed can fork into `…/attempt#N/tiling`. Output is unchanged for every seed that worked before.
+- `GENERATOR_VERSION` stays 1: this is the first `generate()`. From now on, changes to its output go through the `generator-version-bump` skill (goldens arrive in BP-16).
