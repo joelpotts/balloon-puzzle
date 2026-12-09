@@ -65,7 +65,7 @@ describe('countSolutions', () => {
 
     expect(result.count).toBe(1);
     expect(result.exhausted).toBe(true);
-    expect(result.solutions.map(toBits)).toEqual(['1101001100']);
+    expect(result.solutions.map(toBits)).toEqual(['01101001001011']);
     expect(result.solutions[0]).toEqual(example5Solution);
   });
 
@@ -81,8 +81,15 @@ describe('countSolutions', () => {
     expect(result.solutions.map(toBits).sort()).toEqual(['010100', '100010']);
   });
 
-  it('reports 0 solutions for inconsistent targets', () => {
-    const board = buildBoard({ ...example5, rowTargets: [5, 2, 3, 2, 1] });
+  it('agrees with brute force that the PLAN §3.3 example has exactly one solution', () => {
+    expect(bruteForceCount(buildBoard(example5))).toBe(1);
+  });
+
+  it('counts a kept piece by its cells: a 3-wide row piece cannot make a target of 2', () => {
+    // A A A
+    // B C D
+    // E F G
+    const board = boardFromLabels(3, [0, 0, 0, 1, 2, 3, 4, 5, 6], [2, 0, 0], [1, 1, 0]);
 
     const result = countSolutions(board);
 
@@ -92,7 +99,7 @@ describe('countSolutions', () => {
   });
 
   it('reports 0 solutions when targets are individually possible but jointly impossible', () => {
-    const board = buildBoard({ ...example5, colTargets: [0, 0, 0, 0, 0] });
+    const board = buildBoard({ ...example5, colTargets: [4, 3, 2, 3, 2] });
 
     expect(countSolutions(board).count).toBe(0);
   });
@@ -137,7 +144,7 @@ describe('countSolutions', () => {
     it('treats REMOVED marks as fixed', () => {
       const board = buildBoard(example5);
       const marks: Marks = example5Solution.map(() => Mark.UNKNOWN);
-      marks[0] = Mark.REMOVED;
+      marks[1] = Mark.REMOVED; // the only solution keeps B
 
       expect(countSolutions(board, UNLIMITED, { startMarks: marks }).count).toBe(0);
     });

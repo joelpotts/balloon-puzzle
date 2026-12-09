@@ -15,8 +15,10 @@ Teach the rules in our own words with a short interactive tutorial, and give pro
 
 ### `RulesSection`
 Written in **our own words**. Never copy or closely paraphrase Nikoli's text (PLAN §13.3). Use theme strings so that it re-themes. Draft (edit freely, keep it short):
-> The grid is filled with {pieces} of different sizes. Each row and column has a number: how many {pieces} touching that line must still be standing at the end.
-> A {piece} counts once in every row and column it touches, however long it is.
+> The grid is filled with {pieces} of different sizes. Each row and column has a number: how many of its squares must still be covered by standing {pieces} at the end.
+> A {piece} counts every square it covers in a line, so a long one counts more in its own row than in each column it crosses.
+
+(Draft updated in BP-39: clues count cells, PLAN §0/§2.)
 > {Remove|cap} {pieces} until every number is exactly right. Tap to {remove}; long-press or right-click to mark one you're sure should stay.
 > Every puzzle has exactly one solution, and you never need to guess.
 

@@ -31,8 +31,8 @@ function allUnknown(board: Board): Marks {
 }
 
 // No unique puzzle of size 3–6 needs band-sum after T1–T5 (scripts/findFixtures.ts finds none),
-// so this is a state test: a 9×9 board with six solutions, from a one-off random search,
-// taken where the default solver gets stuck.
+// so this is a state test: a 9×9 board with two solutions, from a one-off random search over
+// kept sets of a fixed tiling, taken where the default solver gets stuck.
 describe('band-sum on a state T1–T5 cannot advance', () => {
   const board = loadBoard(bandSumStateJson);
   const stuck = solveLogically(board);
@@ -42,16 +42,16 @@ describe('band-sum on a state T1–T5 cannot advance', () => {
     expect(nextStep(board, stuck.marks)).toBeNull();
   });
 
-  it('removes the only one-row piece in rows 6–9, whose remaining weight is even', () => {
-    // Rows 6–9 still need 8, and every other unknown piece spans two of those rows, so piece 30
-    // (one row) would make the total odd.
+  it('removes the only one-cell piece in rows 6–9, whose remaining weight is even', () => {
+    // Rows 6–9 still need 8 cells, and every other unknown piece has 2 cells in those rows, so
+    // piece 16 (1 cell in row 6) would make the total odd.
     const step = bandSum.find(createContext(board, stuck.marks));
 
     expect(step).toEqual<Step>({
       technique: 'band-sum',
       level: 4,
       lines: [5, 6, 7, 8],
-      decisions: [{ piece: 30, value: REMOVED }],
+      decisions: [{ piece: 16, value: REMOVED }],
       detail: {
         from: 5,
         to: 8,
@@ -59,7 +59,7 @@ describe('band-sum on a state T1–T5 cannot advance', () => {
         remaining: 8,
         weights: [1, 2],
         groupSizes: [1, 8],
-        groupPieces: [30, 17, 18, 19, 24, 25, 26, 27, 29],
+        groupPieces: [16, 18, 19, 21, 23, 24, 25, 27, 29],
         groupMin: [0, 4],
         groupMax: [0, 4],
       },
@@ -70,8 +70,8 @@ describe('band-sum on a state T1–T5 cannot advance', () => {
     const result = countSolutions(board, Infinity, { startMarks: stuck.marks });
 
     expect(result.exhausted).toBe(true);
-    expect(result.count).toBe(6);
-    expect(result.solutions.map((solution) => solution[30])).toEqual(new Array(6).fill(false));
+    expect(result.count).toBe(2);
+    expect(result.solutions.map((solution) => solution[16])).toEqual([false, false]);
   });
 });
 

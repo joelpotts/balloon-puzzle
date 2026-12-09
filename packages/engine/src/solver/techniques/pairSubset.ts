@@ -3,9 +3,10 @@ import type { SolverContext, Step, Technique } from '../types.js';
 import { analyseWindow } from '../window.js';
 
 /**
- * T3: two lines A, B where every unknown piece of A is also in B. The pieces only B has must
- * hold exactly `need(B) − need(A)` kept ones, which decides them when that is 0 or all of
- * them. Implemented as a two-line window. See PLAN.md §4.
+ * T3: two lines A, B where every unknown piece of A is also in B. A shared piece has the same
+ * weight in two parallel lines (PLAN.md §2 fact 2), so the pieces only B has must cover exactly
+ * `need(B) − need(A)` cells, which decides the ones that fit that sum in no way or in every
+ * way. Implemented as a two-line window over weighted groups. See PLAN.md §4.
  */
 export const pairSubset: Technique = {
   id: 'pair-subset',

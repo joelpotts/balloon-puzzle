@@ -1,11 +1,11 @@
-// Dev-only (BP-11, BP-12): searches random small puzzles for minimal fixtures where a technique
+// Dev-only (BP-11, BP-12, BP-39): searches random small puzzles for minimal fixtures where a technique
 // is required, and prints them as puzzle JSON. Run from the repo root:
 //
 //   node --import ./scripts/tsResolveHook.mjs scripts/findFixtures.ts [attemptsPerSize] [seed]
 //
 // A fixture is unique (countSolutions = 1), `stuck` with the target's `stuckWith` options and
-// `solved` with its `solvedWith` options; for a window technique of level L that is maxLevel
-// L − 1 and maxLevel L. "Smallest" means smallest size, then fewest pieces. Targets only filter
+// `solved` with its `solvedWith` options; for a default technique that is every technique
+// before it in the registry, and maxLevel L (its level). Clues count cells (PLAN.md §2). "Smallest" means smallest size, then fewest pieces. Targets only filter
 // candidates, so adding one never changes what the others find for the same seed.
 import {
   buildBoard,
@@ -35,6 +35,7 @@ const MAX_STOP_ONE_IN = 4;
 const DEFAULT_TECHNIQUES: TechniqueId[] = [
   'line-empty-full',
   'line-saturation',
+  'line-fit',
   'pair-subset',
   'pair-overlap',
   'triple-window',
@@ -47,14 +48,17 @@ interface Target {
   solvedWith: SolveOptions;
 }
 
-function windowTarget(technique: TechniqueId, level: number): Target {
-  return { technique, level, stuckWith: { maxLevel: level - 1 }, solvedWith: { maxLevel: level } };
+/** Stuck with the default techniques before `technique` (registry order), solved at its level. */
+function defaultTarget(technique: TechniqueId, level: number): Target {
+  const before = DEFAULT_TECHNIQUES.slice(0, DEFAULT_TECHNIQUES.indexOf(technique));
+  return { technique, level, stuckWith: { enabled: before }, solvedWith: { maxLevel: level } };
 }
 
 const TARGETS: Target[] = [
-  windowTarget('pair-subset', 2),
-  windowTarget('pair-overlap', 3),
-  windowTarget('triple-window', 4),
+  defaultTarget('line-fit', 2),
+  defaultTarget('pair-subset', 2),
+  defaultTarget('pair-overlap', 3),
+  defaultTarget('triple-window', 4),
   // The opt-in techniques: stuck with every default technique, solved once this one is on.
   {
     technique: 'band-sum',

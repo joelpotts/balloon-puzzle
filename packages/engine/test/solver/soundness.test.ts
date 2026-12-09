@@ -19,25 +19,32 @@ const RUN_COUNT = process.env.NIGHTLY ? 10_000 : 500;
 const TEST_TIMEOUT_MS = process.env.NIGHTLY ? 600_000 : 30_000;
 const MAX_SIZE = 6;
 
-/** Every technique, including the opt-in band-sum and contradiction (BP-12). */
+/** Every technique, including the opt-in band-sum and contradiction (BP-12). Targets count cells. */
 const SOUND_TECHNIQUES: TechniqueId[] = [
   'line-empty-full',
   'line-saturation',
+  'line-fit',
   'pair-subset',
   'pair-overlap',
   'triple-window',
   'band-sum',
   'contradiction',
 ];
-/** Techniques that must fire at least once with `SOUND_TECHNIQUES` for the test to mean anything. */
-const CHECKED_TECHNIQUES: TechniqueId[] = [
+/**
+ * Techniques that reliably fire with `SOUND_TECHNIQUES` on these boards. Cell clues are so
+ * informative that the window techniques rarely get a turn after level 1 and line-fit, so each
+ * technique is also checked on its own, after level 1 only (`SINGLE_TECHNIQUES`).
+ */
+const CHECKED_TECHNIQUES: TechniqueId[] = ['line-saturation', 'line-fit', 'contradiction'];
+const LEVEL_1_TECHNIQUES: TechniqueId[] = ['line-empty-full', 'line-saturation'];
+const SINGLE_TECHNIQUES: TechniqueId[] = [
+  'line-fit',
   'pair-subset',
   'pair-overlap',
   'triple-window',
+  'band-sum',
   'contradiction',
 ];
-/** Band-sum rarely gets a turn after T1–T5 on small boards, so it is also checked on its own. */
-const BAND_SUM_TECHNIQUES: TechniqueId[] = ['line-empty-full', 'line-saturation', 'band-sum'];
 
 interface Case {
   board: Board;
@@ -163,7 +170,7 @@ describe('solver soundness (PLAN.md §8 property 3)', () => {
     () => {
       const stepCounts = countStepsWhileCheckingSoundness(SOUND_TECHNIQUES, 12);
 
-      // The property is only meaningful if every non-trivial technique actually fired.
+      // The property is only meaningful if the techniques actually fired.
       for (const technique of CHECKED_TECHNIQUES) {
         expect(stepCounts.get(technique) ?? 0, technique).toBeGreaterThan(0);
       }
@@ -171,14 +178,12 @@ describe('solver soundness (PLAN.md §8 property 3)', () => {
     TEST_TIMEOUT_MS,
   );
 
-  it(
-    'only makes band-sum decisions that hold in every solution, with level-1 techniques only',
-    () => {
-      // With T1–T5 on, band-sum almost never gets a turn on boards this small, so it also
-      // runs without the window techniques to exercise it.
-      const stepCounts = countStepsWhileCheckingSoundness(BAND_SUM_TECHNIQUES, 13);
+  it.each(SINGLE_TECHNIQUES)(
+    'only makes %s decisions that hold in every solution, after level 1 only',
+    (technique) => {
+      const stepCounts = countStepsWhileCheckingSoundness([...LEVEL_1_TECHNIQUES, technique], 13);
 
-      expect(stepCounts.get('band-sum') ?? 0).toBeGreaterThan(0);
+      expect(stepCounts.get(technique) ?? 0).toBeGreaterThan(0);
     },
     TEST_TIMEOUT_MS,
   );

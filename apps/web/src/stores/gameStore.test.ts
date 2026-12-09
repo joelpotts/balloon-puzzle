@@ -11,8 +11,8 @@ import { useSettingsStore } from './settingsStore';
 
 const board = boardFromCode(EXAMPLE5_CODE);
 const SOURCE = { kind: 'code', code: EXAMPLE5_CODE } as const;
-/** Pieces to remove to solve the example (solution keep = 1101001100). */
-const WINNING_PIECES = [2, 4, 5, 8, 9];
+/** Pieces to remove to solve the example, A D F G I J L (solution keep = 01101001001011). */
+const WINNING_PIECES = [0, 3, 5, 6, 8, 9, 11];
 
 function newGame() {
   const game = useGameStore();
@@ -47,7 +47,7 @@ describe('useGameStore actions', () => {
   it('starts with every piece unknown and nothing to undo', () => {
     const game = newGame();
 
-    expect(game.marks).toEqual(marksFromDigits('0000000000'));
+    expect(game.marks).toEqual(marksFromDigits('00000000000000'));
     expect(game.canUndo).toBe(false);
     expect(game.canRedo).toBe(false);
   });
@@ -113,11 +113,11 @@ describe('useGameStore actions', () => {
     game.act(1, 'secondary');
 
     game.undo();
-    expect(game.marks).toEqual(marksFromDigits('1000000000'));
+    expect(game.marks).toEqual(marksFromDigits('10000000000000'));
     expect(game.canRedo).toBe(true);
     game.redo();
 
-    expect(game.marks).toEqual(marksFromDigits('1200000000'));
+    expect(game.marks).toEqual(marksFromDigits('12000000000000'));
   });
 
   it('clears the redo stack when a new action is made', () => {
@@ -137,10 +137,10 @@ describe('useGameStore actions', () => {
     game.act(3, 'primary');
 
     game.reset();
-    expect(game.marks).toEqual(marksFromDigits('0000000000'));
+    expect(game.marks).toEqual(marksFromDigits('00000000000000'));
     game.undo();
 
-    expect(game.marks).toEqual(marksFromDigits('1201000000'));
+    expect(game.marks).toEqual(marksFromDigits('12010000000000'));
   });
 
   it('does not record a reset of an empty board', () => {
@@ -181,24 +181,13 @@ describe('useGameStore win', () => {
 
     expect(game.locked).toBe(true);
     expect(game.canUndo).toBe(false);
-    expect(game.marks).toEqual(marksFromDigits('0010110011'));
+    expect(game.marks).toEqual(marksFromDigits('10010110110100'));
   });
 
   it('finds the unique solution of a small board', () => {
     const game = newGame();
 
-    expect(game.solution).toEqual([
-      true,
-      true,
-      false,
-      true,
-      false,
-      false,
-      true,
-      true,
-      false,
-      false,
-    ]);
+    expect(game.solution).toEqual([...'01101001001011'].map((digit) => digit === '1'));
   });
 });
 
@@ -211,7 +200,7 @@ describe('useGameStore autosave', () => {
     expect(storedGame()).toBeNull();
     vi.advanceTimersByTime(1);
 
-    expect(storedGame()?.marks).toBe('1000000000');
+    expect(storedGame()?.marks).toBe('10000000000000');
   });
 
   it('restarts the wait on every change', () => {
@@ -224,7 +213,7 @@ describe('useGameStore autosave', () => {
     expect(storedGame()).toBeNull();
     vi.advanceTimersByTime(100);
 
-    expect(storedGame()?.marks).toBe('1100000000');
+    expect(storedGame()?.marks).toBe('11000000000000');
   });
 
   it('saves at once when the page becomes hidden', () => {
@@ -234,7 +223,7 @@ describe('useGameStore autosave', () => {
 
     document.dispatchEvent(new Event('visibilitychange'));
 
-    expect(storedGame()?.marks).toBe('1000000000');
+    expect(storedGame()?.marks).toBe('10000000000000');
   });
 
   it('does not save when the page becomes visible', () => {
@@ -253,7 +242,7 @@ describe('useGameStore autosave', () => {
 
     window.dispatchEvent(new Event('pagehide'));
 
-    expect(storedGame()?.marks).toBe('1000000000');
+    expect(storedGame()?.marks).toBe('10000000000000');
   });
 
   it('saves at once when the puzzle is won', () => {
@@ -275,7 +264,7 @@ describe('useGameStore autosave', () => {
     setActivePinia(createPinia());
     const second = newGame();
 
-    expect(second.marks).toEqual(marksFromDigits('1000000000'));
+    expect(second.marks).toEqual(marksFromDigits('10000000000000'));
     expect(second.canUndo).toBe(true);
     expect(second.canRedo).toBe(true);
   });
@@ -293,12 +282,12 @@ describe('useGameStore autosave', () => {
   it.each([
     ['not JSON', '{"marks": '],
     ['marks of the wrong length', JSON.stringify(validSave({ marks: '100' }))],
-    ['marks with a bad digit', JSON.stringify(validSave({ marks: '1000000003' }))],
+    ['marks with a bad digit', JSON.stringify(validSave({ marks: '10000000000003' }))],
     ['a history that names a missing piece', JSON.stringify(validSave({ history: badHistory() }))],
     ['a negative time', JSON.stringify(validSave({ elapsedMs: -1 }))],
     [
       'a past batch that does not match the marks',
-      JSON.stringify(validSave({ marks: '0000000000' })),
+      JSON.stringify(validSave({ marks: '00000000000000' })),
     ],
     [
       'a future batch that does not match the marks',
@@ -316,7 +305,7 @@ describe('useGameStore autosave', () => {
 
     const game = newGame();
 
-    expect(game.marks).toEqual(marksFromDigits('0000000000'));
+    expect(game.marks).toEqual(marksFromDigits('00000000000000'));
     expect(game.canUndo).toBe(false);
   });
 
@@ -325,7 +314,7 @@ describe('useGameStore autosave', () => {
 
     const game = newGame();
 
-    expect(encodeMarks(game.marks)).toBe('1000000000');
+    expect(encodeMarks(game.marks)).toBe('10000000000000');
   });
 });
 
@@ -335,7 +324,7 @@ function badHistory() {
 
 function validSave(overrides: Record<string, unknown>) {
   return {
-    marks: '1000000000',
+    marks: '10000000000000',
     history: { past: [[{ piece: 0, from: 0, to: 1 }]], future: [] },
     elapsedMs: 5,
     hintsUsed: 0,

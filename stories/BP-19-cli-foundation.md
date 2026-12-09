@@ -54,7 +54,7 @@ Spawn the built CLI with `node:child_process` (`execFile`, build in `globalSetup
 - each exit code at least once (exit 5 only as a constant check: no command can fail generation until BP-20, which should add the real test)
 - stdin input
 - `--code` input
-- the example5 encode → `AQVBUgQCkCIyEhERng`
+- the example5 encode → `AQUFEBEAGACANCFCNDIt`
 - decode → JSON round-trip
 - unknown flag → 2
 - nothing on stdout when an error occurs (errors go to stderr)

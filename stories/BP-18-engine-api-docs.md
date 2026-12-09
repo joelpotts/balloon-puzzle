@@ -27,7 +27,7 @@ Freeze a small, documented public API, and write the README that serves as the *
    - Quick start: build a board from the example, evaluate, solve, generate (copy-paste-runnable).
    - API reference, grouped (board, rules, history, solver, grading, generation, rng, serialization, daily, debug), with one line per function, linking to the TSDoc.
    - Puzzle JSON format v1 (schema plus the example from PLAN §3.3).
-   - Share code v1 (byte layout plus test vector `AQVBUgQCkCIyEhERng`).
+   - Share code v1 (byte layout plus test vector `AQUFEBEAGACANCFCNDIt`).
    - RNG spec (sfc32 + cyrb128, warm-up, `int`/`weighted`/`shuffle`/`fork` algorithms) in enough detail to port bit-exactly.
    - Technique list and grading rules (PLAN §4, §3.8).
    - Versioning: `ENGINE_VERSION`, `GENERATOR_VERSION`, `FORMAT_VERSION` and when to bump each.

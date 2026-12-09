@@ -58,14 +58,14 @@ Line ids: rows `0..N-1`, then cols `N..2N-1`. `lines[id]` gives the `LineRef`.
 ## Fixture
 Add `test/fixtures/example5.ts` exporting the PLAN §3.3 example as a `Puzzle`. Pieces `[row, col, w, h]` in canonical order:
 ```
-[0,0,2,1],[0,2,1,2],[0,3,2,2],[1,0,1,3],[1,1,1,1],
-[2,1,2,1],[2,3,1,1],[2,4,1,3],[3,1,3,2],[4,0,1,1]
+[0,0,1,1],[0,1,2,2],[0,3,1,2],[0,4,1,1],[1,0,1,2],[1,4,1,2],[2,1,1,1],
+[2,2,1,1],[2,3,1,2],[3,0,3,1],[3,4,1,1],[4,0,1,1],[4,1,3,1],[4,4,1,1]
 ```
-Row targets `[2,2,3,2,1]`, column targets `[2,1,1,1,1]`, solution keep = `1101001100` (pieces A B D G H). Every later story reuses this fixture.
+Row targets `[3,4,2,1,4]`, column targets `[2,3,4,3,2]` (in cells), solution keep = `01101001001011` (pieces B C E H K M N). Every later story reuses this fixture. *Updated in BP-39 (clues count cells; PLAN §3.3 example replaced).*
 
 ## Acceptance criteria
 - [ ] All types and functions above are exported from `src/index.ts` with TSDoc comments.
 - [ ] Each validation error code has at least one unit test.
-- [ ] `buildBoard(example5)` gives, e.g., `linePieces[row 4] = [3,7,8]` (D, H, I) and `linePieces[row 5] = [7,8,9]` (H, I, J), 0-based row ids 3 and 4.
+- [ ] `buildBoard(example5)` gives, e.g., `linePieces[row 4] = [8,9,10]` (I, J, K) and `linePieces[row 5] = [11,12,13]` (L, M, N), 0-based row ids 3 and 4.
 - [ ] A property test (random valid tilings from a simple generator in the test) asserts both structural facts.
 - [ ] No lint or type errors under the engine purity rules.

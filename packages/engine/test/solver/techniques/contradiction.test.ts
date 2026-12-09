@@ -12,6 +12,7 @@ import {
   parsePuzzleFile,
   randomTiling,
   solveLogically,
+  tilingFromCells,
 } from '../../../src/index.js';
 import type { Board, Marks, Solution, Step, TechniqueId } from '../../../src/index.js';
 import { applyStep, copyContext, createContext, runLoop } from '../../../src/solver/logical.js';
@@ -34,36 +35,49 @@ const { UNKNOWN, KEPT, REMOVED } = Mark;
 const WITH_CONTRADICTION: TechniqueId[] = [
   'line-empty-full',
   'line-saturation',
+  'line-fit',
   'pair-subset',
   'pair-overlap',
   'triple-window',
   'contradiction',
 ];
 
-/** The fixture's state just before its contradiction step: pieces 3 removed and 7 kept by T5. */
+/**
+ * The fixture's state just before its contradiction step: T1 keeps row 3 (pieces 6, 7, 8), T2
+ * removes the 3-wide piece 9 from row 4, and two T5 steps remove pieces 0 and 3.
+ */
 const STATE_BEFORE_CONTRADICTION: Marks = [
-  UNKNOWN,
+  REMOVED,
   UNKNOWN,
   UNKNOWN,
   REMOVED,
   UNKNOWN,
   UNKNOWN,
-  UNKNOWN,
   KEPT,
+  KEPT,
+  KEPT,
+  REMOVED,
+  UNKNOWN,
+  UNKNOWN,
+  UNKNOWN,
+  UNKNOWN,
+  UNKNOWN,
+  UNKNOWN,
 ];
 
 /**
- * If piece 0 (top left) stayed, row 1 would lose pieces 1 and 2, column 1 would keep piece 6,
- * row 3 would lose piece 5 and row 2 would lose piece 4, leaving column 2 one short.
+ * If piece 2 (row 1, column 3) stayed, row 1 would lose pieces 1 and 4, and the propagation
+ * (pieces 5, 12, 13 and 14 next) would leave row 5 unable to cover exactly its target.
  */
 const EXPECTED_STEP: Step = {
   technique: 'contradiction',
   level: 5,
   lines: [4],
-  assumption: { piece: 0, value: KEPT },
-  decisions: [{ piece: 0, value: REMOVED }],
-  detail: { chainLength: 4, brokenLine: 4, chainPieces: [1, 2, 6, 5, 4] },
+  assumption: { piece: 2, value: KEPT },
+  decisions: [{ piece: 2, value: REMOVED }],
+  detail: { chainLength: 5, brokenLine: 4, chainPieces: [1, 4, 5, 12, 13, 14] },
 };
+const CHAIN_LENGTH = 5;
 
 function loadFixture(json: unknown): { board: Board; solution: Solution } {
   const parsed = parsePuzzleFile(json);
@@ -96,7 +110,9 @@ describe('contradiction fixture (found by scripts/findFixtures.ts)', () => {
   it('is stuck with maxLevel 4, also with band-sum on', () => {
     expect(solveLogically(board, { maxLevel: 4 }).status).toBe('stuck');
     expect(
-      solveLogically(board, { enabled: ['triple-window', 'band-sum', 'line-saturation'] }).status,
+      solveLogically(board, {
+        enabled: ['triple-window', 'band-sum', 'line-fit', 'line-saturation'],
+      }).status,
     ).toBe('stuck');
   });
 
@@ -113,7 +129,9 @@ describe('contradiction fixture (found by scripts/findFixtures.ts)', () => {
     const contradictionSteps = steps.filter(({ technique }) => technique === 'contradiction');
 
     expect(contradictionSteps).toEqual([EXPECTED_STEP]);
-    expect(steps.map(({ technique }) => technique).slice(0, 3)).toEqual([
+    expect(steps.map(({ technique }) => technique).slice(0, 5)).toEqual([
+      'line-empty-full',
+      'line-saturation',
       'triple-window',
       'triple-window',
       'contradiction',
@@ -134,14 +152,14 @@ describe('tryAssumption', () => {
   it('finds the contradiction when the step limit equals the chain length', () => {
     const ctx = createContext(board, STATE_BEFORE_CONTRADICTION);
 
-    expect(tryAssumption(ctx, assumption, propagators, 4)).toEqual(EXPECTED_STEP);
-    expect(tryAssumption(ctx, assumption, propagators, 5)).toEqual(EXPECTED_STEP);
+    expect(tryAssumption(ctx, assumption, propagators, CHAIN_LENGTH)).toEqual(EXPECTED_STEP);
+    expect(tryAssumption(ctx, assumption, propagators, CHAIN_LENGTH + 1)).toEqual(EXPECTED_STEP);
   });
 
   it('gives up when the step limit is one below the chain length', () => {
     const ctx = createContext(board, STATE_BEFORE_CONTRADICTION);
 
-    expect(tryAssumption(ctx, assumption, propagators, 3)).toBeNull();
+    expect(tryAssumption(ctx, assumption, propagators, CHAIN_LENGTH - 1)).toBeNull();
   });
 
   it('does not change the context it is given', () => {
@@ -175,6 +193,7 @@ describe('findContradiction', () => {
     expect(propagators.map(({ id }) => id)).toEqual([
       'line-empty-full',
       'line-saturation',
+      'line-fit',
       'pair-subset',
       'pair-overlap',
     ]);
@@ -192,8 +211,20 @@ describe('findContradiction', () => {
   });
 
   it('caps chainPieces at 20 when the propagation decides more pieces', () => {
-    // Rows add up to 24 but columns to 25, so keeping piece 0 forces a long chain that fails.
-    const board = singleCellBoard(5, [5, 5, 5, 5, 4], [5, 5, 5, 5, 5]);
+    // Rows 1–4 are single cells; row 5 is A, a 2-wide B (columns 2–3), C and D. Column 2 needs
+    // 4 cells, so B must go, but column 3 needs all 5. Keeping piece 0 fills rows 1–4 and then
+    // runs into that clash after more than 20 decisions.
+    const labels = [...Array.from({ length: 20 }, (_, cell) => cell), 20, 21, 21, 22, 23];
+    const tiling = tilingFromCells(5, labels);
+    if (!tiling.ok) {
+      throw new Error('bad test tiling');
+    }
+    const board = buildBoard({
+      size: 5,
+      pieces: tiling.value,
+      rowTargets: [5, 5, 5, 5, 4],
+      colTargets: [5, 4, 5, 5, 5],
+    });
     const ctx = createContext(
       board,
       board.puzzle.pieces.map(() => UNKNOWN),

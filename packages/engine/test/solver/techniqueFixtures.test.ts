@@ -8,6 +8,8 @@ import {
   solveLogically,
 } from '../../src/index.js';
 import type { Board, Solution, Step, TechniqueId } from '../../src/index.js';
+import { TECHNIQUE_REGISTRY } from '../../src/solver/techniques/index.js';
+import lineFitJson from '../fixtures/techniques/lineFit.json' with { type: 'json' };
 import pairOverlapJson from '../fixtures/techniques/pairOverlap.json' with { type: 'json' };
 import pairSubsetJson from '../fixtures/techniques/pairSubset.json' with { type: 'json' };
 import tripleWindowJson from '../fixtures/techniques/tripleWindow.json' with { type: 'json' };
@@ -25,21 +27,36 @@ interface TechniqueFixture {
 // Found by `scripts/findFixtures.ts` (smallest size, then fewest pieces).
 const FIXTURES: TechniqueFixture[] = [
   {
+    technique: 'line-fit',
+    level: 2,
+    json: lineFitJson,
+    // Column 2 needs 2 cells from a 1-tall and a 2-tall piece: only the 2-tall one fits.
+    firstStep: {
+      lines: [3],
+      decisions: [
+        [0, REMOVED],
+        [3, KEPT],
+      ],
+    },
+  },
+  {
     technique: 'pair-subset',
     level: 2,
     json: pairSubsetJson,
-    // Row 2 holds only pieces row 3 also has, and both need 1: piece 5 (row 3 only) goes.
-    firstStep: { lines: [1, 2], decisions: [[5, REMOVED]] },
+    // Everything left in column 3 is also in column 2, and both need 2: piece 7 (column 2 only) goes.
+    firstStep: { lines: [6, 7], decisions: [[7, REMOVED]] },
   },
   {
     technique: 'pair-overlap',
     level: 3,
     json: pairOverlapJson,
     firstStep: {
-      lines: [3, 4],
+      lines: [0, 1],
       decisions: [
-        [2, KEPT],
+        [1, REMOVED],
         [3, REMOVED],
+        [4, KEPT],
+        [5, KEPT],
       ],
     },
   },
@@ -47,18 +64,18 @@ const FIXTURES: TechniqueFixture[] = [
     technique: 'triple-window',
     level: 4,
     json: tripleWindowJson,
-    // Rows 2 and 3 bridged by column 1.
-    firstStep: {
-      lines: [1, 2, 3],
-      decisions: [
-        [0, KEPT],
-        [2, REMOVED],
-        [3, KEPT],
-        [4, REMOVED],
-      ],
-    },
+    // Rows 1 and 2 bridged by column 4.
+    firstStep: { lines: [0, 1, 7], decisions: [[0, KEPT]] },
   },
 ];
+
+/** The default techniques the solver tries before `technique`, in registry order. */
+function techniquesBefore(technique: TechniqueId): TechniqueId[] {
+  const defaults = TECHNIQUE_REGISTRY.filter(({ defaultEnabled }) => defaultEnabled).map(
+    (entry) => entry.technique.id,
+  );
+  return defaults.slice(0, defaults.indexOf(technique));
+}
 
 function loadFixture(json: unknown): { board: Board; solution: Solution } {
   const parsed = parsePuzzleFile(json);
@@ -89,6 +106,10 @@ describe.each(FIXTURES)('$technique fixture', ({ technique, level, json, firstSt
     expect(solveLogically(board, { maxLevel: level - 1 }).status).toBe('stuck');
   });
 
+  it('is stuck with every technique before it in the registry', () => {
+    expect(solveLogically(board, { enabled: techniquesBefore(technique) }).status).toBe('stuck');
+  });
+
   it(`is solved with maxLevel ${level}`, () => {
     const result = solveLogically(board, { maxLevel: level });
 
@@ -99,7 +120,9 @@ describe.each(FIXTURES)('$technique fixture', ({ technique, level, json, firstSt
   it(`first needs ${technique} with the expected lines and decisions`, () => {
     const steps = solveLogically(board, { maxLevel: level }).steps;
 
-    const firstHardStep = steps.find((step) => step.level === level);
+    // The first step that the earlier techniques could not have made.
+    const earlier = techniquesBefore(technique);
+    const firstHardStep = steps.find((step) => !earlier.includes(step.technique));
 
     expect(firstHardStep?.technique).toBe(technique);
     expect(summarise(firstHardStep)).toEqual(firstStep);

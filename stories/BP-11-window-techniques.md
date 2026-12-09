@@ -44,14 +44,18 @@ Register them in the BP-10 registry (`TECHNIQUE_REGISTRY` in `src/solver/techniq
 
 ### Expected behaviour on the plan example (PLAN §4)
 From all-UNKNOWN, the full `solveLogically(example5)` log must be exactly (checked with a reference script):
-1. `pair-overlap` lines [3, 4] (rows 4+5) → keep D (piece 3) **and** pop J (piece 9). One window step decides every pinned group: D must stay, so exactly one of H, I stays, so J goes.
-2. `line-saturation` col 1 (line 5) → keep A
-3. `line-saturation` col 2 (line 6) → pop E, F, I
-4. `line-saturation` row 3 (line 2) → keep G, H
-5. `line-saturation` col 3 (line 7) → keep B
-6. `line-saturation` row 1 (line 0) → pop C
+1. `line-saturation` row 4 (line 3) → pop J (piece 9)
+2. `line-saturation` col 3 (line 7) → keep B, H, M
+3. `line-saturation` col 2 (line 6) → pop G
+4. `pair-overlap` lines [1, 2] (rows 2+3) → keep C (piece 2) **and** pop I (piece 8). One window step decides every pinned group.
+5. `line-saturation` row 1 (line 0) → pop A, D
+6. `line-saturation` row 4 (line 3) → keep K
+7. `line-saturation` col 5 (line 9) → pop F
+8. `line-saturation` row 2 (line 1) → keep E
+9. `line-saturation` col 1 (line 5) → pop L
+10. `line-saturation` row 5 (line 4) → keep N
 
-No subset relation exists among the initial unknown sets, which is why T3 doesn't fire first. Assert this in the test too. A closed-form-only T4 that deduced D alone would produce a *different* log (a later `pair-subset` rows 4+5 → pop J). The window enumeration is the spec.
+Neither `line-fit` nor `pair-subset` fires before step 4; assert this in the test too. The window enumeration is the spec. *Updated in BP-39 (clues count cells; PLAN §3.3 example replaced).*
 
 ### Fixtures (`test/fixtures/techniques/`)
 For each of T3, T4 and T5, commit **one minimal puzzle where the technique is required**:

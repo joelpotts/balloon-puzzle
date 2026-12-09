@@ -27,11 +27,11 @@ function clueLabels(wrapper: ReturnType<typeof mountBoard>): string[] {
 
 describe('BoardView', () => {
   it('renders one button per piece with the right grid spans', () => {
-    const wrapper = mountBoard('0000000000');
+    const wrapper = mountBoard('00000000000000');
 
     const buttons = wrapper.findAll<HTMLButtonElement>('button');
 
-    expect(buttons).toHaveLength(10);
+    expect(buttons).toHaveLength(14);
     board.puzzle.pieces.forEach((piece, index) => {
       const style = nth(buttons, index).element.style;
       expect(style.gridRow).toBe(`${piece.row + 2} / span ${piece.height}`);
@@ -39,26 +39,26 @@ describe('BoardView', () => {
     });
   });
 
-  it('renders the first piece as 2 wide by 1 tall in row 1', () => {
-    const wrapper = mountBoard('0000000000');
+  it('renders piece B as 2 wide by 2 tall in rows 1 to 2', () => {
+    const wrapper = mountBoard('00000000000000');
 
-    expect(nth(wrapper.findAll('button'), 0).attributes('aria-label')).toBe(
-      'Piece, 2 wide by 1 tall, row 1, columns 1 to 2, undecided',
+    expect(nth(wrapper.findAll('button'), 1).attributes('aria-label')).toBe(
+      'Piece, 2 wide by 2 tall, rows 1 to 2, columns 2 to 3, undecided',
     );
   });
 
   it('renders 2N clue cells with 1-based labels, rows first', () => {
-    const wrapper = mountBoard('0000000000');
+    const wrapper = mountBoard('00000000000000');
 
     const labels = clueLabels(wrapper);
 
     expect(labels).toHaveLength(10);
-    expect(labels[0]).toMatch(/^Row 1: needs 2/);
-    expect(labels[5]).toMatch(/^Column 1: needs 2/);
+    expect(labels[0]).toMatch(/^Row 1: needs 3 squares/);
+    expect(labels[5]).toMatch(/^Column 1: needs 2 squares/);
   });
 
   it('places row clues in column 1 and column clues in row 1', () => {
-    const wrapper = mountBoard('0000000000');
+    const wrapper = mountBoard('00000000000000');
 
     const cells = wrapper.findAll<HTMLElement>('.clue-cell');
 
@@ -68,11 +68,16 @@ describe('BoardView', () => {
     expect(nth(cells, 7).element.style.gridColumn).toBe('4');
   });
 
+  // Row 1 holds A, B, C and D, covering 1, 2, 1 and 1 squares; it needs 3.
   it.each([
-    ['over', '0000000000', 'Row 1: needs 2, 3 standing, remove 1 more'],
-    ['exact', '1000000000', 'Row 1: needs 2, satisfied'],
-    ['under', '1100000000', 'Row 1: needs 2, only 1 standing, too many removed'],
-    ['broken by kept', '2220000000', 'Row 1: needs 2, 3 standing, too many marked as kept'],
+    ['over', '00000000000000', 'Row 1: needs 3 squares, 5 standing, 2 too many'],
+    ['exact', '10010000000000', 'Row 1: needs 3 squares, satisfied'],
+    ['under', '11000000000000', 'Row 1: needs 3 squares, only 2 standing, too many removed'],
+    [
+      'broken by kept',
+      '22200000000000',
+      'Row 1: needs 3 squares, 5 standing, kept pieces already cover too many squares',
+    ],
   ])('labels a %s clue', (_name, digits, expected) => {
     const wrapper = mountBoard(digits);
 
@@ -80,10 +85,10 @@ describe('BoardView', () => {
   });
 
   it.each([
-    ['over', '0000000000', 'clue-cell--over', '−1'],
-    ['exact', '1000000000', 'clue-cell--exact', '✓'],
-    ['under', '1100000000', 'clue-cell--under', '⚠ +1'],
-    ['broken by kept', '2220000000', 'clue-cell--brokenKept', '⚠'],
+    ['over', '00000000000000', 'clue-cell--over', '−2'],
+    ['exact', '10010000000000', 'clue-cell--exact', '✓'],
+    ['under', '11000000000000', 'clue-cell--under', '⚠ +1'],
+    ['broken by kept', '22200000000000', 'clue-cell--brokenKept', '⚠'],
   ])('shows a %s clue with a text badge', (_name, digits, className, badge) => {
     const wrapper = mountBoard(digits);
 
@@ -94,7 +99,7 @@ describe('BoardView', () => {
   });
 
   it('emits pieceAction primary on click and secondary on contextmenu', async () => {
-    const wrapper = mountBoard('0000000000');
+    const wrapper = mountBoard('00000000000000');
     const button = nth(wrapper.findAll('button'), 3);
 
     await button.trigger('click');
@@ -107,7 +112,7 @@ describe('BoardView', () => {
   });
 
   it('emits pieceFocus when a piece gets focus', async () => {
-    const wrapper = mountBoard('0000000000');
+    const wrapper = mountBoard('00000000000000');
 
     await nth(wrapper.findAll('button'), 4).trigger('focus');
 
@@ -115,7 +120,7 @@ describe('BoardView', () => {
   });
 
   it('emits no pieceAction while locked', async () => {
-    const wrapper = mountBoard('0000000000', { locked: true });
+    const wrapper = mountBoard('00000000000000', { locked: true });
 
     await nth(wrapper.findAll('button'), 0).trigger('click');
 
@@ -123,7 +128,7 @@ describe('BoardView', () => {
   });
 
   it('describes the state of removed and kept pieces in their labels', () => {
-    const wrapper = mountBoard('1200000000');
+    const wrapper = mountBoard('12000000000000');
 
     const labels = wrapper.findAll('button').map((button) => button.attributes('aria-label'));
 
@@ -132,7 +137,7 @@ describe('BoardView', () => {
   });
 
   it('marks highlighted lines and mistaken pieces', () => {
-    const wrapper = mountBoard('0000000000', {
+    const wrapper = mountBoard('00000000000000', {
       highlight: { lines: [0], pieces: [1] },
       mistakes: [2],
     });
@@ -156,7 +161,7 @@ describe('BoardView keyboard', () => {
   }
 
   it('has exactly one tab stop, on the first piece to begin with', () => {
-    const wrapper = mountBoard('0000000000');
+    const wrapper = mountBoard('00000000000000');
 
     const tabStops = wrapper.findAll('button').filter((b) => b.attributes('tabindex') === '0');
 
@@ -165,18 +170,18 @@ describe('BoardView keyboard', () => {
   });
 
   it('moves the tab stop and focus with the arrow keys', async () => {
-    const wrapper = mountBoard('0000000000', {}, true);
+    const wrapper = mountBoard('00000000000000', {}, true);
     wrapper.get<HTMLElement>('[data-piece-id="0"]').element.focus();
 
     await wrapper.get('[data-piece-id="0"]').trigger('keydown', { key: 'ArrowRight' });
 
-    expect(focusedPieceId()).toBe(idAt(0, 2));
-    expect(wrapper.get(`[data-piece-id="${idAt(0, 2)}"]`).attributes('tabindex')).toBe('0');
+    expect(focusedPieceId()).toBe(idAt(0, 1));
+    expect(wrapper.get(`[data-piece-id="${idAt(0, 1)}"]`).attributes('tabindex')).toBe('0');
     expect(wrapper.get('[data-piece-id="0"]').attributes('tabindex')).toBe('-1');
   });
 
   it('goes back to the same piece with the opposite arrow', async () => {
-    const wrapper = mountBoard('0000000000', {}, true);
+    const wrapper = mountBoard('00000000000000', {}, true);
     wrapper.get<HTMLElement>('[data-piece-id="0"]').element.focus();
 
     await wrapper.get('[data-piece-id="0"]').trigger('keydown', { key: 'ArrowDown' });
@@ -188,7 +193,7 @@ describe('BoardView keyboard', () => {
   });
 
   it('keeps focus in place at the grid edge', async () => {
-    const wrapper = mountBoard('0000000000', {}, true);
+    const wrapper = mountBoard('00000000000000', {}, true);
     wrapper.get<HTMLElement>('[data-piece-id="0"]').element.focus();
 
     await wrapper.get('[data-piece-id="0"]').trigger('keydown', { key: 'ArrowLeft' });
@@ -200,7 +205,7 @@ describe('BoardView keyboard', () => {
     ['End', idAt(0, 4)],
     ['PageDown', idAt(4, 0)],
   ])('%s jumps to the far end of the row or column', async (key, expectedId) => {
-    const wrapper = mountBoard('0000000000', {}, true);
+    const wrapper = mountBoard('00000000000000', {}, true);
     wrapper.get<HTMLElement>('[data-piece-id="0"]').element.focus();
 
     await wrapper.get('[data-piece-id="0"]').trigger('keydown', { key });
@@ -209,7 +214,7 @@ describe('BoardView keyboard', () => {
   });
 
   it('moves the cursor to a piece that was clicked into focus', async () => {
-    const wrapper = mountBoard('0000000000', {}, true);
+    const wrapper = mountBoard('00000000000000', {}, true);
 
     wrapper.get<HTMLElement>('[data-piece-id="5"]').element.focus();
     await nextTick();
@@ -226,7 +231,7 @@ describe('BoardView keyboard', () => {
     ['Backspace', 'pieceClear', [0]],
     ['Delete', 'pieceClear', [0]],
   ])('key "%s" emits %s', async (key, eventName, args) => {
-    const wrapper = mountBoard('0000000000');
+    const wrapper = mountBoard('00000000000000');
 
     await wrapper.get('[data-piece-id="0"]').trigger('keydown', { key });
 
@@ -234,18 +239,18 @@ describe('BoardView keyboard', () => {
   });
 
   it('does not act on keys while locked, but still moves', async () => {
-    const wrapper = mountBoard('0000000000', { locked: true }, true);
+    const wrapper = mountBoard('00000000000000', { locked: true }, true);
     wrapper.get<HTMLElement>('[data-piece-id="0"]').element.focus();
 
     await wrapper.get('[data-piece-id="0"]').trigger('keydown', { key: ' ' });
     await wrapper.get('[data-piece-id="0"]').trigger('keydown', { key: 'ArrowRight' });
 
     expect(wrapper.emitted('pieceAction')).toBeUndefined();
-    expect(focusedPieceId()).toBe(idAt(0, 2));
+    expect(focusedPieceId()).toBe(idAt(0, 1));
   });
 
   it('leaves Ctrl+Z for the global shortcuts', async () => {
-    const wrapper = mountBoard('0000000000');
+    const wrapper = mountBoard('00000000000000');
 
     await wrapper.get('[data-piece-id="0"]').trigger('keydown', { key: 'z', ctrlKey: true });
 
@@ -253,7 +258,7 @@ describe('BoardView keyboard', () => {
   });
 
   it('points aria-describedby at the instructions', () => {
-    const wrapper = mountBoard('0000000000');
+    const wrapper = mountBoard('00000000000000');
 
     const id = wrapper.get('[role="application"]').attributes('aria-describedby') ?? '';
 

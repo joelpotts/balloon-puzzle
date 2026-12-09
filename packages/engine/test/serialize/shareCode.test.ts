@@ -7,10 +7,12 @@ import { decodeBase64Url, encodeBase64Url } from '../../src/serialize/base64url.
 import { crc8 } from '../../src/serialize/crc8.js';
 import { example5 } from '../fixtures/example5.js';
 
-const EXAMPLE_CODE = 'AQVBUgQCkCIyEhERng';
+const EXAMPLE_CODE = 'AQUFEBEAGACANCFCNDIt';
 const EXAMPLE_BYTES = [
-  0x01, 0x05, 0x41, 0x52, 0x04, 0x02, 0x90, 0x22, 0x32, 0x12, 0x11, 0x11, 0x9e,
+  0x01, 0x05, 0x05, 0x10, 0x11, 0x00, 0x18, 0x00, 0x80, 0x34, 0x21, 0x42, 0x34, 0x32, 0x2d,
 ];
+/** Index of the byte holding the first two row targets (rows 1 and 2) in `EXAMPLE_BYTES`. */
+const FIRST_TARGET_BYTE = 9;
 const EXAMPLE_BODY = EXAMPLE_BYTES.slice(0, -1);
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 
@@ -62,8 +64,18 @@ function randomPuzzle(size: number, rolls: readonly number[], maxSide: number): 
     }
     pieces.push({ id: pieces.length, row, col, width, height });
   }
-  const targets = Array.from({ length: 2 * size }, () => roll(size + 1));
-  return { size, pieces, rowTargets: targets.slice(0, size), colTargets: targets.slice(size) };
+  // Targets come from a random kept set, so rows and columns add up to the same cells.
+  const rowTargets = new Array<number>(size).fill(0);
+  const colTargets = new Array<number>(size).fill(0);
+  for (const piece of pieces.filter(() => roll(2) === 1)) {
+    for (let r = piece.row; r < piece.row + piece.height; r++) {
+      rowTargets[r]! += piece.width;
+    }
+    for (let c = piece.col; c < piece.col + piece.width; c++) {
+      colTargets[c]! += piece.height;
+    }
+  }
+  return { size, pieces, rowTargets, colTargets };
 }
 
 const puzzleArbitrary = fc
@@ -170,15 +182,32 @@ describe('decodeCode', () => {
   });
 
   it.each([
-    ['characters outside base64url', 'AQVB+gQC', 'BAD_CODE_CHARS'],
+    ['characters outside base64url', 'AQUF+BEA', 'BAD_CODE_CHARS'],
     ['an empty code', '', 'BAD_CODE_LENGTH'],
     ['a code that is too short', 'AQU', 'BAD_CODE_LENGTH'],
-    ['an impossible length', 'AQVBU', 'BAD_CODE_LENGTH'],
+    ['an impossible length', 'AQUFE', 'BAD_CODE_LENGTH'],
     ['a code over 200 characters', 'A'.repeat(201), 'BAD_CODE_LENGTH'],
-    ['a wrong checksum', 'AQVBUgQCkCIyEhERnw', 'BAD_CHECKSUM'],
-    ['non-zero padding bits in the text', 'AQVBUgQCkCIyEhERnh', 'TRAILING_DATA'],
+    ['a wrong checksum', 'AQUFEBEAGACANCFCNDIu', 'BAD_CHECKSUM'],
   ])('rejects %s', (_name, code, expected) => {
     expect(errorCodeOf(code)).toBe(expected);
+  });
+
+  it('rejects non-zero padding bits in the text', () => {
+    // Three full-width rows, the top one kept: 8 bytes, so the 11-character text ends in 2
+    // padding bits. Moving its last character one step up the alphabet sets the lowest one.
+    const threeRows: Puzzle = {
+      size: 3,
+      pieces: [0, 1, 2].map((row) => ({ id: row, row, col: 0, width: 3, height: 1 })),
+      rowTargets: [3, 0, 0],
+      colTargets: [1, 1, 1],
+    };
+    const code = encodeCode(threeRows);
+    const lastIndex = ALPHABET.indexOf(code.charAt(code.length - 1));
+
+    const changed = replaceChar(code, code.length - 1, ALPHABET.charAt(lastIndex + 1));
+
+    expect(code).toHaveLength(11);
+    expect(errorCodeOf(changed)).toBe('TRAILING_DATA');
   });
 
   it('rejects an unsupported version', () => {
@@ -219,7 +248,14 @@ describe('decodeCode', () => {
 
   it('rejects targets above the size', () => {
     const body = [...EXAMPLE_BODY];
-    body[8] = 0x62;
+    body[FIRST_TARGET_BYTE] = 0x64;
+
+    expect(errorCodeOf(codeFromBody(body))).toBe('BAD_TARGETS');
+  });
+
+  it('rejects row targets that do not add up to the column targets', () => {
+    const body = [...EXAMPLE_BODY];
+    body[FIRST_TARGET_BYTE] = 0x24;
 
     expect(errorCodeOf(codeFromBody(body))).toBe('BAD_TARGETS');
   });

@@ -2,6 +2,7 @@ import type { SolverContext, Step, TechniqueId, Technique, TechniqueEntry } from
 import { bandSum } from './bandSum.js';
 import { PROPAGATION_MAX_LEVEL, findContradiction } from './contradiction.js';
 import { lineEmptyFull } from './lineEmptyFull.js';
+import { lineFit } from './lineFit.js';
 import { lineSaturation } from './lineSaturation.js';
 import { pairOverlap } from './pairOverlap.js';
 import { pairSubset } from './pairSubset.js';
@@ -22,11 +23,13 @@ const contradiction: Technique = {
 /**
  * Every technique in the order the solver tries it, cheapest level first. The order is part
  * of the generator's output: changing it bumps `GENERATOR_VERSION`. New techniques go at the
- * end of their level (PLAN.md §4).
+ * end of their level (PLAN.md §4); `line-fit` sits before `pair-subset` because PLAN.md §4
+ * fixes that order (it was added with the cell-counting rule, before anything was published).
  */
 export const TECHNIQUE_REGISTRY: readonly TechniqueEntry[] = [
   { technique: lineEmptyFull, defaultEnabled: true },
   { technique: lineSaturation, defaultEnabled: true },
+  { technique: lineFit, defaultEnabled: true },
   { technique: pairSubset, defaultEnabled: true },
   { technique: pairOverlap, defaultEnabled: true },
   { technique: tripleWindow, defaultEnabled: true },

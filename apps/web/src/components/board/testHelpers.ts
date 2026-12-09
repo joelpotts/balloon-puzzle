@@ -9,7 +9,7 @@ import { plainTheme } from '../../themes/plain';
 import type { Theme } from '../../themes/types';
 
 /** The PLAN §3.3 5×5 example. */
-export const EXAMPLE5_CODE = 'AQVBUgQCkCIyEhERng';
+export const EXAMPLE5_CODE = 'AQUFEBEAGACANCFCNDIt';
 
 /** Mount option that provides the plain theme, as `ThemeProvider` would. */
 export const themeGlobal: { provide: Record<symbol, Ref<Theme | null>> } = {

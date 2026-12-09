@@ -76,7 +76,7 @@ describe('balloons validate', () => {
     const puzzle = JSON.parse(await readExample5Text()) as object;
 
     const run = await runCli(['validate', '-'], {
-      stdin: JSON.stringify({ ...puzzle, solution: '0000000000' }),
+      stdin: JSON.stringify({ ...puzzle, solution: '00000000000000' }),
     });
 
     expect(run.exitCode).toBe(6);
@@ -92,6 +92,10 @@ describe('balloons validate', () => {
       JSON.stringify({ ...NOT_UNIQUE_PUZZLE, pieces: NOT_UNIQUE_PUZZLE.pieces.slice(1) }),
     ],
     ['targets out of range', JSON.stringify({ ...NOT_UNIQUE_PUZZLE, rowTargets: [9, 9, 9] })],
+    [
+      'row and column targets with different totals',
+      JSON.stringify({ ...NOT_UNIQUE_PUZZLE, rowTargets: [1, 1, 0] }),
+    ],
   ])('exits 3 with nothing on stdout for %s', async (_label, stdin) => {
     const run = await runCli(['validate', '-', '--format', 'json'], { stdin });
 
@@ -100,7 +104,7 @@ describe('balloons validate', () => {
   });
 
   it('exits 3 for a damaged share code', async () => {
-    const run = await runCli(['validate', '--code', 'AQVBUgQCkCIyEhERnh']);
+    const run = await runCli(['validate', '--code', 'AQUFEBEAGACANCFCNDIu']);
 
     expect(run.exitCode).toBe(3);
     expect(run.stdout).toBe('');

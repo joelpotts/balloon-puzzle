@@ -2,8 +2,9 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-const EXAMPLE5 = '/#/p/AQVBUgQCkCIyEhERng';
-const WINNING_PIECES = [2, 4, 5, 8, 9];
+const EXAMPLE5 = '/#/p/AQUFEBEAGACANCFCNDIt';
+/** Pieces to remove to solve the example: A D F G I J L (solution keep = 01101001001011). */
+const WINNING_PIECES = [0, 3, 5, 6, 8, 9, 11];
 const MAX_REDUCED_MOTION_MS = 150;
 const BURST_MS = 450;
 
@@ -33,7 +34,7 @@ async function longestAnimationAfterRemoving(page: Page, pieceId: number): Promi
 test.describe('balloons theme', () => {
   test('a piece bursts over 450 ms with normal motion', async ({ page }) => {
     await page.goto(EXAMPLE5);
-    await expect(page.locator('button.piece-view')).toHaveCount(10);
+    await expect(page.locator('button.piece-view')).toHaveCount(14);
 
     const endTimes = await longestAnimationAfterRemoving(page, 2);
 
@@ -43,7 +44,7 @@ test.describe('balloons theme', () => {
   test('with reduced motion nothing animates for more than 150 ms', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(EXAMPLE5);
-    await expect(page.locator('button.piece-view')).toHaveCount(10);
+    await expect(page.locator('button.piece-view')).toHaveCount(14);
 
     const afterRemoving = await longestAnimationAfterRemoving(page, 2);
     await page.waitForTimeout(200);

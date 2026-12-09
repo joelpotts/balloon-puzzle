@@ -25,7 +25,7 @@ export function countSolutions(b: Board, limit?: number /* default 2 */, opts?: 
 - **Deterministic:** the same input always gives the same solutions in the same order.
 
 ## Acceptance criteria
-- [ ] example5 gives `count 1`, solution `1101001100`, `exhausted true`.
+- [ ] example5 gives `count 1`, solution `01101001001011`, `exhausted true`.
 - [ ] A hand-made non-unique 2×2 of four 1×1s with all targets 1 gives `count 2`.
 - [ ] An impossible puzzle (targets inconsistent) gives `count 0`.
 - [ ] **Property test vs brute force:** for random boards with ≤ 16 pieces and random targets (from a random kept set, so at least one solution exists), `countSolutions(b, Infinity).count` equals the 2^P enumeration count, and every returned solution satisfies `computeTargets`.

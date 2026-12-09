@@ -19,9 +19,9 @@ export interface Puzzle {
   size: number;
   /** Canonical order, a perfect tiling. */
   pieces: Piece[];
-  /** Length N. */
+  /** Length N; each counts the row's cells covered by standing pieces. */
   rowTargets: number[];
-  /** Length N. */
+  /** Length N; each counts the column's cells covered by standing pieces. */
   colTargets: number[];
 }
 
@@ -51,6 +51,11 @@ export interface Board {
   lines: LineRef[];
   /** Line id to the ids of the pieces touching it, ascending. */
   linePieces: number[][];
+  /**
+   * Line id to the weight of each piece in `linePieces` (same order): the cells it covers in
+   * that line, its width in a row and its height in a column (PLAN.md §2).
+   */
+  lineWeights: number[][];
   /** Piece id to the ids of the lines it touches, ascending. */
   pieceLines: number[][];
   /** `row * size + col` to the id of the piece covering that cell. */

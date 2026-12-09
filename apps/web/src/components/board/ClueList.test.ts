@@ -10,7 +10,7 @@ const board = boardFromCode(EXAMPLE5_CODE);
 
 function mountList() {
   return mount(ClueList, {
-    props: { evaluation: evaluate(board, marksFromDigits('0000000000')) },
+    props: { evaluation: evaluate(board, marksFromDigits('00000000000000')) },
     global: themeGlobal,
     attachTo: document.body,
   });
@@ -23,8 +23,8 @@ describe('ClueList', () => {
     const items = wrapper.findAll('li');
 
     expect(items).toHaveLength(10);
-    expect(items[0]?.text()).toMatch(/^Row 1: needs 2/);
-    expect(items[5]?.text()).toMatch(/^Column 1: needs 2/);
+    expect(items[0]?.text()).toMatch(/^Row 1: needs 3 squares/);
+    expect(items[5]?.text()).toMatch(/^Column 1: needs 2 squares/);
   });
 
   it('is one tab stop that moves with the arrow keys', async () => {
