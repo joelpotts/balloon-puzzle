@@ -17,20 +17,24 @@ import type { Tier } from '../../src/index.js';
 const RUN_COUNT = process.env.NIGHTLY ? 5000 : 200;
 const TEST_TIMEOUT_MS = process.env.NIGHTLY ? 3_600_000 : 120_000;
 /**
- * Sizes per tier that reach the tier within the default 2000 attempts for (nearly) every seed.
- * Clues count cells (BP-39), which makes hard and expert rare on small boards: measured over
- * 100 seeds, hard succeeds 3–41 % at 5–7 and 99–100 % from 8; expert 1–44 % at 5–9, 88 % at 10
- * and 100 % at 11–12. Profile calibration is BP-21; until then the property covers these sizes.
+ * Sizes per tier that the generator reaches reliably since the BP-21 calibration (generator v2,
+ * `OFFERED` in src/generator/availability.ts: every tier from 6×6, easy and medium from 5×5).
+ * Capped at 10×10 to keep the default run fast; 11×11 and 12×12 are covered by the goldens.
  */
 const SIZES_BY_TIER: Record<Tier, { min: number; max: number }> = {
   easy: { min: 5, max: 10 },
   medium: { min: 5, max: 10 },
-  hard: { min: 9, max: 12 },
-  expert: { min: 11, max: 12 },
+  hard: { min: 6, max: 10 },
+  expert: { min: 6, max: 10 },
 };
 const TIERS = Object.keys(SIZES_BY_TIER) as Tier[];
 /** Half the width of the score band, centred on a score the tier is known to reach. */
 const BAND_HALF_WIDTH = 6;
+/**
+ * Attempts for the banded run. A band around an outlier score can be out of reach, and then the
+ * default 2000 attempts took minutes on big expert boards; a miss still has to be a score miss.
+ */
+const BANDED_MAX_ATTEMPTS = 400;
 
 /** `[size, tier]` with the size drawn from the tier's tested range. */
 const sizeAndTier: fc.Arbitrary<[number, Tier]> = fc
@@ -92,7 +96,13 @@ describe('generate (property 2, PLAN §8)', () => {
         const minScore = reachedScore - BAND_HALF_WIDTH;
         const maxScore = reachedScore + BAND_HALF_WIDTH;
 
-        const banded = generate(`${seed}b`, { size, tier, minScore, maxScore });
+        const banded = generate(`${seed}b`, {
+          size,
+          tier,
+          minScore,
+          maxScore,
+          maxAttempts: BANDED_MAX_ATTEMPTS,
+        });
 
         // A band around an outlier score (common for expert, where one contradiction step
         // weighs 25) may be out of reach; then every miss must be a score miss or a tier miss.
