@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -13,14 +12,12 @@ import { readOptionalInteger, readRequiredInteger, readTier } from '../flagValue
 import { clearProgress, writeError, writeJson, writeProgress, writeText } from '../io.js';
 import { asciiBlock, produce } from '../produce.js';
 import type { Produced } from '../produce.js';
+import { randomSeed } from '../util/randomSeed.js';
 import { fail, ok } from '../util/result.js';
 
 const FORMATS = ['json', 'jsonl', 'code', 'ascii'] as const;
 type Format = (typeof FORMATS)[number];
 const CLI_OUTPUT_VERSION = 1;
-const RANDOM_SEED_BYTES = 6;
-/** `randomBytes(6).toString('base64url')` only uses A-Z a-z 0-9 - _, all valid in a seed. */
-const SEED_FILTER = /[^A-Za-z0-9:_./#-]/gu;
 const JSON_INDENT = 2;
 
 /** Everything `generate` needs after the flags are checked. */
@@ -129,10 +126,6 @@ function readParamFlags(args: CommandArgs): Result<Partial<GenerateParams>> {
     ...(maxScore.value !== undefined ? { maxScore: maxScore.value } : {}),
     ...(maxAttempts.value !== undefined ? { maxAttempts: maxAttempts.value } : {}),
   });
-}
-
-function randomSeed(): string {
-  return randomBytes(RANDOM_SEED_BYTES).toString('base64url').replace(SEED_FILTER, '');
 }
 
 function seedsFor(request: GenerateRequest): string[] {
