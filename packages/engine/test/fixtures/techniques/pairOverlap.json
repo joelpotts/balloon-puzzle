@@ -1,0 +1,17 @@
+{
+  "format": "rect-count-puzzle",
+  "formatVersion": 1,
+  "size": 3,
+  "pieces": [
+    [0, 0, 2, 1],
+    [0, 2, 1, 2],
+    [1, 0, 1, 1],
+    [1, 1, 1, 1],
+    [2, 0, 2, 1],
+    [2, 2, 1, 1]
+  ],
+  "rowTargets": [1, 1, 1],
+  "colTargets": [2, 1, 1],
+  "solution": "101001",
+  "meta": { "seed": null, "maxLevel": 3 }
+}
