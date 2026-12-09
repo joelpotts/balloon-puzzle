@@ -11,7 +11,7 @@
 ## Goal
 Read and write the canonical puzzle file format, used by the CLI, the daily files and import/export, with strict validation of untrusted input.
 
-## Spec (`src/serialize/json.ts`)
+## Spec (`src/serialize/puzzleFile.ts`)
 ```ts
 export interface PuzzleFile {
   format: 'rect-count-puzzle';

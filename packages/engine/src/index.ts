@@ -37,3 +37,5 @@ export type { ShapeWeight, SizeProfile } from './generator/profiles.js';
 export { randomTiling } from './generator/tiling.js';
 export { nextStep, solveLogically } from './solver/logical.js';
 export type { LogicalResult, SolveOptions, Step, TechniqueId } from './solver/types.js';
+export { MAX_PUZZLE_JSON_BYTES, parsePuzzleFile, toPuzzleFile } from './serialize/puzzleFile.js';
+export type { ParsedPuzzleFile, PuzzleFile, PuzzleFileMeta } from './serialize/puzzleFile.js';
