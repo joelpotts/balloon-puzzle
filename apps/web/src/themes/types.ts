@@ -9,7 +9,10 @@ export interface PieceSkinProps {
   /** Index into the theme palette (`pieceId % palette.length`). Decorative only. */
   paletteIndex: number;
   highlighted: boolean;
+  /** True while the piece's button has keyboard focus. The parent draws the focus ring itself. */
   focused: boolean;
+  /** True when the piece is marked wrongly (shown by a hint or a check). */
+  mistake: boolean;
 }
 
 /** Vocabulary a theme supplies; core components never hard-code these words. */
