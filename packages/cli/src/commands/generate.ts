@@ -2,26 +2,21 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import {
-  ENGINE_VERSION,
-  buildBoard,
-  encodeCode,
-  generate,
-  toAscii,
-  toPuzzleFile,
-} from '@game/engine';
-import type { GenerateParams, Generated, PuzzleFile, Result, Tier } from '@game/engine';
+import { buildBoard, generate, toAscii } from '@game/engine';
+import type { GenerateParams, Result } from '@game/engine';
 
 import { chooseFormat } from '../args.js';
 import type { CommandArgs } from '../args.js';
 import type { Command } from '../command.js';
-import { ExitCode, USAGE_ERROR_CODE } from '../exitCodes.js';
-import { writeError, writeJson, writeText } from '../io.js';
+import { ExitCode, USAGE_ERROR_CODE, exitCodeForGenerateError } from '../exitCodes.js';
+import { readOptionalInteger, readRequiredInteger, readTier } from '../flagValues.js';
+import { clearProgress, writeError, writeJson, writeProgress, writeText } from '../io.js';
+import { produce } from '../produce.js';
+import type { Produced } from '../produce.js';
 import { fail, ok } from '../util/result.js';
 
 const FORMATS = ['json', 'jsonl', 'code', 'ascii'] as const;
 type Format = (typeof FORMATS)[number];
-const TIERS: readonly Tier[] = ['easy', 'medium', 'hard', 'expert'];
 const CLI_OUTPUT_VERSION = 1;
 const RANDOM_SEED_BYTES = 6;
 /** `randomBytes(6).toString('base64url')` only uses A-Z a-z 0-9 - _, all valid in a seed. */
@@ -36,13 +31,6 @@ interface GenerateRequest {
   count: number;
   format: Format;
   outDir: string | undefined;
-}
-
-/** A generated puzzle with its share code and puzzle file. */
-interface Produced {
-  generated: Generated;
-  code: string;
-  file: PuzzleFile;
 }
 
 /**
@@ -143,34 +131,6 @@ function readParamFlags(args: CommandArgs): Result<Partial<GenerateParams>> {
   });
 }
 
-function readRequiredInteger(flag: string, text: string | undefined): Result<number> {
-  if (text === undefined) {
-    return fail(USAGE_ERROR_CODE, `Missing ${flag}.`);
-  }
-  return parseInteger(flag, text);
-}
-
-function readOptionalInteger(flag: string, text: string | undefined): Result<number | undefined> {
-  return text === undefined ? ok(undefined) : parseInteger(flag, text);
-}
-
-function parseInteger(flag: string, text: string): Result<number> {
-  if (!/^-?\d+$/u.test(text)) {
-    return fail(USAGE_ERROR_CODE, `${flag} must be a whole number.`);
-  }
-  return ok(Number(text));
-}
-
-function readTier(text: string | undefined): Result<Tier> {
-  if (text === undefined) {
-    return fail(USAGE_ERROR_CODE, 'Missing --difficulty.');
-  }
-  const tier = TIERS.find((candidate) => candidate === text);
-  return tier
-    ? ok(tier)
-    : fail(USAGE_ERROR_CODE, `--difficulty must be one of: ${TIERS.join(', ')}.`);
-}
-
 function randomSeed(): string {
   return randomBytes(RANDOM_SEED_BYTES).toString('base64url').replace(SEED_FILTER, '');
 }
@@ -191,7 +151,9 @@ async function runRequest(request: GenerateRequest): Promise<ExitCode> {
   }
   const produced: Produced[] = [];
   for (const seed of seedsFor(request)) {
-    const result = generate(seed, request.params, { onProgress: showProgress });
+    const result = generate(seed, request.params, {
+      onProgress: (attempt) => writeProgress(`attempt ${String(attempt)}`),
+    });
     clearProgress();
     if (!result.ok) {
       return reportFailure(result.error, request.format);
@@ -206,18 +168,6 @@ async function runRequest(request: GenerateRequest): Promise<ExitCode> {
   return ExitCode.OK;
 }
 
-function showProgress(attempt: number): void {
-  if (process.stderr.isTTY) {
-    process.stderr.write(`\rattempt ${String(attempt)}`);
-  }
-}
-
-function clearProgress(): void {
-  if (process.stderr.isTTY) {
-    process.stderr.write('\r\u001b[K');
-  }
-}
-
 function reportFailure(error: { code: string; message: string }, format: Format): ExitCode {
   writeError(`${error.code}: ${error.message}`);
   const exitCode = exitCodeForGenerateError(error.code);
@@ -225,34 +175,6 @@ function reportFailure(error: { code: string; message: string }, format: Format)
     writeJson({ cliOutputVersion: CLI_OUTPUT_VERSION, error });
   }
   return exitCode;
-}
-
-/** `BAD_PARAMS` is a usage error, `GENERATION_FAILED` has its own code, anything else is internal. */
-function exitCodeForGenerateError(code: string): ExitCode {
-  if (code === 'BAD_PARAMS') {
-    return ExitCode.USAGE;
-  }
-  return code === 'GENERATION_FAILED' ? ExitCode.GENERATION_FAILED : ExitCode.INTERNAL_ERROR;
-}
-
-function produce(generated: Generated): Produced {
-  const { puzzle, solution, grade } = generated;
-  const code = encodeCode(puzzle);
-  const file = toPuzzleFile({
-    puzzle,
-    solution,
-    meta: {
-      id: code,
-      seed: generated.seed,
-      generatorVersion: generated.generatorVersion,
-      engineVersion: ENGINE_VERSION,
-      ...(grade.tier !== 'unrated' ? { tier: grade.tier } : {}),
-      score: grade.score,
-      maxLevel: grade.maxLevel,
-      techniques: grade.techniqueCounts,
-    },
-  });
-  return { generated, code, file };
 }
 
 function printProduced(produced: readonly Produced[], format: Format): void {

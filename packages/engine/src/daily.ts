@@ -26,16 +26,13 @@ export interface DailySlot {
  */
 export const DAILY_SCHEDULE: Record<DailyParams['weekday'], DailySlot> = {
   1: { size: 6, tier: 'easy' },
-  // TODO(BP-21): minScore for the upper half (p50 of this size and tier).
-  2: { size: 7, tier: 'easy' },
+  // "Upper half": minScore is the p50 score of the size and tier in the BP-21 calibration.
+  2: { size: 7, tier: 'easy', minScore: 11 },
   3: { size: 7, tier: 'medium' },
-  // TODO(BP-21): minScore for the upper half (p50 of this size and tier).
-  4: { size: 8, tier: 'medium' },
+  4: { size: 8, tier: 'medium', minScore: 21 },
   5: { size: 9, tier: 'hard' },
-  // TODO(BP-21): minScore for the upper half (p50 of this size and tier).
-  6: { size: 10, tier: 'hard' },
-  // TODO(BP-21): minScore for the upper half (p50 of this size and tier).
-  7: { size: 10, tier: 'expert' },
+  6: { size: 10, tier: 'hard', minScore: 56 },
+  7: { size: 10, tier: 'expert', minScore: 127 },
 };
 
 /** Supported years. The calendar arithmetic below is only checked for these. */
@@ -260,7 +257,7 @@ export function dailyNumber(isoDate: string): number {
 
 /**
  * Generator parameters for a day, taken from `DAILY_SCHEDULE` for its weekday.
- * `minScore` is left out while the schedule has none.
+ * `minScore` is left out on days without a score band.
  * @throws RangeError if `isoDate` is not a valid ISO date.
  */
 export function dailyParams(isoDate: string): DailyParams {

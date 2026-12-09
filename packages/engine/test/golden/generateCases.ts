@@ -18,33 +18,41 @@ export interface GoldenEntry extends GoldenCase {
 }
 
 /**
- * Sizes per tier that reach the tier quickly and (nearly) every time under clue-counts-cells
- * rules (BP-39 "As built"). Easy 11-12 are slow and hard/expert are rare on small boards, so
- * those combinations are left out. Each item is `[tier, size, seedCount]`.
+ * Every combination in `OFFERED` (BP-21), with a second seed for the daily schedule's
+ * combinations and a few others. All of them generate in well under a second at generator v2.
+ * Each item is `[tier, size, seedCount]`.
  */
 const COMBINATIONS: readonly (readonly [Tier, number, number])[] = [
-  ['easy', 5, 2],
+  ['easy', 5, 1],
   ['easy', 6, 2],
   ['easy', 7, 2],
-  ['easy', 8, 2],
-  ['easy', 9, 2],
-  ['easy', 10, 2],
-  ['medium', 5, 2],
-  ['medium', 6, 2],
+  ['easy', 8, 1],
+  ['easy', 9, 1],
+  ['easy', 10, 1],
+  ['easy', 11, 1],
+  ['easy', 12, 1],
+  ['medium', 5, 1],
+  ['medium', 6, 1],
   ['medium', 7, 2],
   ['medium', 8, 2],
-  ['medium', 9, 2],
-  ['medium', 10, 2],
+  ['medium', 9, 1],
+  ['medium', 10, 1],
   ['medium', 11, 1],
-  ['medium', 12, 1],
+  ['medium', 12, 2],
+  ['hard', 6, 1],
+  ['hard', 7, 1],
   ['hard', 8, 2],
-  ['hard', 9, 1],
+  ['hard', 9, 2],
   ['hard', 10, 2],
-  ['hard', 11, 2],
-  ['hard', 12, 2],
+  ['hard', 11, 1],
+  ['hard', 12, 1],
+  ['expert', 6, 1],
+  ['expert', 7, 1],
+  ['expert', 8, 2],
+  ['expert', 9, 1],
   ['expert', 10, 2],
   ['expert', 11, 1],
-  ['expert', 12, 2],
+  ['expert', 12, 1],
 ];
 
 /** The 40 golden inputs, in a fixed order. Seeds are plain strings so a failure is easy to rerun. */

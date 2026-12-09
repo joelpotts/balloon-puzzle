@@ -40,6 +40,11 @@ export interface GenerateHooks {
   shouldAbort?: () => boolean;
   /** Called with the 1-based attempt number before each attempt starts. */
   onProgress?: (attempt: number) => void;
+  /**
+   * Called with each unique candidate the logical solver could not finish (rejected as
+   * `unrated`). Calibration collects these to look for new techniques (PLAN.md §4).
+   */
+  onUnrated?: (puzzle: Puzzle) => void;
 }
 
 /** Why an attempt was thrown away. */
@@ -83,6 +88,7 @@ interface AttemptSetup {
   minScore: number;
   maxScore: number;
   debug: GenerateDebug;
+  onUnrated: ((puzzle: Puzzle) => void) | undefined;
 }
 
 /**
@@ -111,6 +117,7 @@ export function generate(
     minScore: params.minScore ?? -Infinity,
     maxScore: params.maxScore ?? Infinity,
     debug: emptyDebug(),
+    onUnrated: hooks.onUnrated,
   };
   const maxAttempts = params.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
   const rng = createRng(seed);
@@ -172,6 +179,7 @@ function runAttempt(setup: AttemptSetup, rng: Rng): AttemptOutcome {
   // OPEN-QUESTION Q4: contradiction (T7) is allowed for expert only; band-sum stays off (Q16).
   const result = grade(unique.candidate.board, { allowContradiction: setup.tier === 'expert' });
   if (result.tier === 'unrated') {
+    setup.onUnrated?.(unique.candidate.board.puzzle);
     return { kind: 'rejected', reason: 'unrated' };
   }
   if (result.tier !== setup.tier) {

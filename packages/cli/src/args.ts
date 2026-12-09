@@ -19,6 +19,9 @@ const OPTION_DEFINITIONS = {
   'max-score': { type: 'string' },
   'max-attempts': { type: 'string' },
   out: { type: 'string' },
+  samples: { type: 'string' },
+  'dump-stuck': { type: 'string' },
+  profile: { type: 'string' },
 } as const;
 
 /** Flags that take a value, with the `CommandArgs` field each one fills. */
@@ -33,6 +36,9 @@ const VALUE_FLAGS = {
   'max-score': 'maxScore',
   'max-attempts': 'maxAttempts',
   out: 'out',
+  samples: 'samples',
+  'dump-stuck': 'dumpStuck',
+  profile: 'profile',
 } as const;
 type ValueFlag = keyof typeof VALUE_FLAGS;
 
@@ -58,6 +64,11 @@ export interface CommandArgs {
   maxScore?: string;
   maxAttempts?: string;
   out?: string;
+  samples?: string;
+  /** `--dump-stuck <dir>`. */
+  dumpStuck?: string;
+  /** `--profile <file.json>`. */
+  profile?: string;
 }
 
 /**

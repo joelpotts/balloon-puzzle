@@ -40,6 +40,7 @@ Consumers import **only** from `@game/engine` (the package root), never from `@g
 | regenerate engine goldens | `pnpm --filter @game/engine golden:update` (**only** via the `generator-version-bump` skill; tests in `packages/engine/test/golden/generate.test.ts`) |
 | cross-browser goldens | `pnpm --filter @game/engine test:browser` (Chromium, WebKit, Firefox; needs `pnpm exec playwright install`) |
 | top up daily puzzles | `pnpm daily:build` |
+| regenerate the playtest pack | `pnpm playtest:pack` (writes `docs/playtest/`) |
 
 Not built yet: `daily:build` (BP-22) and the real `balloons` commands (BP-19 onwards).
 

@@ -4,6 +4,8 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { GENERATOR_VERSION } from '@game/engine';
+
 import { runCli } from './helpers/runCli.js';
 
 const SMALL = ['--size', '6', '--difficulty', 'easy'];
@@ -21,7 +23,11 @@ describe('balloons generate', () => {
     const run = await runCli(['generate', '--seed', 'x', ...SMALL]);
     const file = JSON.parse(run.stdout) as { meta: Record<string, unknown>; solution: string };
 
-    expect(file.meta).toMatchObject({ seed: 'x', generatorVersion: 1, tier: 'easy' });
+    expect(file.meta).toMatchObject({
+      seed: 'x',
+      generatorVersion: GENERATOR_VERSION,
+      tier: 'easy',
+    });
     expect(file.meta).toHaveProperty('id');
     expect(file.meta).toHaveProperty('score');
     expect(file.meta).toHaveProperty('maxLevel');
@@ -68,7 +74,10 @@ describe('balloons generate', () => {
     const [header] = run.stdout.split('\n');
 
     expect(header).toMatch(
-      /^seed: x {2}generator: v1 {2}tier: easy {2}score: \d+ {2}attempts: \d+$/u,
+      new RegExp(
+        `^seed: x {2}generator: v${GENERATOR_VERSION} {2}tier: easy {2}score: \\d+ {2}attempts: \\d+$`,
+        'u',
+      ),
     );
     expect(run.stdout).toMatch(/\ncode: \S+\n$/u);
   });

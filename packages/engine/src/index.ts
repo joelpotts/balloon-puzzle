@@ -13,6 +13,7 @@ export {
   weekdayOf,
 } from './daily.js';
 export type { DailyParams, DailySlot } from './daily.js';
+export { OFFERED, isOffered } from './generator/availability.js';
 export { generate } from './generator/generate.js';
 export type {
   GenerateDebug,

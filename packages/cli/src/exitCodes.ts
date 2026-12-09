@@ -29,3 +29,11 @@ export function exitCodeForInputError(
   }
   return ExitCode.INVALID_INPUT;
 }
+
+/** `BAD_PARAMS` is a usage error, `GENERATION_FAILED` has its own code, anything else is internal. */
+export function exitCodeForGenerateError(errorCode: string): ExitCode {
+  if (errorCode === 'BAD_PARAMS') {
+    return ExitCode.USAGE;
+  }
+  return errorCode === 'GENERATION_FAILED' ? ExitCode.GENERATION_FAILED : ExitCode.INTERNAL_ERROR;
+}

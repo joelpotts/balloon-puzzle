@@ -30,23 +30,28 @@ const MAX_AREA = 8;
 const MAX_REPAIRS = 6;
 
 /**
- * Initial size-mix profiles per tier (PLAN.md §3.7); BP-21 calibrates them. Shapes are listed
+ * Size-mix profiles per tier (PLAN.md §3.7), calibrated in BP-21 (docs/calibration.md). Because
+ * clues count cells, small pieces of equal size are what make a puzzle hard: easy uses the
+ * biggest pieces and expert mostly 1×1 and 1×2. Medium kept its initial values. Shapes are listed
  * 1×1 first, then each size as tall (w < h) before wide, so changing the order changes every
  * generated puzzle.
  */
 export const PROFILES: Record<Tier, SizeProfile> = {
   easy: {
     shapes: [
-      { w: 1, h: 1, weight: 4 },
-      { w: 1, h: 2, weight: 6 },
-      { w: 2, h: 1, weight: 6 },
-      { w: 1, h: 3, weight: 3 },
-      { w: 3, h: 1, weight: 3 },
-      { w: 1, h: 4, weight: 1 },
-      { w: 4, h: 1, weight: 1 },
-      { w: 2, h: 2, weight: 2 },
-      { w: 2, h: 3, weight: 1 },
-      { w: 3, h: 2, weight: 1 },
+      { w: 1, h: 1, weight: 2 },
+      { w: 1, h: 2, weight: 5 },
+      { w: 2, h: 1, weight: 5 },
+      { w: 1, h: 3, weight: 4 },
+      { w: 3, h: 1, weight: 4 },
+      { w: 1, h: 4, weight: 2 },
+      { w: 4, h: 1, weight: 2 },
+      { w: 2, h: 2, weight: 3 },
+      { w: 2, h: 3, weight: 2 },
+      { w: 3, h: 2, weight: 2 },
+      { w: 3, h: 3, weight: 1 },
+      { w: 2, h: 4, weight: 1 },
+      { w: 4, h: 2, weight: 1 },
     ],
     keepPercent: [50, 65],
     maxSide: MAX_SIDE,
@@ -73,19 +78,16 @@ export const PROFILES: Record<Tier, SizeProfile> = {
   },
   hard: {
     shapes: [
-      { w: 1, h: 1, weight: 2 },
-      { w: 1, h: 2, weight: 5 },
-      { w: 2, h: 1, weight: 5 },
-      { w: 1, h: 3, weight: 4 },
-      { w: 3, h: 1, weight: 4 },
-      { w: 1, h: 4, weight: 2 },
-      { w: 4, h: 1, weight: 2 },
-      { w: 2, h: 2, weight: 4 },
-      { w: 2, h: 3, weight: 3 },
-      { w: 3, h: 2, weight: 3 },
-      { w: 3, h: 3, weight: 1 },
-      { w: 2, h: 4, weight: 1 },
-      { w: 4, h: 2, weight: 1 },
+      { w: 1, h: 1, weight: 6 },
+      { w: 1, h: 2, weight: 6 },
+      { w: 2, h: 1, weight: 6 },
+      { w: 1, h: 3, weight: 2 },
+      { w: 3, h: 1, weight: 2 },
+      { w: 1, h: 4, weight: 1 },
+      { w: 4, h: 1, weight: 1 },
+      { w: 2, h: 2, weight: 1 },
+      { w: 2, h: 3, weight: 1 },
+      { w: 3, h: 2, weight: 1 },
     ],
     keepPercent: [45, 55],
     maxSide: MAX_SIDE,
@@ -94,19 +96,14 @@ export const PROFILES: Record<Tier, SizeProfile> = {
   },
   expert: {
     shapes: [
-      { w: 1, h: 1, weight: 2 },
-      { w: 1, h: 2, weight: 4 },
-      { w: 2, h: 1, weight: 4 },
-      { w: 1, h: 3, weight: 4 },
-      { w: 3, h: 1, weight: 4 },
-      { w: 1, h: 4, weight: 3 },
-      { w: 4, h: 1, weight: 3 },
-      { w: 2, h: 2, weight: 4 },
-      { w: 2, h: 3, weight: 4 },
-      { w: 3, h: 2, weight: 4 },
-      { w: 3, h: 3, weight: 1 },
-      { w: 2, h: 4, weight: 2 },
-      { w: 4, h: 2, weight: 2 },
+      { w: 1, h: 1, weight: 8 },
+      { w: 1, h: 2, weight: 5 },
+      { w: 2, h: 1, weight: 5 },
+      { w: 1, h: 3, weight: 2 },
+      { w: 3, h: 1, weight: 2 },
+      { w: 1, h: 4, weight: 1 },
+      { w: 4, h: 1, weight: 1 },
+      { w: 2, h: 2, weight: 1 },
     ],
     keepPercent: [45, 55],
     maxSide: MAX_SIDE,

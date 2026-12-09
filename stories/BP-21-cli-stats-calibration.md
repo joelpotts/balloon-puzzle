@@ -81,3 +81,10 @@ balloons stats --size <n> --difficulty <t> --samples <k> [--seed <s>=bench] [--f
 - [ ] `DAILY_SCHEDULE` has its `minScore`s, and every daily weekday combination is in `OFFERED`.
 - [ ] Goldens updated, and the `GENERATOR_VERSION` bump is noted in `CHANGELOG.md`, if anything changed.
 - [ ] Playtest pack generated, with an answer key.
+
+## As built
+- **`stats`** (`packages/cli/src/commands/stats.ts`, summary maths in `src/statsSummary.ts`): also accepts `--min-score`, `--max-score` and `--max-attempts` (used to check the daily bands); `--samples` is required, `--seed` defaults to `bench`. JSON output (`cliOutputVersion` 1) adds `rejections` (summed by reason), `hasCustomProfile` and `stuckCandidates`. Failed samples count as misses with 2000 attempts; first-try/repaired/unrated percentages are of all attempts of the successful samples. PLAN §5 updated with the extra flags.
+- **`--dump-stuck`** needs the unrated candidates, which `Generated.debug` doesn't carry, so `generate` got an optional `onUnrated(puzzle)` hook (no output change). The dump has `<code>.json` (puzzle file, `meta.stuck = { attempt, steps, marks }`, marks `?`/`1`/`0`) and `<code>.txt`; marks are where the default T1–T5 solver stops (PLAN §4).
+- **Shared CLI code:** `src/produce.ts` (`produce`), `src/flagValues.ts` (`readTier`, integer flags), `exitCodeForGenerateError` in `exitCodes.ts`, progress helpers in `io.ts`.
+- **Calibration:** generator v2. Easy got bigger pieces, hard and expert mostly 1×1/1×2, medium and grading thresholds unchanged. `OFFERED` is `Readonly<Record<number, readonly Tier[]>>` (frozen): 5 → easy, medium; 6–12 → all four. Daily bands: Tue 11, Thu 21, Sat 56, Sun 127. The BP-15 timing notes above are from before the cell-counting rule; the v1 numbers in `docs/calibration.md` replace them.
+- **Playtest pack:** `pnpm playtest:pack` (`scripts/playtestPack.ts`) writes `docs/playtest/puzzles/NN.txt`, `codes.txt` and `answer-key.md`; `docs/playtest/README.md` is hand-written.
