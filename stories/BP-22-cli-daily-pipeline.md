@@ -53,7 +53,7 @@ balloons daily --date <YYYY-MM-DD> | --from <d> --to <d>
 Generate from `DAILY_EPOCH` (BP-17; the placeholder until Q9 is answered) to +120 days, and commit. Only commit real daily files once `DAILY_EPOCH` is confirmed and BP-21 calibration is done. Until then, commit to a `fixtures/` location used only by tests.
 
 ## Existing code (as built in BP-17 and BP-20)
-- Engine: `dailySeed`, `dailyParams`, `dailyNumber`, `weekdayOf`, `addDays`, `daysBetween`, `isIsoDate`, `DAILY_EPOCH`, `DAILY_SCHEDULE` (`packages/engine/src/daily.ts`). Date functions throw `RangeError` outside 2000–2199. `dailyParams` omits `minScore` until BP-21 fills it in.
+- Engine: `dailySeed`, `dailyParams`, `dailyNumber`, `weekdayOf`, `addDays`, `daysBetween`, `isIsoDate`, `DAILY_EPOCH`, `DAILY_SCHEDULE` (`packages/engine/src/daily.ts`). Date functions throw `RangeError` outside 2000–2199. `dailyParams` sets `minScore` on Tue/Thu/Sat/Sun (BP-21: 11, 21, 56, 127) and omits it on the other days; `test/daily.test.ts` checks every weekday generates in band. The first daily files are generator v2.
 - CLI: reuse the generate loop and `meta` building from `packages/cli/src/commands/generate.ts` (share it, don't copy it), and `writeJson`/`writeError`/`ExitCode`.
 
 ## Existing code (as built in BP-16)
