@@ -26,13 +26,12 @@ Add the two hardest techniques:
 - Performance: cache nothing across calls (keep it simple). The test bench must still meet 10×10 < 100 ms per full solve with T7 enabled. If not, restrict the candidate pieces to those in lines with the smallest `min(need, unknown−need)`, and document it.
 
 ### T6 `band-sum`, level 4 (experimental, `enabled` opt-in only)
-For each axis, and each contiguous band of lines `[a..b]` with `2 ≤ b−a+1 ≤ N` (ordered by length, then start):
+For each axis (rows first), and each contiguous band of lines `[a..b]` with `2 ≤ b−a+1 ≤ N` (ordered by length, then start):
 - Weighted constraint: `Σ_{L in band} target(L) = Σ_p kept_p × w_p`, where `w_p` = the number of band lines piece p touches.
-- `R` = `Σ targets − Σ_{kept p} w_p`, and `W` = `Σ_{unknown p} w_p`.
-- Deductions:
-  - If `w_p > R`: pop p.
-  - If `W − w_p < R`: keep p.
-- Return the first band that yields decisions, with `detail: { from: a, to: b, axis, remaining: R, weights: [...] }`.
+- `R` = `Σ targets − Σ_{kept p} w_p` (the weight still to be kept).
+- Deductions, "like a weighted window" (PLAN §4 T6): group the unknown pieces by weight `w`; with `x_w` kept pieces per group, enumerate the count vectors with `Σ_w w × x_w = R`. A group with `x_w = 0` in every feasible vector is popped; a group with `x_w = size` in every one is kept.
+  - *Fixed in BP-12 (PLAN wins):* this story first said "if `w_p > R` pop p; if `W − w_p < R` keep p" (`W` = total unknown weight). Because `R = Σ need(L)` and `W = Σ |U(L)|` over the band, that rule never decides anything that T2 (saturation) hasn't already: it never fired in the soundness test. The weighted-window form includes it and adds integer (e.g. parity) reasoning across more than 3 lines.
+- Return the first band that yields decisions, with `detail: { from: a, to: b, axis, remaining: R, weights, groupSizes, groupPieces, groupMin, groupMax }`. `from`/`to` are 0-based indexes within the axis, and `axis` is a number (`0` = rows, `1` = columns) because `Step.detail` holds only numbers.
 - The whole-board band (length N) is the "Σ row targets = Σ height × kept" identity from PLAN §4.
 
 ### Registry
