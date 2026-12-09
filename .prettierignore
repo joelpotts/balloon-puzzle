@@ -6,3 +6,4 @@ playwright-report
 pnpm-lock.yaml
 apps/web/public/daily
 *.md
+packages/cli/test/fixtures/daily
