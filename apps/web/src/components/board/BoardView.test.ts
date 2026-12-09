@@ -1,18 +1,22 @@
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { nextTick } from 'vue';
 
 import { evaluate } from '@game/engine';
+
+import { pieceAt } from '../../a11y/navigation';
 
 import BoardView from './BoardView.vue';
 import { EXAMPLE5_CODE, boardFromCode, marksFromDigits, nth, themeGlobal } from './testHelpers';
 
 const board = boardFromCode(EXAMPLE5_CODE);
 
-function mountBoard(digits: string, props: Record<string, unknown> = {}) {
+function mountBoard(digits: string, props: Record<string, unknown> = {}, attach = false) {
   const marks = marksFromDigits(digits);
   return mount(BoardView, {
     props: { board, marks, evaluation: evaluate(board, marks), ...props },
     global: themeGlobal,
+    ...(attach ? { attachTo: document.body } : {}),
   });
 }
 
@@ -137,5 +141,122 @@ describe('BoardView', () => {
     expect(nth(wrapper.findAll('.clue-cell'), 1).classes()).not.toContain('clue-cell--highlighted');
     expect(wrapper.findAll('.skin-highlight')).toHaveLength(1);
     expect(wrapper.findAll('.skin-mistake')).toHaveLength(1);
+  });
+});
+
+describe('BoardView keyboard', () => {
+  const idAt = (row: number, col: number) => pieceAt(board, { row, col });
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  function focusedPieceId(): number {
+    return Number((document.activeElement as HTMLElement | null)?.dataset.pieceId);
+  }
+
+  it('has exactly one tab stop, on the first piece to begin with', () => {
+    const wrapper = mountBoard('0000000000');
+
+    const tabStops = wrapper.findAll('button').filter((b) => b.attributes('tabindex') === '0');
+
+    expect(tabStops).toHaveLength(1);
+    expect(tabStops[0]?.attributes('data-piece-id')).toBe('0');
+  });
+
+  it('moves the tab stop and focus with the arrow keys', async () => {
+    const wrapper = mountBoard('0000000000', {}, true);
+    wrapper.get<HTMLElement>('[data-piece-id="0"]').element.focus();
+
+    await wrapper.get('[data-piece-id="0"]').trigger('keydown', { key: 'ArrowRight' });
+
+    expect(focusedPieceId()).toBe(idAt(0, 2));
+    expect(wrapper.get(`[data-piece-id="${idAt(0, 2)}"]`).attributes('tabindex')).toBe('0');
+    expect(wrapper.get('[data-piece-id="0"]').attributes('tabindex')).toBe('-1');
+  });
+
+  it('goes back to the same piece with the opposite arrow', async () => {
+    const wrapper = mountBoard('0000000000', {}, true);
+    wrapper.get<HTMLElement>('[data-piece-id="0"]').element.focus();
+
+    await wrapper.get('[data-piece-id="0"]').trigger('keydown', { key: 'ArrowDown' });
+    await wrapper
+      .get(`[data-piece-id="${focusedPieceId()}"]`)
+      .trigger('keydown', { key: 'ArrowUp' });
+
+    expect(focusedPieceId()).toBe(0);
+  });
+
+  it('keeps focus in place at the grid edge', async () => {
+    const wrapper = mountBoard('0000000000', {}, true);
+    wrapper.get<HTMLElement>('[data-piece-id="0"]').element.focus();
+
+    await wrapper.get('[data-piece-id="0"]').trigger('keydown', { key: 'ArrowLeft' });
+
+    expect(focusedPieceId()).toBe(0);
+  });
+
+  it.each([
+    ['End', idAt(0, 4)],
+    ['PageDown', idAt(4, 0)],
+  ])('%s jumps to the far end of the row or column', async (key, expectedId) => {
+    const wrapper = mountBoard('0000000000', {}, true);
+    wrapper.get<HTMLElement>('[data-piece-id="0"]').element.focus();
+
+    await wrapper.get('[data-piece-id="0"]').trigger('keydown', { key });
+
+    expect(focusedPieceId()).toBe(expectedId);
+  });
+
+  it('moves the cursor to a piece that was clicked into focus', async () => {
+    const wrapper = mountBoard('0000000000', {}, true);
+
+    wrapper.get<HTMLElement>('[data-piece-id="5"]').element.focus();
+    await nextTick();
+
+    expect(wrapper.get('[data-piece-id="5"]').attributes('tabindex')).toBe('0');
+    expect(wrapper.get('[data-piece-id="0"]').attributes('tabindex')).toBe('-1');
+  });
+
+  it.each([
+    [' ', 'pieceAction', [0, 'primary']],
+    ['Enter', 'pieceAction', [0, 'primary']],
+    ['k', 'pieceAction', [0, 'secondary']],
+    ['.', 'pieceAction', [0, 'secondary']],
+    ['Backspace', 'pieceClear', [0]],
+    ['Delete', 'pieceClear', [0]],
+  ])('key "%s" emits %s', async (key, eventName, args) => {
+    const wrapper = mountBoard('0000000000');
+
+    await wrapper.get('[data-piece-id="0"]').trigger('keydown', { key });
+
+    expect(wrapper.emitted(eventName)).toEqual([args]);
+  });
+
+  it('does not act on keys while locked, but still moves', async () => {
+    const wrapper = mountBoard('0000000000', { locked: true }, true);
+    wrapper.get<HTMLElement>('[data-piece-id="0"]').element.focus();
+
+    await wrapper.get('[data-piece-id="0"]').trigger('keydown', { key: ' ' });
+    await wrapper.get('[data-piece-id="0"]').trigger('keydown', { key: 'ArrowRight' });
+
+    expect(wrapper.emitted('pieceAction')).toBeUndefined();
+    expect(focusedPieceId()).toBe(idAt(0, 2));
+  });
+
+  it('leaves Ctrl+Z for the global shortcuts', async () => {
+    const wrapper = mountBoard('0000000000');
+
+    await wrapper.get('[data-piece-id="0"]').trigger('keydown', { key: 'z', ctrlKey: true });
+
+    expect(wrapper.emitted('pieceAction')).toBeUndefined();
+  });
+
+  it('points aria-describedby at the instructions', () => {
+    const wrapper = mountBoard('0000000000');
+
+    const id = wrapper.get('[role="application"]').attributes('aria-describedby') ?? '';
+
+    expect(wrapper.get(`[id="${id}"]`).text()).toMatch(/arrow keys/i);
   });
 });

@@ -13,7 +13,7 @@ interface Props {
   showToolToggle: boolean;
 }
 
-defineProps<Props>();
+const { canReset } = defineProps<Props>();
 
 const emit = defineEmits<{
   undo: [];
@@ -24,6 +24,15 @@ const emit = defineEmits<{
 const tool = defineModel<PieceAction>('tool', { required: true });
 
 const isConfirmingReset = ref(false);
+
+/** Opens the "clear all moves?" dialog, as the R shortcut does. Nothing happens with no moves. */
+function askReset(): void {
+  if (canReset) {
+    isConfirmingReset.value = true;
+  }
+}
+
+defineExpose({ askReset });
 
 function handleConfirmReset(): void {
   isConfirmingReset.value = false;
@@ -54,7 +63,7 @@ function handleConfirmReset(): void {
     <button
       type="button"
       :disabled="!canReset"
-      @click="isConfirmingReset = true"
+      @click="askReset"
     >
       Reset
     </button>

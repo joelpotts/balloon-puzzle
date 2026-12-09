@@ -15,6 +15,8 @@ export const plainTheme: Theme = {
     keep: 'keep',
     kept: 'kept',
     appTitle: 'Balloons',
+    boardInstructions:
+      'Use the arrow keys to move between pieces. Space or Enter removes a piece or puts it back. K or full stop marks a piece as kept. Backspace clears a piece. Tab leaves the board for the list of clues. Press question mark for all keyboard shortcuts.',
   },
   tokens: {
     '--page-bg': '#fafafa',

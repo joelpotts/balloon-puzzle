@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { EXAMPLE5_CODE, themeGlobal } from '../components/board/testHelpers';
+import { useAnnouncer } from '../composables/useAnnouncer';
 import PlayView from './PlayView.vue';
 
 /** PLAN §3.10 / BP-25: a click must update the board within one frame. */
@@ -65,5 +66,105 @@ describe('PlayView', () => {
     const medianMs = [...durationsMs].sort((a, b) => a - b)[durationsMs.length / 2] ?? Infinity;
     console.info(`click to DOM update, median over 20 clicks: ${medianMs.toFixed(2)} ms`);
     expect(medianMs).toBeLessThan(CLICK_BUDGET_MS * CI_SLACK_FACTOR);
+  });
+
+  describe('keyboard', () => {
+    const { message } = useAnnouncer();
+
+    async function press(
+      wrapper: Awaited<ReturnType<typeof mountPlayView>>,
+      selector: string,
+      init: KeyboardEventInit,
+    ) {
+      await wrapper.get(selector).trigger('keydown', init);
+    }
+
+    it('announces the new state and the lines a piece touches after a key press', async () => {
+      const wrapper = await mountPlayView();
+
+      await press(wrapper, '[data-piece-id="2"]', { key: ' ' });
+
+      expect(wrapper.get('[data-piece-id="2"]').attributes('aria-label')).toMatch(/removed$/);
+      expect(message.value).toMatch(/^Removed\. Row \d: .+\. Column \d: .+\.$/);
+    });
+
+    it('undoes with Ctrl+Z and announces it, then redoes with Ctrl+Shift+Z', async () => {
+      const wrapper = await mountPlayView();
+      await press(wrapper, '[data-piece-id="2"]', { key: ' ' });
+
+      await press(wrapper, '[data-piece-id="2"]', { key: 'z', ctrlKey: true });
+      expect(wrapper.get('[data-piece-id="2"]').attributes('aria-label')).toMatch(/undecided$/);
+      expect(message.value).toMatch(/^Undone: row \d+, column \d+ undecided\./);
+
+      await press(wrapper, '[data-piece-id="2"]', { key: 'Z', ctrlKey: true, shiftKey: true });
+      expect(wrapper.get('[data-piece-id="2"]').attributes('aria-label')).toMatch(/removed$/);
+      expect(message.value).toMatch(/^Redone: /);
+    });
+
+    it('redoes with Ctrl+Y', async () => {
+      const wrapper = await mountPlayView();
+      await press(wrapper, '[data-piece-id="2"]', { key: ' ' });
+      await press(wrapper, '[data-piece-id="2"]', { key: 'z', metaKey: true });
+
+      await press(wrapper, '[data-piece-id="2"]', { key: 'y', ctrlKey: true });
+
+      expect(wrapper.get('[data-piece-id="2"]').attributes('aria-label')).toMatch(/removed$/);
+    });
+
+    it('sets a piece back to undecided with Backspace', async () => {
+      const wrapper = await mountPlayView();
+      await press(wrapper, '[data-piece-id="2"]', { key: 'k' });
+      expect(wrapper.get('[data-piece-id="2"]').attributes('aria-label')).toMatch(/kept$/);
+
+      await press(wrapper, '[data-piece-id="2"]', { key: 'Backspace' });
+
+      expect(wrapper.get('[data-piece-id="2"]').attributes('aria-label')).toMatch(/undecided$/);
+    });
+
+    it('asks before resetting when R is pressed', async () => {
+      const wrapper = await mountPlayView();
+      await press(wrapper, '[data-piece-id="2"]', { key: ' ' });
+
+      await press(wrapper, '[data-piece-id="2"]', { key: 'r' });
+
+      expect(document.querySelector('dialog')?.textContent).toMatch(/Clear all your moves/);
+    });
+
+    it('does not open the reset dialog when there is nothing to reset', async () => {
+      const wrapper = await mountPlayView();
+
+      await press(wrapper, '[data-piece-id="2"]', { key: 'r' });
+
+      expect(document.querySelector('dialog')).toBeNull();
+    });
+
+    it('shows the keyboard help on ?', async () => {
+      const wrapper = await mountPlayView();
+
+      await press(wrapper, '[data-piece-id="2"]', { key: '?', shiftKey: true });
+
+      expect(document.querySelector('dialog')?.textContent).toMatch(/Keyboard shortcuts/);
+    });
+
+    it('ignores shortcuts typed into a text input', async () => {
+      const wrapper = await mountPlayView();
+      await press(wrapper, '[data-piece-id="2"]', { key: ' ' });
+      const input = document.createElement('input');
+      (wrapper.element as HTMLElement).appendChild(input);
+
+      await wrapper.get('input').trigger('keydown', { key: 'z', ctrlKey: true });
+
+      expect(wrapper.get('[data-piece-id="2"]').attributes('aria-label')).toMatch(/removed$/);
+    });
+
+    it('announces the win after the last winning move', async () => {
+      const wrapper = await mountPlayView();
+
+      for (const id of [2, 4, 5, 8, 9]) {
+        await press(wrapper, `[data-piece-id="${id}"]`, { key: 'Enter' });
+      }
+
+      expect(message.value).toMatch(/Solved!$/);
+    });
   });
 });

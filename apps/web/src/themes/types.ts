@@ -24,6 +24,8 @@ export interface ThemeStrings {
   keep: string;
   kept: string;
   appTitle: string;
+  /** Visually hidden instructions read when the board gets focus (BP-26). */
+  boardInstructions: string;
 }
 
 /** Glyphs used in the share text. */
