@@ -17,12 +17,12 @@ const themes = vi.hoisted(() => {
   };
   const strings = { piece: 'p', pieces: 'ps', remove: 'r', removed: 'rd', keep: 'k', kept: 'kd' };
   return {
-    plain: {
+    balloons: {
       ...base,
-      id: 'plain',
-      name: 'Plain',
-      strings: { ...strings, appTitle: 'Plain app' },
-      tokens: { '--board-bg': 'red', '--only-plain': '1px' },
+      id: 'balloons',
+      name: 'Balloons',
+      strings: { ...strings, appTitle: 'Balloons app' },
+      tokens: { '--board-bg': 'red', '--only-balloons': '1px' },
     },
     other: {
       ...base,
@@ -35,9 +35,9 @@ const themes = vi.hoisted(() => {
 });
 
 vi.mock('./registry', () => ({
-  DEFAULT_THEME_ID: 'plain',
-  isThemeId: (value: unknown) => value === 'plain' || value === 'other',
-  loadTheme: (id: 'plain' | 'other') => Promise.resolve(themes[id] as unknown as Theme),
+  DEFAULT_THEME_ID: 'balloons',
+  isThemeId: (value: unknown) => value === 'balloons' || value === 'other',
+  loadTheme: (id: 'balloons' | 'other') => Promise.resolve(themes[id] as unknown as Theme),
 }));
 
 const TitleProbe = defineComponent({
@@ -64,7 +64,7 @@ describe('ThemeProvider', () => {
     await flushPromises();
 
     expect(rootVar('--board-bg')).toBe('red');
-    expect(rootVar('--only-plain')).toBe('1px');
+    expect(rootVar('--only-balloons')).toBe('1px');
   });
 
   it('swaps the tokens and strings when the theme changes', async () => {
@@ -75,7 +75,7 @@ describe('ThemeProvider', () => {
     await flushPromises();
 
     expect(rootVar('--board-bg')).toBe('blue');
-    expect(rootVar('--only-plain')).toBe('');
+    expect(rootVar('--only-balloons')).toBe('');
     expect(wrapper.get('[data-testid="title"]').text()).toBe('Other app');
   });
 });

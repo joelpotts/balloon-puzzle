@@ -41,6 +41,8 @@ export interface Theme {
   /** CSS custom properties applied to `:root`, e.g. `--board-bg`. */
   tokens: Record<string, string>;
   PieceSkin: Component<PieceSkinProps>;
+  /** Optional decoration shown inside the win dialog (confetti, a sound); takes no props. */
+  WinEffect?: Component;
   /** Decorative fill colours, picked by `pieceId % palette.length`. */
   palette: string[];
   removeAnimationMs: number;

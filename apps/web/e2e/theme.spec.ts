@@ -1,0 +1,115 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+
+const EXAMPLE5 = '/#/p/AQVBUgQCkCIyEhERng';
+const WINNING_PIECES = [2, 4, 5, 8, 9];
+const MAX_REDUCED_MOTION_MS = 150;
+const BURST_MS = 450;
+
+/** Removes one piece with a click, as a player with a mouse would. */
+async function removePiece(page: Page, pieceId: number): Promise<void> {
+  await page.locator(`[data-piece-id="${pieceId}"]`).click();
+}
+
+/**
+ * Longest running time (ms, including delay) of every CSS animation or transition on the page,
+ * measured two frames after `action` runs inside the page, so nothing has had time to finish.
+ */
+async function longestAnimationAfterRemoving(page: Page, pieceId: number): Promise<number[]> {
+  return page.evaluate(async (id) => {
+    const button = document.querySelector<HTMLElement>(`[data-piece-id="${id}"]`);
+    button?.click();
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    await nextFrame();
+    await nextFrame();
+    return document.getAnimations().map((animation) => {
+      const timing = animation.effect?.getComputedTiming();
+      return Number(timing?.endTime ?? 0);
+    });
+  }, pieceId);
+}
+
+test.describe('balloons theme', () => {
+  test('a piece bursts over 450 ms with normal motion', async ({ page }) => {
+    await page.goto(EXAMPLE5);
+    await expect(page.locator('button.piece-view')).toHaveCount(10);
+
+    const endTimes = await longestAnimationAfterRemoving(page, 2);
+
+    expect(Math.max(...endTimes)).toBe(BURST_MS);
+  });
+
+  test('with reduced motion nothing animates for more than 150 ms', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(EXAMPLE5);
+    await expect(page.locator('button.piece-view')).toHaveCount(10);
+
+    const afterRemoving = await longestAnimationAfterRemoving(page, 2);
+    await page.waitForTimeout(200);
+    const afterUndo = await page.evaluate(async () => {
+      document.querySelector<HTMLElement>('button[aria-label="Undo"]')?.click();
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      return document
+        .getAnimations()
+        .map((animation) => Number(animation.effect?.getComputedTiming().endTime ?? 0));
+    });
+
+    for (const endTime of [...afterRemoving, ...afterUndo]) {
+      expect(endTime).toBeLessThanOrEqual(MAX_REDUCED_MOTION_MS);
+    }
+  });
+
+  test('with reduced motion the win shows no confetti', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(EXAMPLE5);
+
+    for (const pieceId of WINNING_PIECES) {
+      await removePiece(page, pieceId);
+    }
+
+    await expect(page.getByRole('dialog', { name: /solved/i })).toBeVisible();
+    await expect(page.locator('.confetti')).toHaveCount(0);
+  });
+
+  test('the win shows confetti with normal motion', async ({ page }) => {
+    await page.goto(EXAMPLE5);
+
+    for (const pieceId of WINNING_PIECES) {
+      await removePiece(page, pieceId);
+    }
+
+    await expect(page.getByRole('dialog', { name: /solved/i })).toBeVisible();
+    await expect(page.locator('.confetti-piece')).toHaveCount(14);
+  });
+
+  test('a board with all three states has no serious accessibility violations', async ({
+    page,
+  }) => {
+    await page.goto(EXAMPLE5);
+    await removePiece(page, 2);
+    await page.locator('[data-piece-id="0"]').click({ button: 'right' });
+
+    const results = await new AxeBuilder({ page }).analyze();
+
+    const serious = results.violations.filter(
+      (violation) => violation.impact === 'serious' || violation.impact === 'critical',
+    );
+    expect(serious).toEqual([]);
+  });
+
+  test('undecided, removed and kept pieces differ in grayscale', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop-chromium', 'baselines come from desktop-chromium');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(EXAMPLE5);
+    await removePiece(page, 2);
+    await page.locator('[data-piece-id="0"]').click({ button: 'right' });
+    await page.mouse.move(0, 0);
+    await page.addStyleTag({ content: 'html { filter: grayscale(1); }' });
+
+    await expect(page.getByRole('application', { name: /puzzle board/i })).toHaveScreenshot(
+      'states-grayscale.png',
+      { animations: 'disabled', maxDiffPixelRatio: 0.02 },
+    );
+  });
+});
