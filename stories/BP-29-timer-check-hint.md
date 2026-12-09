@@ -48,8 +48,8 @@ Enabled only when `solution` is known. Flow (PLAN §3.9):
 | `pair-subset` | "Every undecided {piece} in {A} is also in {B}. {B} needs {needB} and {A} needs {needA}, so the other {pieces} in {B} must {…}." |
 | `pair-overlap` | "{B} needs {needB}, so at most {kMax} of the {shared} {pieces} it shares with {A} can stay. {A} needs {needA}, so …" (example5: "Row 5 needs 1, so at most 1 of the 2 shared with row 4 can stay. Row 4 needs 2, so the other one in row 4 must stay, and then row 5's extra one goes.") |
 | `triple-window` | "Look at {L1}, {L2} and {L3} together: their counts only work out if …" (list the decisions) |
-| `band-sum` | "Rows {a}–{b} together need {total}…" |
-| `contradiction` | "Suppose this {piece} stayed. Then {chain summary} and {brokenLine} would be impossible. So it must be {removed}." (Phrase the inverse when the assumption was "removed".) |
+| `band-sum` | "Rows {a}–{b} together need {total}…" ({a}/{b} = `detail.from + 1` / `detail.to + 1`; `detail.axis` is `0` for rows, `1` for columns; {total} = `detail.remaining`) |
+| `contradiction` | "Suppose this {piece} stayed. Then {chain summary} and {brokenLine} would be impossible. So it must be {removed}." (Phrase the inverse when the assumption was "removed".) Data from BP-12: `step.assumption`, `detail.chainPieces` (pieces decided during propagation, in order, at most 20), `detail.chainLength`, `detail.brokenLine` (the lowest-id broken line). |
 
 - If `nextStep` returns `null` (stuck; shouldn't happen for generated puzzles), show "No simple step found. Try Check."
 

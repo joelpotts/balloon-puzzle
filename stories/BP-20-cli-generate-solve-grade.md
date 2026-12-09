@@ -58,6 +58,13 @@ JSON for example5:
 {"cliOutputVersion":1,"tier":"medium","score":11,"maxLevel":3,"steps":6,"techniqueCounts":{"pair-overlap":1,"line-saturation":5}}
 ```
 
+## Existing code (as built in BP-19)
+- Register each new command in the `COMMANDS` array in `packages/cli/src/main.ts`, using the `Command` type (`src/command.ts`).
+- Reuse `ExitCode` (`src/exitCodes.ts`), `readPuzzleInput`, `writeJson`, `writeText`, `writeError` (`src/io.ts`), `parseCommandArgs` and `chooseFormat` (`src/args.ts`). New flags go in `OptionalFlag` and the `parseArgs` option table in `args.ts`.
+- Exit 5 has no CLI test yet: add a real one here via `generate`.
+- Tests spawn the built CLI with `runCli` (`test/helpers/runCli.ts`, supports `stdin`); `vitest.config.mjs` builds engine and CLI in `globalSetup`.
+- `validate` prints its verdict on stdout even for exit 4 (PLAN §5); follow the same rule for verdict-style output.
+
 ## Acceptance criteria
 - [ ] Golden tests for the `solve --steps` text and `grade` JSON for example5.
 - [ ] `generate --seed x --size 6 --difficulty easy` is byte-identical across two runs, and `--count 3` gives 3 distinct puzzles.

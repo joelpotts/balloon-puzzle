@@ -64,7 +64,7 @@ Find them by search: write `scripts/findFixtures.ts` (dev-only, kept in the repo
 ## Acceptance criteria
 - [ ] example5 log matches exactly (technique, line ids, decisions, order).
 - [ ] T3, T4 and T5 fixtures committed and tested as above.
-- [ ] **Soundness property test (most important):** on random boards (N ≤ 6, random kept sets, *not* necessarily unique, 500 runs in CI with a fixed fast-check seed, 10,000 nightly), every decision of every step from `solveLogically` (all techniques enabled except band-sum) agrees with **all** solutions from `countSolutions(b, Infinity)`.
+- [ ] **Soundness property test (most important):** on random boards (N ≤ 6, random kept sets, *not* necessarily unique, 500 runs in CI with a fixed fast-check seed, 10,000 nightly), every decision of every step from `solveLogically` (all techniques enabled; BP-12 later added band-sum and contradiction to this test) agrees with **all** solutions from `countSolutions(b, Infinity)`.
 - [ ] Completeness sanity: on those boards, if `solveLogically` returns `solved`, the result equals the unique solution.
 - [ ] Bench: `solveLogically` on 10×10 graded puzzles stays < 20 ms p95 with triple windows enabled. If not, add the share-graph pruning and document it.
 - [ ] `detail` for T4 includes `kMin`, `kMax`, `needs` and `shared` (piece ids).

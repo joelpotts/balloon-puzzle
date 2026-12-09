@@ -59,6 +59,12 @@ Make the board playable with mouse and touch: state transitions, undo/redo/reset
 - Saving is debounced 300 ms after each change and also forced on `visibilitychange` (hidden) and `pagehide`.
 - Update the games-index LRU. On `load`, validate the saved marks length against the board; discard a mismatched save.
 
+## Existing code (as built in BP-24)
+- `PlayView.vue` (`#/p/:code`) decodes the code and renders `BoardView` with throwaway all-UNKNOWN marks (marked with a comment). Replace them with the game store's marks.
+- `BoardView` emits `pieceAction: [pieceId, action]` (`PieceAction` = `'primary' | 'secondary'`, in `src/components/board/pieceAction.ts`) and `pieceFocus: [pieceId]`. It accepts `highlight { lines (line ids: rows then columns), pieces }`, `mistakes` (piece ids) and `locked`.
+- Every piece is currently a tabbable `<button>`: roving tabindex and the board's instructions `aria-describedby` are not built yet (BP-26).
+- Label helpers live in `src/components/board/boardLabels.ts` (`clueDisplay`, `clueLabel`, `pieceLabel`); component test helpers in `testHelpers.ts`.
+
 ## Acceptance criteria
 - [ ] Store unit tests: every transition in the table; undo/redo; reset undoes as one step; the win locks the board; save/restore round-trip; a corrupt save is ignored.
 - [ ] E2E (all Playwright projects): open `#/p/AQVBUgQCkCIyEhERng`, remove C, E, F, I and J by click/tap, and the win dialog appears. Reload mid-solve and the marks are restored.
