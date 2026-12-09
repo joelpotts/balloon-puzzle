@@ -156,3 +156,23 @@ describe('grade', () => {
     expect(withBandSum.techniqueCounts['band-sum']).toBeGreaterThan(0);
   });
 });
+
+describe('grading config', () => {
+  it('cannot be changed at runtime, so grades stay deterministic', () => {
+    // Casts on purpose: the test tries the mutation that the readonly types normally forbid.
+    const weights = LEVEL_WEIGHTS as unknown as Record<number, number>;
+    const rules = TIER_RULES as unknown as { tier: string }[];
+
+    expect(() => {
+      weights[3] = 100;
+    }).toThrow(TypeError);
+    expect(() => {
+      rules.push({ tier: 'easy' });
+    }).toThrow(TypeError);
+    expect(() => {
+      rules[0]!.tier = 'easy';
+    }).toThrow(TypeError);
+    expect(LEVEL_WEIGHTS[3]).toBe(6);
+    expect(TIER_RULES[0]?.tier).toBe('expert');
+  });
+});
