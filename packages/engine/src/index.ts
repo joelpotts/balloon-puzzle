@@ -1,5 +1,13 @@
 export { toAscii } from './ascii.js';
 export { buildBoard, tilingFromCells, validatePuzzle } from './board.js';
+export { generate } from './generator/generate.js';
+export type {
+  GenerateDebug,
+  GenerateHooks,
+  GenerateParams,
+  Generated,
+  RejectionReason,
+} from './generator/generate.js';
 export { PROFILES } from './generator/profiles.js';
 export type { ShapeWeight, SizeProfile } from './generator/profiles.js';
 export { randomTiling } from './generator/tiling.js';
