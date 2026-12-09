@@ -6,6 +6,7 @@ import {
   SCHEMA_KEY,
   clearAll,
   gameKey,
+  hasAppData,
   load,
   loadGamesIndex,
   migrate,
@@ -198,5 +199,23 @@ describe('migrate', () => {
     expect(first).toHaveBeenCalledTimes(1);
     expect(second).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem(SCHEMA_KEY)).toBe('2');
+  });
+});
+
+describe('hasAppData', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('is false when no bp key exists, even if keys of other apps do', () => {
+    localStorage.setItem('other:key', '1');
+
+    expect(hasAppData()).toBe(false);
+  });
+
+  it('is true once any bp key exists', () => {
+    localStorage.setItem(SCHEMA_KEY, '1');
+
+    expect(hasAppData()).toBe(true);
   });
 });

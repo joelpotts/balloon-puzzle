@@ -30,6 +30,17 @@ export function clueDisplay(line: LineEval): ClueDisplay {
   return { kind: 'over', delta: line.standing - line.target };
 }
 
+/** The short text in a clue's corner: "✓", "−2" (too many standing), "⚠ +2" (too few) or "⚠". */
+export function clueBadge({ kind, delta }: ClueDisplay): string {
+  if (kind === 'exact') {
+    return '✓';
+  }
+  if (kind === 'over') {
+    return `−${delta}`;
+  }
+  return kind === 'under' ? `⚠ +${delta}` : '⚠';
+}
+
 /** Upper-cases the first letter. */
 export function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);

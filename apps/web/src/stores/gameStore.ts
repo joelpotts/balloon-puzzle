@@ -20,6 +20,7 @@ import type { GameSave } from '../persistence/gameSave';
 import { gameKey, load as loadStored, saveGame } from '../persistence/storage';
 import { nextMark } from './markTransitions';
 import { useSettingsStore } from './settingsStore';
+import type { InputMode } from './settingsStore';
 
 /** Where the current puzzle came from. */
 export type GameSource = { kind: 'daily'; date: string } | { kind: 'code'; code: string };
@@ -68,7 +69,23 @@ function solutionFromString(text: string): Solution {
   return [...text].map((digit) => digit === '1');
 }
 
-export const useGameStore = defineStore('game', () => {
+/** How a game store instance behaves; see {@link defineGameStore}. */
+export interface GameStoreOptions {
+  /** False keeps the instance in memory only: no saves, no games index, no analysis. */
+  persist: boolean;
+  /** Fixes how `act` reads a click; by default it follows the player's setting. */
+  inputMode?: InputMode;
+}
+
+/**
+ * Defines a game store. The play screen's store persists to `bp:v1:game:*`; the tutorial's is a
+ * second instance that never touches storage, so it cannot overwrite a saved game (PLAN §6.2).
+ */
+function defineGameStore(id: string, options: GameStoreOptions) {
+  return defineStore(id, () => setUpGameStore(options));
+}
+
+function setUpGameStore({ persist, inputMode }: GameStoreOptions) {
   const { settings } = useSettingsStore();
 
   const source = ref<GameSource | null>(null);
@@ -130,7 +147,7 @@ export const useGameStore = defineStore('game', () => {
       saveTimer = null;
     }
     const key = puzzleKey.value;
-    if (!hasUnsavedChanges || key === null) {
+    if (!persist || !hasUnsavedChanges || key === null) {
       return;
     }
     hasUnsavedChanges = false;
@@ -138,6 +155,9 @@ export const useGameStore = defineStore('game', () => {
   }
 
   function scheduleSave(): void {
+    if (!persist) {
+      return;
+    }
     hasUnsavedChanges = true;
     if (saveTimer !== null) {
       clearTimeout(saveTimer);
@@ -146,7 +166,7 @@ export const useGameStore = defineStore('game', () => {
   }
 
   function addLeaveListeners(): void {
-    if (areLeaveListenersAdded) {
+    if (!persist || areLeaveListenersAdded) {
       return;
     }
     areLeaveListenersAdded = true;
@@ -236,13 +256,15 @@ export const useGameStore = defineStore('game', () => {
     if (known !== null) {
       solution.value = solutionFromString(known.solution);
       analysis.value = { status: 'unique', grade: known.grade };
-    } else if (newSource.kind === 'code') {
+    } else if (persist && newSource.kind === 'code') {
       analysis.value = { status: 'pending', grade: null };
       void analyseCode(newSource.code, loadCount);
     } else {
       analysis.value = NO_ANALYSIS;
     }
-    restoreSave(newBoard.puzzle.pieces.length, puzzleKeyOf(newSource));
+    if (persist) {
+      restoreSave(newBoard.puzzle.pieces.length, puzzleKeyOf(newSource));
+    }
   }
 
   /** Applies one batch through the engine, records it, and detects the win. */
@@ -268,7 +290,7 @@ export const useGameStore = defineStore('game', () => {
     if (locked.value || from === undefined) {
       return;
     }
-    const to = nextMark(from, action, settings.inputMode);
+    const to = nextMark(from, action, inputMode ?? settings.inputMode);
     commit([{ piece: pieceId, from, to }]);
   }
 
@@ -379,4 +401,16 @@ export const useGameStore = defineStore('game', () => {
     applyDecisions,
     flushSave,
   };
+}
+
+/** The store behind the play screen: saves to storage (PLAN §6.7). */
+export const useGameStore = defineGameStore('game', { persist: true });
+
+/**
+ * A second, memory-only game for the help tutorial. It never reads or writes saved games or the
+ * games index, and a click always means "remove" (primary) or "keep" (secondary).
+ */
+export const useTutorialGameStore = defineGameStore('tutorialGame', {
+  persist: false,
+  inputMode: 'tool',
 });
