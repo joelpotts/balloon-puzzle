@@ -3,8 +3,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { Mark, buildBoard, nextStep, solveLogically } from '../../src/index.js';
-import type { Board, Marks, Piece } from '../../src/index.js';
+import type { Marks } from '../../src/index.js';
 import { example5, example5Solution } from '../fixtures/example5.js';
+import { singleCellBoard } from '../helpers/singleCellBoard.js';
 
 const board = buildBoard(example5);
 const PIECE_COUNT = example5.pieces.length;
@@ -16,18 +17,6 @@ const PIECE_D = 3;
 /** Marks for `pieceCount` pieces: `UNKNOWN` unless overridden. */
 function marksWith(pieceCount: number, overrides: Record<number, Mark> = {}): Marks {
   return Array.from({ length: pieceCount }, (_, id) => overrides[id] ?? Mark.UNKNOWN);
-}
-
-/** A board of `size`×`size` single-cell pieces, so piece id is `row * size + col`. */
-function singleCellBoard(size: number, rowTargets: number[], colTargets: number[]): Board {
-  const pieces: Piece[] = Array.from({ length: size * size }, (_, id) => ({
-    id,
-    row: Math.floor(id / size),
-    col: id % size,
-    width: 1,
-    height: 1,
-  }));
-  return buildBoard({ size, pieces, rowTargets, colTargets });
 }
 
 const keptAD = marksWith(PIECE_COUNT, { [PIECE_A]: Mark.KEPT, [PIECE_D]: Mark.KEPT });

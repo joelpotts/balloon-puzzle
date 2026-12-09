@@ -1,25 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import { Mark, buildBoard } from '../../src/index.js';
-import type { Board, Marks, Piece } from '../../src/index.js';
+import type { Marks } from '../../src/index.js';
 import { createContext } from '../../src/solver/logical.js';
 import { analyseWindow, windowStats } from '../../src/solver/window.js';
 import { example5 } from '../fixtures/example5.js';
+import { singleCellBoard } from '../helpers/singleCellBoard.js';
 
 const board = buildBoard(example5);
 const allUnknown: Marks = example5.pieces.map(() => Mark.UNKNOWN);
-
-/** A board of `size`×`size` single-cell pieces, so piece id is `row * size + col`. */
-function singleCellBoard(size: number, rowTargets: number[], colTargets: number[]): Board {
-  const pieces: Piece[] = Array.from({ length: size * size }, (_, id) => ({
-    id,
-    row: Math.floor(id / size),
-    col: id % size,
-    width: 1,
-    height: 1,
-  }));
-  return buildBoard({ size, pieces, rowTargets, colTargets });
-}
 
 describe('analyseWindow', () => {
   it('decides every pinned group of rows 4 and 5 of example5 in ascending piece order', () => {
