@@ -48,6 +48,9 @@ Below the text: a compact keyboard shortcut table (from BP-26) and a clue-status
 ### First-run
 On the very first visit (no `bp:*` keys), Home shows a dismissible "New here? Learn in 1 minute" card that links to `#/help`.
 
+## Existing code (as built in BP-29)
+- Hint text lives in `src/hints/explain.ts` (`explain(step, board, strings)`) with shared phrases in `src/hints/phrases.ts`; reuse them in the tutorial rather than writing new wording. Check and Hint buttons are rendered by `Toolbar.vue` (no slots any more); `KeyboardHelp` lists H and C.
+
 ## Acceptance criteria
 - [ ] Tutorial puzzle property test (unique, T1/T2-only, size constraints).
 - [ ] E2E: complete the tutorial by following its prompts, then the final CTA starts a puzzle; a wrong move is auto-undone.

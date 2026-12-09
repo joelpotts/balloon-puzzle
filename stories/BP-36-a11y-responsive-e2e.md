@@ -50,6 +50,11 @@ Verify that each exists, and add the missing ones:
 - Initial JS < 150 KB gzipped (themes are lazy).
 - Record both in the PR.
 
+## Known gaps from earlier stories (BP-28, BP-29)
+- The Reduced motion setting (System / On / Off) is saved but nothing reads it yet: make the pop animation and any transitions follow it (System = `prefers-reduced-motion`).
+- At 360×640 the toolbar wraps and the Hint button sits below the fold; check the mobile layout of the play view.
+- ContinueCard can't show difficulty because saves don't store the tier.
+
 ## Acceptance criteria
 - [ ] `docs/a11y-audit.md` committed, with all serious issues fixed, or ticketed with a justification.
 - [ ] All E2E scenarios above present and green in CI across the three Playwright projects.

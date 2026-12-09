@@ -54,6 +54,11 @@ Players get one shared puzzle a day from the static files, with results, streaks
 - A daily load leaves `game.analysis.status` at `idle`: set `game.solution` from the daily file's `solution` so Check and Hint work.
 - Engine date helpers (`addDays`, `weekdayOf`, `dailyNumber`, `isIsoDate`) are available; "today" still comes from the browser's local date (CLAUDE.md).
 
+## Existing code (as built in BP-28 and BP-29)
+- Home has a `DailyCard` placeholder (`src/components/home/DailyCard.vue`, "Daily puzzle coming soon") to replace.
+- Check and Hint enable only when `game.solution !== null`; the daily route must set it from the file. `hintsUsed`, `checksUsed` and the timer's `elapsedMs` are real now and saved with the game, so results and streaks can read them.
+- `ContinueCard` skips daily games (`src/newPuzzle/continueGame.ts`).
+
 ## Acceptance criteria
 - [ ] Unit tests for streak logic:
   - empty history
