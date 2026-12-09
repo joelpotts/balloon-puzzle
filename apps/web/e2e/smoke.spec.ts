@@ -5,7 +5,7 @@ const ROUTES = [
   { path: '#/', heading: 'Home' },
   { path: '#/daily', heading: 'Play' },
   { path: '#/daily/2026-01-01', heading: 'Play' },
-  { path: '#/p/AQVBUgQCkCIyEhERng', heading: 'Play' },
+  { path: '#/p/AQUFEBEAGACANCFCNDIt', heading: 'Play' },
   { path: '#/stats', heading: 'Stats' },
   { path: '#/help', heading: 'Help' },
   { path: '#/settings', heading: 'Settings' },

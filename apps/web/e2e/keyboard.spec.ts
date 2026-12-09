@@ -2,19 +2,19 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-const EXAMPLE5 = '/#/p/AQVBUgQCkCIyEhERng';
+const EXAMPLE5 = '/#/p/AQUFEBEAGACANCFCNDIt';
 /** Contrast WCAG 2.2 asks of a focus indicator against its surroundings. */
 const MIN_FOCUS_CONTRAST = 3;
 const MIN_FOCUS_RING_PX = 3;
 
 /*
  * The example board, by piece id:
- *   0 0 1 2 2
- *   3 4 1 2 2
- *   3 5 5 6 7
- *   3 8 8 8 7
- *   9 8 8 8 7
- * Removing pieces 2, 4, 5, 8 and 9 solves it.
+ *    0  1  1  2  3
+ *    4  1  1  2  5
+ *    4  6  7  8  5
+ *    9  9  9  8 10
+ *   11 12 12 12 13
+ * Removing pieces 0, 3, 5, 6, 8, 9 and 11 solves it.
  */
 const KEY = ' ';
 const MAX_HEADER_TAB_STOPS = 12;
@@ -67,19 +67,23 @@ test.describe('keyboard play', () => {
 
     await tabIntoBoard(page);
     expect(await focusedPieceId(page)).toBe('0');
+    await page.keyboard.press(KEY);
     await moveTo(page, 'ArrowRight', '1');
     await moveTo(page, 'ArrowRight', '2');
-    await page.keyboard.press(KEY);
-    await moveTo(page, 'ArrowLeft', '1');
-    await moveTo(page, 'ArrowLeft', '0');
-    await moveTo(page, 'ArrowDown', '4');
+    await moveTo(page, 'ArrowRight', '3');
     await page.keyboard.press(KEY);
     await moveTo(page, 'ArrowDown', '5');
-    await page.keyboard.press(KEY);
-    await moveTo(page, 'ArrowDown', '8');
     await page.keyboard.press('Enter');
-    await moveTo(page, 'ArrowLeft', '3');
+    await moveTo(page, 'ArrowLeft', '2');
+    await moveTo(page, 'ArrowDown', '8');
+    await page.keyboard.press(KEY);
+    await moveTo(page, 'ArrowLeft', '7');
+    await moveTo(page, 'ArrowLeft', '6');
+    await page.keyboard.press(KEY);
     await moveTo(page, 'ArrowDown', '9');
+    await page.keyboard.press(KEY);
+    await moveTo(page, 'ArrowDown', '12');
+    await moveTo(page, 'ArrowLeft', '11');
     await page.keyboard.press(KEY);
 
     const dialog = page.getByRole('dialog', { name: /solved/i });
@@ -102,14 +106,15 @@ test.describe('keyboard play', () => {
   test('a move is announced with the status of every line it touches', async ({ page }) => {
     await page.goto(EXAMPLE5);
     await tabIntoBoard(page);
-    await page.keyboard.press('ArrowRight');
-    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
 
+    // Piece 9 (J) is 3 squares wide in row 4 and 1 square tall in columns 1 to 3.
     await page.keyboard.press(KEY);
 
-    // Either theme's wording (plain: remove/removed, balloons: pop/popped).
+    // Either theme's wording (plain: removed, balloons: popped).
     expect(await liveText(page)).toMatch(
-      /^(Removed|Popped)\. Row 1: satisfied\. Row 2: (remove|pop) 1 more\. Column 4: (remove|pop) 1 more\. Column 5: satisfied\.$/,
+      /^(Removed|Popped)\. Row 4: 1 square too many\. Column 1: 2 squares too many\. Column 2: 1 square too many\. Column 3: satisfied\.$/,
     );
   });
 

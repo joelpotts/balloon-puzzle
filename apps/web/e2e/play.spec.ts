@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
-const EXAMPLE5 = '/#/p/AQVBUgQCkCIyEhERng';
-/** Pieces to remove to solve the example (solution keep = 1101001100). */
-const WINNING_PIECES = [2, 4, 5, 8, 9];
+const EXAMPLE5 = '/#/p/AQUFEBEAGACANCFCNDIt';
+/** Pieces to remove to solve the example: A D F G I J L (solution keep = 01101001001011). */
+const WINNING_PIECES = [0, 3, 5, 6, 8, 9, 11];
 const LONG_PRESS_WAIT_MS = 450;
 const MOVE_PAST_TOLERANCE_PX = 9;
 
@@ -43,7 +43,7 @@ async function touchTap(target: Locator): Promise<void> {
 }
 
 test.describe('playing the example', () => {
-  test('removing the five winning pieces shows the win dialog', async ({ page }, testInfo) => {
+  test('removing the seven winning pieces shows the win dialog', async ({ page }, testInfo) => {
     await page.goto(EXAMPLE5);
 
     for (const pieceId of WINNING_PIECES) {
@@ -65,8 +65,9 @@ test.describe('playing the example', () => {
     await page.getByRole('button', { name: 'View board' }).click();
 
     await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
-    await piece(page, 0).click({ force: true });
-    await expect(piece(page, 0)).toHaveAccessibleName(/undecided/);
+    // B stays in the solution, so the win leaves it undecided.
+    await piece(page, 1).click({ force: true });
+    await expect(piece(page, 1)).toHaveAccessibleName(/undecided/);
   });
 
   test('marks are restored after a reload in the middle of a solve', async ({ page }, testInfo) => {

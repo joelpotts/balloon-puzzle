@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-const EXAMPLE5 = '#/p/AQVBUgQCkCIyEhERng';
-/** A generated 12×12 board (56 pieces); only its size matters here. */
-const BIG_12 = '#/p/AQyYJjUiFDEEQiIRZCIBAjAREBgTGCECRAIVQUREM0AjI0NDQRMkMjIzSg';
+const EXAMPLE5 = '#/p/AQUFEBEAGACANCFCNDIt';
+/** A generated 12×12 medium board (56 pieces, seed `e2e-big-12`); only its size matters here. */
+const BIG_12 = '#/p/AQwAgkgWJEEiUjEBwRYYEhIgYhQyAQJVgUVBBAQEeDNjRWVpM2dlFId4OQ';
 const MIN_CELL_PX = 24;
 
 const VIEWPORTS = [
@@ -24,7 +24,7 @@ for (const viewport of VIEWPORTS) {
     await page.goto(`/${EXAMPLE5}`);
 
     await expect(page.getByRole('application', { name: /puzzle board/i })).toBeVisible();
-    await expect(page.locator('button.piece-view')).toHaveCount(10);
+    await expect(page.locator('button.piece-view')).toHaveCount(14);
     expect(await hasHorizontalScroll(page)).toBe(false);
   });
 
@@ -35,7 +35,7 @@ for (const viewport of VIEWPORTS) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
 
     await page.goto(`/${EXAMPLE5}`);
-    await expect(page.locator('button.piece-view')).toHaveCount(10);
+    await expect(page.locator('button.piece-view')).toHaveCount(14);
 
     await expect(page).toHaveScreenshot(`example5-${viewport.name}.png`, {
       animations: 'disabled',
@@ -67,7 +67,7 @@ test('a 12x12 board at 360 px wide fits with cells of at least 24 px', async ({ 
 });
 
 test('an invalid code shows a friendly message with a link home', async ({ page }) => {
-  await page.goto('/#/p/AQVBUgQCkCIyEhERmg');
+  await page.goto('/#/p/AQUFEBEAGACANCFCNDIu');
 
   await expect(page.getByText("This puzzle code isn't valid")).toBeVisible();
   await page.getByRole('link', { name: /home/i }).last().click();
