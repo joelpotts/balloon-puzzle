@@ -39,10 +39,11 @@ Consumers import **only** from `@game/engine` (the package root), never from `@g
 | CLI (after build) | `pnpm exec balloons --help` |
 | regenerate engine goldens | `pnpm --filter @game/engine golden:update` (**only** via the `generator-version-bump` skill; tests in `packages/engine/test/golden/generate.test.ts`) |
 | cross-browser goldens | `pnpm --filter @game/engine test:browser` (Chromium, WebKit, Firefox; needs `pnpm exec playwright install`) |
-| top up daily puzzles | `pnpm daily:build` |
+| top up daily puzzles (builds first; do not run until DAILY_EPOCH, Q9, is decided) | `pnpm daily:build` |
+| daily CI guards | `pnpm daily:check buffer\|validity\|immutable --base <ref>` |
 | regenerate the playtest pack | `pnpm playtest:pack` (writes `docs/playtest/`) |
 
-Not built yet: `daily:build` (BP-22) and the real `balloons` commands (BP-19 onwards).
+Not built yet: the real `balloons` commands (BP-19 onwards).
 
 ## Code style (enforced by `eslint.config.js` + Prettier; details in the feature-development skill)
 - Always use braces: `{` on the condition's line, `}` on its own line.

@@ -127,6 +127,11 @@ export function writeError(message: string): void {
   process.stderr.write(`balloons: ${message}\n`);
 }
 
+/** Writes a plain line to stderr, for progress reports that are not errors. */
+export function writeLog(message: string): void {
+  process.stderr.write(`${message}\n`);
+}
+
 /** Overwrites the current stderr line with a progress note; only when stderr is a terminal. */
 export function writeProgress(text: string): void {
   if (process.stderr.isTTY) {
