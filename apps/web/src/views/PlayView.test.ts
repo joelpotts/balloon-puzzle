@@ -1,25 +1,33 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { EXAMPLE5_CODE, themeGlobal } from '../components/board/testHelpers';
 import { useAnnouncer } from '../composables/useAnnouncer';
+import { nonUniqueCode } from '../engine/testPuzzles';
 import PlayView from './PlayView.vue';
+
+// No Worker in happy-dom: the engine runs inline (the real worker is covered by the E2E tests).
+vi.mock('../engine/useEngineWorker', async () => {
+  const { createInlineEngineClient } = await import('../engine/inlineEngine');
+  const client = createInlineEngineClient();
+  return { useEngineWorker: () => client };
+});
 
 /** PLAN §3.10 / BP-25: a click must update the board within one frame. */
 const CLICK_BUDGET_MS = 16;
 /** Timing in a shared test run is noisy; the assertion allows this many times the budget. */
 const CI_SLACK_FACTOR = 4;
 
-async function mountPlayView() {
+async function mountPlayView(code: string = EXAMPLE5_CODE) {
   const pinia = createPinia();
   setActivePinia(pinia);
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/p/:code', component: PlayView }],
   });
-  await router.push(`/p/${EXAMPLE5_CODE}`);
+  await router.push(`/p/${code}`);
   const wrapper = mount(PlayView, {
     global: { ...themeGlobal, plugins: [pinia, router] },
     attachTo: document.body,
@@ -31,6 +39,31 @@ async function mountPlayView() {
 beforeEach(() => {
   localStorage.clear();
   document.body.innerHTML = '';
+});
+
+describe('PlayView analysis', () => {
+  it('shows no notice for a unique puzzle', async () => {
+    const wrapper = await mountPlayView();
+
+    expect(wrapper.get('section').attributes('data-analysis')).toBe('unique');
+    expect(wrapper.find('.analysis-notice').exists()).toBe(false);
+  });
+
+  it('shows a non-blocking notice for a puzzle with several solutions', async () => {
+    const wrapper = await mountPlayView(nonUniqueCode());
+
+    expect(wrapper.get('section').attributes('data-analysis')).toBe('multiple');
+    expect(wrapper.get('.analysis-notice').text()).toMatch(/more than one solution/);
+    await wrapper.get('[data-piece-id="0"]').trigger('click');
+    expect(wrapper.get('[data-piece-id="0"]').attributes('aria-label')).toMatch(/removed/);
+  });
+
+  it('keeps the "isn\'t valid" message for a bad code', async () => {
+    const wrapper = await mountPlayView('not-a-code');
+
+    expect(wrapper.get('[role="alert"]').text()).toMatch(/isn't valid/);
+    expect(wrapper.find('.analysis-notice').exists()).toBe(false);
+  });
 });
 
 describe('PlayView', () => {

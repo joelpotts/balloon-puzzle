@@ -1,6 +1,5 @@
 import {
   applyBatch,
-  countSolutions,
   emptyHistory,
   evaluate,
   Mark,
@@ -9,11 +8,12 @@ import {
   resetBatch,
   undo as undoHistory,
 } from '@game/engine';
-import type { Board, History, Marks, MoveBatch, Solution } from '@game/engine';
+import type { Board, Grade, History, Marks, MoveBatch, Solution } from '@game/engine';
 import { defineStore } from 'pinia';
 import { computed, ref, shallowRef } from 'vue';
 
 import type { PieceAction } from '../components/board/pieceAction';
+import { useEngineWorker } from '../engine/useEngineWorker';
 import { decodeMarks, encodeMarks, isGameSave, isHistoryConsistent } from '../persistence/gameSave';
 import type { GameSave } from '../persistence/gameSave';
 import { gameKey, load as loadStored, saveGame } from '../persistence/storage';
@@ -26,22 +26,33 @@ export type GameSource = { kind: 'daily'; date: string } | { kind: 'code'; code:
 /** How long after the last change the game is written to storage (PLAN §6.7). */
 export const SAVE_DEBOUNCE_MS = 300;
 
-/** Boards up to this many pieces get a solution on the main thread; BP-27 moves this to the worker. */
-const MAX_PIECES_FOR_MAIN_THREAD_SOLVE = 60;
-const MAIN_THREAD_NODE_LIMIT = 100_000;
-
 /** `daily-YYYY-MM-DD` or the share code (PLAN §6.7). */
 export function puzzleKeyOf(source: GameSource): string {
   return source.kind === 'daily' ? `daily-${source.date}` : source.code;
 }
 
-/** The solution of a small board if it is unique; otherwise `null`. */
-function solveOnMainThread(board: Board): Solution | null {
-  if (board.puzzle.pieces.length > MAX_PIECES_FOR_MAIN_THREAD_SOLVE) {
-    return null;
-  }
-  const result = countSolutions(board, 2, { nodeLimit: MAIN_THREAD_NODE_LIMIT });
-  return result.exhausted && result.count === 1 ? (result.solutions[0] ?? null) : null;
+/**
+ * What the worker found out about the loaded puzzle (PLAN §6.6).
+ * - `idle`: nothing to analyse (the source supplies its own solution)
+ * - `pending`: the worker is still counting solutions
+ * - `unique`: exactly one solution; Check and Hint may use it
+ * - `multiple`: several solutions; any valid answer wins, Check and Hint stay off
+ * - `none`: no solution at all
+ * - `unverified`: the search hit its limit or the worker failed; treated like `multiple`
+ */
+export type AnalysisStatus = 'idle' | 'pending' | 'unique' | 'multiple' | 'none' | 'unverified';
+
+/** The outcome of analysing the loaded puzzle. `grade` is set only for `unique`. */
+export interface Analysis {
+  status: AnalysisStatus;
+  grade: Grade | null;
+}
+
+const NO_ANALYSIS: Analysis = { status: 'idle', grade: null };
+
+/** A worker '0'/'1' solution string as a `Solution` ('1' = kept). */
+function solutionFromString(text: string): Solution {
+  return [...text].map((digit) => digit === '1');
 }
 
 export const useGameStore = defineStore('game', () => {
@@ -51,8 +62,9 @@ export const useGameStore = defineStore('game', () => {
   const board = shallowRef<Board | null>(null);
   const marks = ref<Marks>([]);
   const history = shallowRef<History>(emptyHistory());
-  /** Absent when the board is large or not unique; BP-27 fills it from the worker. */
+  /** Set once the worker has proven the puzzle unique; BP-29's Check and Hint need it. */
   const solution = shallowRef<Solution | null>(null);
+  const analysis = shallowRef<Analysis>(NO_ANALYSIS);
   const elapsedMs = ref(0);
   const timerRunning = ref(false);
   const hintsUsed = ref(0);
@@ -75,6 +87,8 @@ export const useGameStore = defineStore('game', () => {
   let saveTimer: ReturnType<typeof setTimeout> | null = null;
   let hasUnsavedChanges = false;
   let areLeaveListenersAdded = false;
+  /** Counts loads, so the answer for a puzzle that was replaced meanwhile is dropped. */
+  let loadCount = 0;
 
   function buildSave(): GameSave {
     return {
@@ -143,6 +157,29 @@ export const useGameStore = defineStore('game', () => {
     completedAt.value = stored.completedAt ?? null;
   }
 
+  /** Asks the worker about a code and stores the answer, unless another puzzle was loaded meanwhile. */
+  async function analyseCode(code: string, forLoad: number): Promise<void> {
+    let result: Analysis = { status: 'unverified', grade: null };
+    let found: Solution | null = null;
+    try {
+      const value = await useEngineWorker().analyse(code);
+      if (value.count === 1 && value.exhausted && value.solution !== undefined) {
+        found = solutionFromString(value.solution);
+        result = { status: 'unique', grade: value.grade ?? null };
+      } else if (value.count >= 2) {
+        result = { status: 'multiple', grade: null };
+      } else if (value.exhausted) {
+        result = { status: 'none', grade: null };
+      }
+    } catch {
+      // Cancelled, timed out or no worker: the puzzle stays playable but unverified.
+    }
+    if (forLoad === loadCount) {
+      solution.value = found;
+      analysis.value = result;
+    }
+  }
+
   /** Starts a puzzle, restoring its saved game when there is a valid one. */
   function load(newSource: GameSource, newBoard: Board): void {
     flushSave();
@@ -156,7 +193,14 @@ export const useGameStore = defineStore('game', () => {
     hintsUsed.value = 0;
     checksUsed.value = 0;
     completedAt.value = null;
-    solution.value = solveOnMainThread(newBoard);
+    loadCount += 1;
+    solution.value = null;
+    if (newSource.kind === 'code') {
+      analysis.value = { status: 'pending', grade: null };
+      void analyseCode(newSource.code, loadCount);
+    } else {
+      analysis.value = NO_ANALYSIS;
+    }
     restoreSave(newBoard.puzzle.pieces.length, puzzleKeyOf(newSource));
   }
 
@@ -231,6 +275,7 @@ export const useGameStore = defineStore('game', () => {
     marks,
     history,
     solution,
+    analysis,
     elapsedMs,
     timerRunning,
     hintsUsed,

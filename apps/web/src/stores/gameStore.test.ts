@@ -2,17 +2,32 @@ import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Mark } from '@game/engine';
+import type { EngineClient } from '../engine/useEngineWorker';
 
 import { EXAMPLE5_CODE, boardFromCode, marksFromDigits } from '../components/board/testHelpers';
 import { encodeMarks } from '../persistence/gameSave';
 import { gameKey, loadGamesIndex } from '../persistence/storage';
+import { nonUniqueCode } from '../engine/testPuzzles';
 import { SAVE_DEBOUNCE_MS, useGameStore } from './gameStore';
 import { useSettingsStore } from './settingsStore';
+
+const engine = vi.hoisted(() => ({ client: null as EngineClient | null }));
+
+vi.mock('../engine/useEngineWorker', () => ({
+  useEngineWorker: () => engine.client,
+}));
 
 const board = boardFromCode(EXAMPLE5_CODE);
 const SOURCE = { kind: 'code', code: EXAMPLE5_CODE } as const;
 /** Pieces to remove to solve the example, A D F G I J L (solution keep = 01101001001011). */
 const WINNING_PIECES = [0, 3, 5, 6, 8, 9, 11];
+
+function requireClient(): EngineClient {
+  if (engine.client === null) {
+    throw new Error('test engine client is not set up');
+  }
+  return engine.client;
+}
 
 function newGame() {
   const game = useGameStore();
@@ -31,7 +46,9 @@ function storedGame(): Record<string, unknown> | null {
   return raw === null ? null : (JSON.parse(raw) as Record<string, unknown>);
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  const { createInlineEngineClient } = await import('../engine/inlineEngine');
+  engine.client = createInlineEngineClient();
   localStorage.clear();
   vi.useFakeTimers();
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -183,11 +200,91 @@ describe('useGameStore win', () => {
     expect(game.canUndo).toBe(false);
     expect(game.marks).toEqual(marksFromDigits('10010110110100'));
   });
+});
 
-  it('finds the unique solution of a small board', () => {
+describe('useGameStore analysis', () => {
+  /** Lets the worker call and the store's continuation run (the timers are fake). */
+  async function settle(): Promise<void> {
+    for (let tick = 0; tick < 5; tick++) {
+      await Promise.resolve();
+    }
+  }
+
+  it('is pending until the worker has answered', () => {
     const game = newGame();
 
+    expect(game.analysis.status).toBe('pending');
+    expect(game.solution).toBeNull();
+  });
+
+  it('stores the solution and grade of a unique puzzle', async () => {
+    const game = newGame();
+
+    await settle();
+
+    expect(game.analysis.status).toBe('unique');
+    expect(game.analysis.grade?.tier).toBe('medium');
     expect(game.solution).toEqual([...'01101001001011'].map((digit) => digit === '1'));
+  });
+
+  it('stores no solution for a puzzle with several solutions', async () => {
+    const game = useGameStore();
+
+    game.load({ kind: 'code', code: nonUniqueCode() }, boardFromCode(nonUniqueCode()));
+    await settle();
+
+    expect(game.analysis.status).toBe('multiple');
+    expect(game.solution).toBeNull();
+  });
+
+  it('reports a puzzle with no solution', async () => {
+    const game = useGameStore();
+    vi.spyOn(requireClient(), 'analyse').mockResolvedValue({ count: 0, exhausted: true });
+
+    game.load(SOURCE, board);
+    await settle();
+
+    expect(game.analysis.status).toBe('none');
+  });
+
+  it('reports an unverified puzzle when the search is not exhausted', async () => {
+    const game = useGameStore();
+    vi.spyOn(requireClient(), 'analyse').mockResolvedValue({ count: 1, exhausted: false });
+
+    game.load(SOURCE, board);
+    await settle();
+
+    expect(game.analysis.status).toBe('unverified');
+    expect(game.solution).toBeNull();
+  });
+
+  it('reports an unverified puzzle when the worker fails', async () => {
+    const game = useGameStore();
+    vi.spyOn(requireClient(), 'analyse').mockRejectedValue(new Error('TIMEOUT'));
+
+    game.load(SOURCE, board);
+    await settle();
+
+    expect(game.analysis.status).toBe('unverified');
+  });
+
+  it('drops the answer for a puzzle that was replaced meanwhile', async () => {
+    const game = useGameStore();
+    game.load(SOURCE, board);
+
+    game.load({ kind: 'code', code: nonUniqueCode() }, boardFromCode(nonUniqueCode()));
+    await settle();
+
+    expect(game.analysis.status).toBe('multiple');
+    expect(game.solution).toBeNull();
+  });
+
+  it('needs no analysis for a daily puzzle', () => {
+    const game = useGameStore();
+
+    game.load({ kind: 'daily', date: '2026-12-09' }, board);
+
+    expect(game.analysis.status).toBe('idle');
   });
 });
 

@@ -45,6 +45,25 @@ const description = computed(() => {
   return 'Daily puzzle for today';
 });
 
+/** A non-blocking note about a puzzle the worker could not prove unique; play continues. */
+const analysisNotice = computed<string | null>(() => {
+  if (!isCodeValid.value) {
+    return null;
+  }
+  switch (game.analysis.status) {
+    case 'multiple':
+      return 'This puzzle has more than one solution; any valid answer counts.';
+    case 'none':
+      return 'This puzzle has no valid solution.';
+    case 'unverified':
+      return "Couldn't verify this puzzle.";
+    case 'idle':
+    case 'pending':
+    case 'unique':
+      return null;
+  }
+});
+
 /** Says what a move did, plus "Solved!" when it won the puzzle. */
 function announceMove(pieceId: number): void {
   const { board, evaluation } = game;
@@ -148,8 +167,18 @@ watch(
 </script>
 
 <template>
-  <section @keydown="handleKeydown">
+  <section
+    :data-analysis="game.analysis.status"
+    @keydown="handleKeydown"
+  >
     <h1>Play</h1>
+    <p
+      v-if="analysisNotice !== null"
+      class="analysis-notice"
+      role="status"
+    >
+      {{ analysisNotice }}
+    </p>
     <template v-if="code === null">
       <p>{{ description }}</p>
     </template>
@@ -200,6 +229,12 @@ watch(
 </template>
 
 <style scoped>
+.analysis-notice {
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--page-fg);
+  border-radius: 0.5rem;
+}
+
 .help-row {
   text-align: center;
 }

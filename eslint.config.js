@@ -220,6 +220,48 @@ export default defineConfig(
     },
   },
 
+  // Heavy engine calls run in the Web Worker only (PLAN §6.6). Only the worker's own files
+  // (engine.worker.ts, engineOps.ts, and the test-only inlineEngine.ts) and tests may import them. Replaces the consumer rule
+  // above for these files, so its `@game/engine/*` pattern is repeated.
+  {
+    files: ['apps/web/src/**/*.{ts,vue}'],
+    ignores: [
+      'apps/web/src/engine/engine.worker.ts',
+      'apps/web/src/engine/engineOps.ts',
+      'apps/web/src/engine/inlineEngine.ts',
+      'apps/web/src/**/*.test.ts',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@game/engine',
+              importNames: ['generate', 'countSolutions', 'grade'],
+              message:
+                'Heavy engine calls run in the Web Worker only: use useEngineWorker() (PLAN §6.6).',
+            },
+            {
+              name: './engineOps',
+              message: "engineOps.ts is the worker's code; call it through useEngineWorker().",
+            },
+          ],
+          patterns: [
+            {
+              group: ['@game/engine/*'],
+              message: 'Import from "@game/engine" only (its public API).',
+            },
+            {
+              group: ['**/engine/engineOps'],
+              message: "engineOps.ts is the worker's code; call it through useEngineWorker().",
+            },
+          ],
+        },
+      ],
+    },
+  },
+
   // Theme seam: theme words live in apps/web/src/themes/ only (CLAUDE.md "Web app rules").
   // Replaces the base `no-restricted-syntax` list for these files, so the enum rule is repeated.
   {
