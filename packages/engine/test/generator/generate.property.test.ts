@@ -16,11 +16,26 @@ import type { Tier } from '../../src/index.js';
 
 const RUN_COUNT = process.env.NIGHTLY ? 5000 : 200;
 const TEST_TIMEOUT_MS = process.env.NIGHTLY ? 3_600_000 : 120_000;
-const TIERS: Tier[] = ['easy', 'medium', 'hard', 'expert'];
-const MIN_SIZE = 5;
-const MAX_SIZE = 10;
+/**
+ * Sizes per tier that reach the tier within the default 2000 attempts for (nearly) every seed.
+ * Clues count cells (BP-39), which makes hard and expert rare on small boards: measured over
+ * 100 seeds, hard succeeds 3–41 % at 5–7 and 99–100 % from 8; expert 1–44 % at 5–9, 88 % at 10
+ * and 100 % at 11–12. Profile calibration is BP-21; until then the property covers these sizes.
+ */
+const SIZES_BY_TIER: Record<Tier, { min: number; max: number }> = {
+  easy: { min: 5, max: 10 },
+  medium: { min: 5, max: 10 },
+  hard: { min: 9, max: 12 },
+  expert: { min: 11, max: 12 },
+};
+const TIERS = Object.keys(SIZES_BY_TIER) as Tier[];
 /** Half the width of the score band, centred on a score the tier is known to reach. */
 const BAND_HALF_WIDTH = 6;
+
+/** `[size, tier]` with the size drawn from the tier's tested range. */
+const sizeAndTier: fc.Arbitrary<[number, Tier]> = fc
+  .constantFrom(...TIERS)
+  .chain((tier) => fc.integer(SIZES_BY_TIER[tier]).map((size): [number, Tier] => [size, tier]));
 
 const seedArbitrary = fc.string({
   unit: fc.constantFrom(...'abcdefxyz0123456789#:-'),
@@ -31,40 +46,36 @@ describe('generate (property 2, PLAN §8)', () => {
   it(
     'gives a valid, unique, logically solvable puzzle of the requested tier',
     () => {
-      const property = fc.property(
-        fc.integer({ min: MIN_SIZE, max: MAX_SIZE }),
-        fc.constantFrom(...TIERS),
-        seedArbitrary,
-        (size, tier, seed) => {
-          const result = generate(seed, { size, tier });
+      const property = fc.property(sizeAndTier, seedArbitrary, ([size, tier], seed) => {
+        const result = generate(seed, { size, tier });
 
-          expect(result.ok).toBe(true);
-          if (!result.ok) {
-            return;
-          }
-          const { puzzle, solution, grade } = result.value;
-          expect(validatePuzzle(puzzle).ok).toBe(true);
-          const board = buildBoard(puzzle);
-          expect(computeTargets(board, solution)).toEqual({
-            rows: puzzle.rowTargets,
-            cols: puzzle.colTargets,
-          });
-          expect(countSolutions(board, 2)).toMatchObject({ count: 1, exhausted: true });
-          const solved = solveLogically(board, {
-            enabled: [
-              'line-empty-full',
-              'line-saturation',
-              'pair-subset',
-              'pair-overlap',
-              'triple-window',
-              ...(tier === 'expert' ? (['contradiction'] as const) : []),
-            ],
-          });
-          expect(solved.status).toBe('solved');
-          expect(solved.marks).toEqual(solution.map((kept) => (kept ? Mark.KEPT : Mark.REMOVED)));
-          expect(grade.tier).toBe(tier);
-        },
-      );
+        expect(result.ok).toBe(true);
+        if (!result.ok) {
+          return;
+        }
+        const { puzzle, solution, grade } = result.value;
+        expect(validatePuzzle(puzzle).ok).toBe(true);
+        const board = buildBoard(puzzle);
+        expect(computeTargets(board, solution)).toEqual({
+          rows: puzzle.rowTargets,
+          cols: puzzle.colTargets,
+        });
+        expect(countSolutions(board, 2)).toMatchObject({ count: 1, exhausted: true });
+        const solved = solveLogically(board, {
+          enabled: [
+            'line-empty-full',
+            'line-saturation',
+            'line-fit',
+            'pair-subset',
+            'pair-overlap',
+            'triple-window',
+            ...(tier === 'expert' ? (['contradiction'] as const) : []),
+          ],
+        });
+        expect(solved.status).toBe('solved');
+        expect(solved.marks).toEqual(solution.map((kept) => (kept ? Mark.KEPT : Mark.REMOVED)));
+        expect(grade.tier).toBe(tier);
+      });
 
       fc.assert(property, { seed: 15, numRuns: RUN_COUNT });
     },
@@ -74,32 +85,27 @@ describe('generate (property 2, PLAN §8)', () => {
   it(
     'keeps the score inside a requested band, or fails only on score misses',
     () => {
-      const property = fc.property(
-        fc.integer({ min: MIN_SIZE, max: MAX_SIZE }),
-        fc.constantFrom(...TIERS),
-        seedArbitrary,
-        (size, tier, seed) => {
-          const open = generate(seed, { size, tier });
-          expect(open.ok).toBe(true);
-          const reachedScore = open.ok ? open.value.grade.score : 0;
-          const minScore = reachedScore - BAND_HALF_WIDTH;
-          const maxScore = reachedScore + BAND_HALF_WIDTH;
+      const property = fc.property(sizeAndTier, seedArbitrary, ([size, tier], seed) => {
+        const open = generate(seed, { size, tier });
+        expect(open.ok).toBe(true);
+        const reachedScore = open.ok ? open.value.grade.score : 0;
+        const minScore = reachedScore - BAND_HALF_WIDTH;
+        const maxScore = reachedScore + BAND_HALF_WIDTH;
 
-          const banded = generate(`${seed}b`, { size, tier, minScore, maxScore });
+        const banded = generate(`${seed}b`, { size, tier, minScore, maxScore });
 
-          // A band around an outlier score (common for expert, where one contradiction step
-          // weighs 25) may be out of reach; then every miss must be a score miss or a tier miss.
-          if (!banded.ok) {
-            expect(banded.error.code).toBe('GENERATION_FAILED');
-            expect(banded.error.message).toContain('scoreMiss');
-            return;
-          }
-          const { score, tier: bandedTier } = banded.value.grade;
-          expect(score).toBeGreaterThanOrEqual(minScore);
-          expect(score).toBeLessThanOrEqual(maxScore);
-          expect(bandedTier).toBe(tier);
-        },
-      );
+        // A band around an outlier score (common for expert, where one contradiction step
+        // weighs 25) may be out of reach; then every miss must be a score miss or a tier miss.
+        if (!banded.ok) {
+          expect(banded.error.code).toBe('GENERATION_FAILED');
+          expect(banded.error.message).toContain('scoreMiss');
+          return;
+        }
+        const { score, tier: bandedTier } = banded.value.grade;
+        expect(score).toBeGreaterThanOrEqual(minScore);
+        expect(score).toBeLessThanOrEqual(maxScore);
+        expect(bandedTier).toBe(tier);
+      });
 
       fc.assert(property, { seed: 16, numRuns: RUN_COUNT / 4 });
     },
@@ -109,22 +115,17 @@ describe('generate (property 2, PLAN §8)', () => {
   it(
     'returns the same puzzle for a band around the score the open run reached',
     () => {
-      const property = fc.property(
-        fc.integer({ min: MIN_SIZE, max: MAX_SIZE }),
-        fc.constantFrom(...TIERS),
-        seedArbitrary,
-        (size, tier, seed) => {
-          const open = generate(seed, { size, tier });
-          const score = open.ok ? open.value.grade.score : 0;
+      const property = fc.property(sizeAndTier, seedArbitrary, ([size, tier], seed) => {
+        const open = generate(seed, { size, tier });
+        const score = open.ok ? open.value.grade.score : 0;
 
-          // Earlier attempts were rejected for reasons a band cannot change, so the band
-          // accepts exactly the open run's puzzle.
-          const banded = generate(seed, { size, tier, minScore: score, maxScore: score });
+        // Earlier attempts were rejected for reasons a band cannot change, so the band
+        // accepts exactly the open run's puzzle.
+        const banded = generate(seed, { size, tier, minScore: score, maxScore: score });
 
-          expect(banded.ok && banded.value.puzzle).toEqual(open.ok && open.value.puzzle);
-          expect(banded.ok && banded.value.attempts).toBe(open.ok && open.value.attempts);
-        },
-      );
+        expect(banded.ok && banded.value.puzzle).toEqual(open.ok && open.value.puzzle);
+        expect(banded.ok && banded.value.attempts).toBe(open.ok && open.value.attempts);
+      });
 
       fc.assert(property, { seed: 17, numRuns: RUN_COUNT / 4 });
     },

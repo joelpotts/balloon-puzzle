@@ -13,6 +13,7 @@ import example5Json from './fixtures/example5.json' with { type: 'json' };
 import { example5 } from './fixtures/example5.js';
 import bandSumStateJson from './fixtures/techniques/bandSumState.json' with { type: 'json' };
 import contradictionJson from './fixtures/techniques/contradiction.json' with { type: 'json' };
+import lineFitJson from './fixtures/techniques/lineFit.json' with { type: 'json' };
 import pairOverlapJson from './fixtures/techniques/pairOverlap.json' with { type: 'json' };
 import pairSubsetJson from './fixtures/techniques/pairSubset.json' with { type: 'json' };
 import tripleWindowJson from './fixtures/techniques/tripleWindow.json' with { type: 'json' };
@@ -114,13 +115,13 @@ describe('TIER_RULES', () => {
 });
 
 describe('grade', () => {
-  it('grades the PLAN example as medium', () => {
+  it('grades the PLAN example as medium, score 9 × 1 + 6 = 15', () => {
     expect(grade(buildBoard(example5))).toEqual<Grade>({
       tier: 'medium',
-      score: 11,
+      score: 15,
       maxLevel: 3,
-      steps: 6,
-      techniqueCounts: { 'pair-overlap': 1, 'line-saturation': 5 },
+      steps: 10,
+      techniqueCounts: { 'line-saturation': 9, 'pair-overlap': 1 },
     });
   });
 
@@ -129,6 +130,7 @@ describe('grade', () => {
   });
 
   const fixtures: [string, unknown, Tier][] = [
+    ['line-fit', lineFitJson, 'medium'],
     ['pair-subset', pairSubsetJson, 'medium'],
     ['pair-overlap', pairOverlapJson, 'medium'],
     ['triple-window', tripleWindowJson, 'hard'],
