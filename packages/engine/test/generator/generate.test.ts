@@ -232,7 +232,11 @@ describe('generate', () => {
     it('makes exactly maxAttempts attempts before failing', () => {
       const attempts: number[] = [];
 
-      generate('count', { ...IMPOSSIBLE, maxAttempts: 4 }, { onProgress: (a) => attempts.push(a) });
+      generate(
+        'count',
+        { ...IMPOSSIBLE, maxAttempts: 4 },
+        { onProgress: (attempt) => attempts.push(attempt) },
+      );
 
       expect(attempts).toEqual([1, 2, 3, 4]);
     });
@@ -241,4 +245,45 @@ describe('generate', () => {
       expect(generate('tiny', { size: 3, tier: 'easy' }).ok).toBe(true);
     });
   });
+});
+
+const BENCH_SAMPLES = 100;
+/** PLAN §3.10 targets on a laptop; the assertions allow 3× for slower CI machines. */
+const BENCH_CASES: { size: number; tier: Tier; p50Ms: number; p95Ms: number }[] = [
+  { size: 6, tier: 'easy', p50Ms: 30, p95Ms: 200 },
+  { size: 8, tier: 'medium', p50Ms: 100, p95Ms: 500 },
+  { size: 10, tier: 'hard', p50Ms: 300, p95Ms: 1500 },
+  { size: 12, tier: 'expert', p50Ms: 2000, p95Ms: 8000 },
+];
+const BENCH_SLACK = 3;
+const BENCH_TIMEOUT_MS = 600_000;
+
+function percentile(sortedMs: readonly number[], fraction: number): number {
+  return sortedMs[Math.min(sortedMs.length - 1, Math.floor(sortedMs.length * fraction))] ?? 0;
+}
+
+describe.skipIf(!process.env.BENCH)('bench: generate', () => {
+  it.each(BENCH_CASES)(
+    '$size×$size $tier meets PLAN §3.10',
+    ({ size, tier, p50Ms, p95Ms }) => {
+      const timesMs: number[] = [];
+      for (let sample = 1; sample <= BENCH_SAMPLES; sample++) {
+        const start = performance.now();
+        const result = generate(`bench#${sample}`, { size, tier });
+        timesMs.push(performance.now() - start);
+        expect(result.ok).toBe(true);
+      }
+      timesMs.sort((a, b) => a - b);
+
+      const p50 = percentile(timesMs, 0.5);
+      const p95 = percentile(timesMs, 0.95);
+      console.log(
+        `generate ${size}x${size} ${tier}: p50 ${p50.toFixed(1)} ms (target ${p50Ms}), ` +
+          `p95 ${p95.toFixed(1)} ms (target ${p95Ms}), max ${percentile(timesMs, 1).toFixed(1)} ms`,
+      );
+      expect(p50).toBeLessThan(p50Ms * BENCH_SLACK);
+      expect(p95).toBeLessThan(p95Ms * BENCH_SLACK);
+    },
+    BENCH_TIMEOUT_MS,
+  );
 });
