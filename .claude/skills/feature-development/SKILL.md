@@ -33,7 +33,8 @@ The lint rules in `eslint.config.js` enforce part of these conventions. Code mus
 2. Read **every PLAN.md section** listed in the story's "Plan refs". Use `Grep` for the heading and read the whole section, not just the first lines.
 3. Check the story's **dependencies** are done: the files, exports or scripts the story relies on must exist. Grep for them. If one is missing, **stop** and tell the user which story is blocking. Don't build the missing piece yourself.
 4. Read the existing code you'll touch or sit next to: at least one neighbouring file in the same folder, so that you copy its patterns (imports, naming, test layout).
-5. List anything ambiguous:
+5. **Look for test code you can reuse** before writing your own: list `test/helpers/` and `test/fixtures/` in the package (and `apps/web/e2e/` for web stories). Extend an existing helper rather than creating a second one with a similar name. Two parallel stories once each created `test/helpers/randomBoard.ts` with different APIs, and the merge had to combine them by hand.
+6. List anything ambiguous:
    - If PLAN.md answers it, follow PLAN.md (PLAN.md wins over the story; fix the story file and mention it).
    - If it's one of the open questions in PLAN §11, use the stated default and add `// OPEN-QUESTION Qn: <one line>` at the spot.
    - If neither answers it and the choice affects behaviour, formats or public API, **ask the user** before coding. If it's a purely internal choice, pick the simplest option that matches existing code and note it in your report.
@@ -67,6 +68,11 @@ Work in small steps, and run the relevant tests after each step.
 Rules while implementing:
 - **Stay in scope.** Implement what the story asks. Note nice-to-haves as follow-ups in your report instead of building them.
 - **Don't change public APIs, formats or exported names** that other stories rely on, unless the story says so.
+- **Exports from `packages/engine/src/index.ts`:**
+  - Export something only if a consumer (CLI or web) or a later story needs it. Internal helpers stay internal; tests import them by relative path.
+  - The file is grouped by source module, in alphabetical order of the module path. Add your line **inside its module's group** (or as a new group in the right place). Never reorder, reformat or regroup other lines: several stories run in parallel and every one of them touches this file.
+  - Value exports and `export type` lines for the same module sit next to each other, value line first.
+- **When what you build differs from what later stories expect** (a renamed function, a different field, an interface shaped differently), list those stories in your report under "Later stories affected". Grep `stories/` for the old name to find them. Don't edit other stories' files unless PLAN.md settles the difference.
 - **New dependencies:**
   - never in `packages/engine`
   - avoid them in `packages/cli`
@@ -87,14 +93,16 @@ pnpm --filter @game/web e2e     # only if you touched apps/web
 ```
 - `pnpm format` (Prettier write) and `pnpm lint --fix` fix most style problems. **Review what `--fix` changed**; don't commit fixes you haven't read.
 - If a test fails three times in a row after real attempts to fix it, **stop and report**: what fails, what you tried and your best guess. Don't loop, and don't rewrite the test to match broken code.
-- For web changes, also check them in a browser when possible (dev server, the example puzzle at `#/p/AQVBUgQCkCIyEhERng`). Say so if you couldn't.
+- For web changes, also check them in a real browser with the **`run-app`** skill (dev server, the example puzzle at `#/p/AQVBUgQCkCIyEhERng`, screenshots). Passing E2E tests is not the same as having looked at the page. Say so if you couldn't.
 - For anything with a performance target, run the opt-in bench (`BENCH=1 pnpm test -- <file>`) and record the numbers.
 
 Then do the self-review: go through the checklist at the end of each reference file you read, and fix what you find.
 
 ## Step 6: Commit
 
-- Commit at logical checkpoints on the story branch, with messages like `BP-07: encode share code`. Use the imperative mood and stay under 72 characters, with a body for anything non-obvious.
+- **Commit once per checkpoint**, not once at the end. A checkpoint is a piece of work that passes its tests (for example "types + unit tests", "registry wiring", "fixtures", "E2E"). S stories usually need 1–2 commits, M stories 2–4, L stories 4 or more. A single commit for an M or L story is a mistake.
+- Messages look like `BP-07: encode share code`: imperative mood, under 72 characters, with a body for anything non-obvious.
+- End every commit message with the `Co-Authored-By:` line the session gives you for your model.
 - **Don't push or open a pull request unless the user asked you to.**
 
 ## Step 7: Report
@@ -112,6 +120,9 @@ End with a report in this shape (it doubles as the PR description):
 
 ### Decisions and deviations
 - <choices the story left open, deviations from the story (and the PLAN.md section that justified them), OPEN-QUESTION markers added>
+
+### Later stories affected
+- <story id>: <what it expects vs what now exists> (or "none")
 
 ### Performance (if the story has targets)
 - <measured numbers vs targets>

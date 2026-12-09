@@ -255,7 +255,13 @@ export default defineConfig(
 
   // Tests and scripts: a bit more freedom, same naming and brace rules.
   {
-    files: ['**/*.test.ts', '**/test/**/*.ts', '**/e2e/**/*.ts', 'scripts/**/*.{ts,js,mjs}'],
+    files: [
+      '**/*.test.ts',
+      '**/test/**/*.ts',
+      '**/e2e/**/*.ts',
+      'scripts/**/*.{ts,js,mjs}',
+      '.claude/skills/**/*.mjs',
+    ],
     languageOptions: { globals: globals.node },
     rules: {
       'no-console': 'off',

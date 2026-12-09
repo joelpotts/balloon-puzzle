@@ -7,6 +7,7 @@ A logic puzzle web app. The player pops rectangular balloons on an N×N grid unt
 
 ## Working on a story
 - Implement **one story per branch/PR**. Read the story file **and every PLAN.md section in its "Plan refs"** before writing code.
+- To run several stories with subagents and merge them, use the **`run-stories`** skill.
 - If a story and PLAN.md disagree, **PLAN.md wins**. Fix the story file in the same PR and say so in the description.
 - Don't build ahead of the story's scope. Note follow-ups in the PR instead.
 - Unresolved product questions (PLAN §11): build with the stated default and leave `// OPEN-QUESTION Qn:` where the code depends on it.
@@ -28,16 +29,18 @@ Consumers import **only** from `@game/engine` (the package root), never from `@g
 | Task | Command |
 |---|---|
 | install | `pnpm i` |
-| all checks | `pnpm lint && pnpm typecheck && pnpm test` (`lint` = ESLint + `prettier --check`) |
+| all checks | `pnpm lint && pnpm typecheck && pnpm test` (`lint` = ESLint + `prettier --check`; `typecheck` = `tsc -b` for engine/CLI + `vue-tsc -b` for the web app) |
 | auto-fix style | `pnpm format && pnpm lint:fix` (review what changed) |
 | build | `pnpm build` |
-| web dev server | `pnpm --filter @game/web dev` |
-| web E2E | `pnpm --filter @game/web e2e` |
+| web dev server | `pnpm --filter @game/web dev` (to look at the app in a browser, use the `run-app` skill) |
+| web E2E | `pnpm --filter @game/web e2e` (builds, then runs Playwright against `vite preview`) |
+| opt-in benches / big property runs | `BENCH=1 pnpm test -- <file>` / `NIGHTLY=1 pnpm test` |
+| find minimal technique fixtures | `node --import ./scripts/tsResolveHook.mjs scripts/findFixtures.ts [attemptsPerSize] [seed]` |
 | CLI (after build) | `pnpm exec balloons --help` |
 | regenerate engine goldens | `pnpm --filter @game/engine golden:update` (**only** via the `generator-version-bump` skill) |
 | top up daily puzzles | `pnpm daily:build` |
 
-Some of these scripts don't exist yet; they're created by stories BP-01, BP-16, BP-22 and BP-23.
+Not built yet: `golden:update` (BP-16), `daily:build` (BP-22) and the real `balloons` commands (BP-19 onwards).
 
 ## Code style (enforced by `eslint.config.js` + Prettier; details in the feature-development skill)
 - Always use braces: `{` on the condition's line, `}` on its own line.

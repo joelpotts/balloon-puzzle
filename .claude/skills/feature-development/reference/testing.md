@@ -17,15 +17,12 @@ Tools: **Vitest** (all packages), **fast-check** (property tests), **@vue/test-u
 
 - **`describe`** the unit by its exported name (`describe('decodeCode', …)`). **`it`** states the behaviour as a sentence: `it('rejects a code whose checksum does not match')`.
 - **Arrange, act, assert**, with a blank line between the three parts. One behaviour per `it`; several `expect`s are fine if they check that one behaviour.
-- Use the **shared fixtures** (example5: share code `AQVBUgQCkCIyEhERng`, solution `1101001100`) instead of inventing new puzzles, unless the test needs a special case. Build special boards with `tilingFromCells` so they're readable:
-  ```ts
-  const board = boardFromCells(3, [
-    'AAB',
-    'CDB',
-    'CEE',
-  ], { rows: [2, 2, 1], cols: [1, 2, 1] });
-  ```
-  Put helpers like this in `test/helpers/`.
+- Use the **shared fixtures** instead of inventing new puzzles, unless the test needs a special case:
+  - `test/fixtures/example5.ts` (`example5`, `example5Solution`) and `example5.json`: share code `AQVBUgQCkCIyEhERng`, solution `1101001100`
+  - `test/fixtures/techniques/*.json`: the smallest puzzle that needs each solver technique
+- **Shared helpers live in `test/helpers/`.** Check what's there before writing one, and extend it rather than adding a near-copy. Currently:
+  - `randomBoard.ts`: `randomBoard(size, randomInts, stopOneIn)` and the fast-check `randomBoardArbitrary()`
+- Build special boards from a row-major grid of piece labels with `tilingFromCells` + `buildBoard`, so the shape is readable in the test. If you need this in a second file, move it into `test/helpers/` instead of copying it.
 - **Table-driven tests** (`it.each`) when the same rule is checked with many inputs (error codes, tier boundaries, state transitions).
 - Assert on **meaningful values**: error `code`s, exact outputs from the spec, statuses. Don't assert on error message wording unless the message is part of the spec.
 - **Snapshots** only for text formats that are part of the spec (ASCII board, CLI text output, share text, hint text). Keep them inline (`toMatchInlineSnapshot`) when they're short. Review every snapshot change; never blindly update with `-u`.
@@ -44,6 +41,7 @@ Tools: **Vitest** (all packages), **fast-check** (property tests), **@vue/test-u
 
 - Every acceptance criterion in the story maps to **at least one named test**, or to a documented manual check.
 - Every error code a function can return has a test.
+- **Every limit is tested at the boundary:** exactly at the limit, one below and one above (step limits, node limits, byte caps, max sizes, 64-character seeds). Off-by-one bugs live here: a solver once reported a puzzle finished on exactly its last allowed step as "stuck".
 - Engine algorithms:
   - the exact examples from the story or PLAN.md
   - the property tests the story lists
@@ -56,7 +54,31 @@ Tools: **Vitest** (all packages), **fast-check** (property tests), **@vue/test-u
 - E2E:
   - user journeys from the story only (don't re-test unit logic)
   - use role- and label-based locators (`page.getByRole('button', { name: /undo/i })`), never CSS class selectors
-- **Benchmarks** are opt-in: `describe.skipIf(!process.env.BENCH)('bench', …)`. They print timings and assert only generous upper bounds.
+- **Benchmarks** are opt-in: `describe.skipIf(!process.env.BENCH)('bench', …)`. They print timings and assert only generous upper bounds. Bench on realistic inputs (generated puzzles once `generate` exists), and say in your report what inputs you used.
+
+## Recipes
+
+- **Reading env vars in engine tests** (`BENCH`, `NIGHTLY`): the engine test tsconfig has no Node types, so start the file with
+  ```ts
+  /// <reference types="node" />
+  ```
+  and a one-line comment saying why. Don't add Node types to the whole test project.
+- **Big property runs:** the normal run must stay fast; the larger count is opt-in with `NIGHTLY=1`. Give such tests an explicit timeout, because Vitest's default is 5 s:
+  ```ts
+  const RUN_COUNT = process.env.NIGHTLY ? 10_000 : 500;
+  const TEST_TIMEOUT_MS = process.env.NIGHTLY ? 600_000 : 30_000;
+  it('…', () => { … }, TEST_TIMEOUT_MS);
+  ```
+- **Importing JSON** (fixtures, `package.json`) needs an import attribute:
+  ```ts
+  import example5Json from '../fixtures/example5.json' with { type: 'json' };
+  ```
+  The engine test tsconfig already includes `./**/*.json`; add a new JSON location there if needed.
+- **Dev-only TypeScript scripts** in `scripts/` (such as `scripts/findFixtures.ts`) run straight from source with:
+  ```sh
+  node --import ./scripts/tsResolveHook.mjs scripts/<script>.ts [args]
+  ```
+  The hook maps the engine's `./x.js` imports to `.ts` files. Give scripts a fixed default seed and note in the header how to reproduce committed output.
 
 ## Running
 
@@ -80,4 +102,6 @@ pnpm --filter @game/web e2e -- --project=mobile-webkit
 - [ ] Test names read as behaviour sentences; arrange/act/assert is visible.
 - [ ] Fixed seeds, fake timers, no network; property tests have `seed` and `numRuns`.
 - [ ] Snapshots only for spec'd text formats, and each one reviewed.
+- [ ] Limits tested at, below and above the boundary.
+- [ ] Reused existing helpers and fixtures; no near-duplicate helper added.
 - [ ] No `.only`, no skipped tests, no weakened expectations.

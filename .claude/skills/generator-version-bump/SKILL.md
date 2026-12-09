@@ -9,6 +9,21 @@ description: Use when a change can alter the engine's generate(seed, params) out
 
 Background: PLAN.md §3.5 (determinism rules), §7.5 (versioning) and §8 (golden tests); stories BP-16 (goldens) and BP-22 (daily files).
 
+**Comparing with main.** The repo may have no remote, so every git check below compares against the point where this branch left `main`. Set it once per shell:
+```sh
+BASE=$(git merge-base HEAD main)
+```
+
+## 0. Before generation exists: no bump
+
+Until `generate()` (BP-15) and the generator golden tests (BP-16) are on `main`, no output has been published, so there's nothing to version. Changing the RNG, tiling, profiles or techniques before then needs **no bump**. Write "no bump: generate()/goldens don't exist yet" in your report and stop. The RNG goldens in `test/golden/rng.test.ts` still apply: if you changed the RNG on purpose, ask the user first.
+
+Check:
+```sh
+ls packages/engine/src/generator/generate.ts packages/engine/test/golden/ 2>/dev/null
+```
+If there's no `generate.ts` and no generator golden file, this step applies.
+
 ## 1. Decide whether a bump is needed
 
 Run the engine goldens:
@@ -35,7 +50,7 @@ If you're unsure, ask the user rather than guessing.
 
 There should be at most one bump per PR:
 ```sh
-git diff origin/main -- packages/engine/src/version.ts
+git diff "$BASE" -- packages/engine/src/version.ts
 ```
 If `GENERATOR_VERSION` has already gone up on this branch, **don't bump again**. Go to step 4 (regenerate) and extend the existing CHANGELOG entry.
 
@@ -63,10 +78,10 @@ Review the diff:
 
 Committed daily files are **immutable**, whatever their `generatorVersion`.
 ```sh
-git diff --name-status origin/main -- apps/web/public/daily
+git diff --name-status "$BASE" -- apps/web/public/daily
 ```
 - Allowed: `A` (new files) and `M apps/web/public/daily/manifest.json`.
-- **Not allowed:** any `M` or `D` on `*/YYYY-MM-DD.json`. If you see one, restore it with `git checkout origin/main -- <file>`, and find what rewrote it (`balloons daily --force`?).
+- **Not allowed:** any `M` or `D` on `*/YYYY-MM-DD.json`. If you see one, restore it with `git checkout "$BASE" -- <file>`, and find what rewrote it (`balloons daily --force`?).
 
 What happens next, which you should explain in the PR:
 - Already-committed future dailies **keep the old generator version**. That's intended; nobody re-rolls a published puzzle.
