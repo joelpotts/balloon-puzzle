@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Mark } from '@game/engine';
+import type { Grade } from '@game/engine';
 import type { EngineClient } from '../engine/useEngineWorker';
 
 import { EXAMPLE5_CODE, boardFromCode, marksFromDigits } from '../components/board/testHelpers';
@@ -277,6 +278,33 @@ describe('useGameStore analysis', () => {
 
     expect(game.analysis.status).toBe('multiple');
     expect(game.solution).toBeNull();
+  });
+
+  it('uses a known solution and grade without calling analyse', async () => {
+    const analyse = vi.spyOn(requireClient(), 'analyse');
+    const game = useGameStore();
+    const grade = { tier: 'easy', score: 1 } as unknown as Grade;
+
+    game.load(SOURCE, board, { known: { solution: '01101001001011', grade } });
+    await settle();
+
+    expect(analyse).not.toHaveBeenCalled();
+    expect(game.analysis).toEqual({ status: 'unique', grade });
+    expect(game.solution).toEqual([...'01101001001011'].map((digit) => digit === '1'));
+  });
+
+  it('uses an analysis handed off for the same code once, then analyses normally', async () => {
+    const analyse = vi.spyOn(requireClient(), 'analyse');
+    const game = useGameStore();
+    const grade = { tier: 'easy', score: 1 } as unknown as Grade;
+
+    game.handOffAnalysis(EXAMPLE5_CODE, { solution: '01101001001011', grade });
+    game.load(SOURCE, board);
+    expect(game.analysis.status).toBe('unique');
+    game.load(SOURCE, board);
+    await settle();
+
+    expect(analyse).toHaveBeenCalledOnce();
   });
 
   it('needs no analysis for a daily puzzle', () => {
