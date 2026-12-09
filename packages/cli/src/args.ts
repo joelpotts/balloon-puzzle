@@ -10,18 +10,54 @@ const OPTION_DEFINITIONS = {
   debug: { type: 'boolean' },
   format: { type: 'string' },
   code: { type: 'string' },
+  steps: { type: 'boolean' },
+  size: { type: 'string' },
+  difficulty: { type: 'string' },
+  seed: { type: 'string' },
+  count: { type: 'string' },
+  'min-score': { type: 'string' },
+  'max-score': { type: 'string' },
+  'max-attempts': { type: 'string' },
+  out: { type: 'string' },
 } as const;
 
+/** Flags that take a value, with the `CommandArgs` field each one fills. */
+const VALUE_FLAGS = {
+  format: 'format',
+  code: 'code',
+  size: 'size',
+  difficulty: 'difficulty',
+  seed: 'seed',
+  count: 'count',
+  'min-score': 'minScore',
+  'max-score': 'maxScore',
+  'max-attempts': 'maxAttempts',
+  out: 'out',
+} as const;
+type ValueFlag = keyof typeof VALUE_FLAGS;
+
+const ALWAYS_ALLOWED_FLAGS = ['help', 'debug'];
+
 /** Options a command may accept on top of the always-allowed `--help` and `--debug`. */
-export type OptionalFlag = 'format' | 'code';
+export type OptionalFlag = ValueFlag | 'steps';
 
 /** The parsed command line of one command. */
 export interface CommandArgs {
   positionals: string[];
   isHelp: boolean;
   isDebug: boolean;
+  /** `--steps`: list every solver step. */
+  hasSteps: boolean;
   format?: string;
   code?: string;
+  size?: string;
+  difficulty?: string;
+  seed?: string;
+  count?: string;
+  minScore?: string;
+  maxScore?: string;
+  maxAttempts?: string;
+  out?: string;
 }
 
 /**
@@ -39,18 +75,26 @@ export function parseCommandArgs(
       allowPositionals: true,
       strict: true,
     });
-    const rejectedFlag = (['format', 'code'] as const).find(
-      (flag) => values[flag] !== undefined && !allowedFlags.includes(flag),
+    const givenFlags = Object.keys(values).filter((flag) => !ALWAYS_ALLOWED_FLAGS.includes(flag));
+    const rejectedFlag = givenFlags.find(
+      (flag) => !allowedFlags.some((allowed) => allowed === flag),
     );
     if (rejectedFlag) {
       return fail(USAGE_ERROR_CODE, `Unknown option '--${rejectedFlag}' for this command.`);
+    }
+    const valueFields: Partial<Record<string, string>> = {};
+    for (const [flag, field] of Object.entries(VALUE_FLAGS)) {
+      const value = values[flag as ValueFlag];
+      if (value !== undefined) {
+        valueFields[field] = value;
+      }
     }
     return ok({
       positionals,
       isHelp: values.help === true,
       isDebug: values.debug === true,
-      ...(values.format !== undefined ? { format: values.format } : {}),
-      ...(values.code !== undefined ? { code: values.code } : {}),
+      hasSteps: values.steps === true,
+      ...valueFields,
     });
   } catch (error) {
     return fail(USAGE_ERROR_CODE, error instanceof Error ? error.message : String(error));

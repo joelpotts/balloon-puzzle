@@ -3,13 +3,23 @@ import { parseCommandArgs } from './args.js';
 import type { Command } from './command.js';
 import { decodeCommand } from './commands/decode.js';
 import { encodeCommand } from './commands/encode.js';
+import { generateCommand } from './commands/generate.js';
+import { gradeCommand } from './commands/grade.js';
+import { solveCommand } from './commands/solve.js';
 import { validateCommand } from './commands/validate.js';
 import { ExitCode } from './exitCodes.js';
 import { commandHelp, rootHelp } from './help.js';
 import { writeError, writeText } from './io.js';
 import { versionLine } from './version.js';
 
-const COMMANDS: readonly Command[] = [encodeCommand, decodeCommand, validateCommand];
+const COMMANDS: readonly Command[] = [
+  generateCommand,
+  solveCommand,
+  gradeCommand,
+  validateCommand,
+  encodeCommand,
+  decodeCommand,
+];
 const ROOT_HELP_FLAGS = ['--help', '-h'];
 
 /** Runs the CLI for the given arguments (without `node` and the script path). */
