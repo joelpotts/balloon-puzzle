@@ -3,6 +3,9 @@ export const ENGINE_PLACEHOLDER = 'engine';
 
 export { toAscii } from './ascii.js';
 export { buildBoard, tilingFromCells, validatePuzzle } from './board.js';
+export { PROFILES } from './generator/profiles.js';
+export type { ShapeWeight, SizeProfile } from './generator/profiles.js';
+export { randomTiling } from './generator/tiling.js';
 export {
   applyBatch,
   applyMove,
@@ -17,7 +20,13 @@ export { createRng } from './rng.js';
 export type { Rng } from './rng.js';
 export { computeTargets, evaluate, findMistakes, isSolved } from './rules.js';
 export type { Evaluation, LineEval, LineStatus } from './rules.js';
+export { MAX_PUZZLE_JSON_BYTES, parsePuzzleFile, toPuzzleFile } from './serialize/puzzleFile.js';
+export type { ParsedPuzzleFile, PuzzleFile, PuzzleFileMeta } from './serialize/puzzleFile.js';
 export { decodeCode, encodeCode } from './serialize/shareCode.js';
+export { countSolutions } from './solver/complete.js';
+export type { CountSolutionsOptions, CountSolutionsResult } from './solver/complete.js';
+export { nextStep, solveLogically } from './solver/logical.js';
+export type { LogicalResult, SolveOptions, Step, TechniqueId } from './solver/types.js';
 export { Mark } from './types.js';
 export type {
   Axis,
@@ -32,12 +41,3 @@ export type {
   Tier,
 } from './types.js';
 export { ENGINE_VERSION, FORMAT_VERSION, GENERATOR_VERSION } from './version.js';
-export { PROFILES } from './generator/profiles.js';
-export type { ShapeWeight, SizeProfile } from './generator/profiles.js';
-export { randomTiling } from './generator/tiling.js';
-export { nextStep, solveLogically } from './solver/logical.js';
-export type { LogicalResult, SolveOptions, Step, TechniqueId } from './solver/types.js';
-export { MAX_PUZZLE_JSON_BYTES, parsePuzzleFile, toPuzzleFile } from './serialize/puzzleFile.js';
-export type { ParsedPuzzleFile, PuzzleFile, PuzzleFileMeta } from './serialize/puzzleFile.js';
-export { countSolutions } from './solver/complete.js';
-export type { CountSolutionsOptions, CountSolutionsResult } from './solver/complete.js';

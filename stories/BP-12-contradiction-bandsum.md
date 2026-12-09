@@ -19,7 +19,7 @@ Add the two hardest techniques:
 - Enabled only if `SolveOptions.enabled` includes it, or when `grade` is called with `allowContradiction: true` (BP-13).
 - For each unknown piece p (ascending id), and for v in `[KEPT, REMOVED]` (in that order):
   1. Copy the marks and set p = v.
-  2. Propagate using **only techniques of level ≤ 3** (T1–T4) until a fixpoint, with `stepLimit` 200.
+  2. Propagate using **only techniques of level ≤ 3** (T1–T4) until a fixpoint, with `stepLimit` 200: use `copyContext`, `applyStep` and `runLoop(copy, selectTechniques({ maxLevel: 3 }), 200)` from BP-10.
   3. If any line becomes inconsistent (`need < 0` or `need > unknown`), return a Step with `decisions: [{ piece: p, value: opposite(v) }]`, `assumption: { piece: p, value: v }`, `lines: [the line that broke]`, and `detail: { chainLength: <number of propagation steps>, brokenLine }`.
 - **Never nest assumptions.** Never use uniqueness-based reasoning.
 - Hint text needs the chain, so also store `detail.chainPieces` (pieces decided during propagation, in order; cap at 20).

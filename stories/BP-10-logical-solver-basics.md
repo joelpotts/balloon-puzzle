@@ -25,11 +25,13 @@ export interface LogicalResult { status: 'solved' | 'stuck' | 'contradiction'; m
 export interface SolveOptions { maxLevel?: number; enabled?: TechniqueId[]; startMarks?: Marks; stepLimit?: number }
 ```
 
-### Technique plug-in interface (`src/solver/techniques/types.ts`, internal)
+### Technique plug-in interface (`src/solver/types.ts`, internal; as implemented)
 ```ts
-interface Technique { id: TechniqueId; level: number; find(b: Board, ctx: SolverContext): Step | null }
+interface Technique { id: TechniqueId; level: number; find(ctx: SolverContext): Step | null }
+interface SolverContext { board: Board; marks: Marks; target: number[]; need: number[]; unknown: number[][] }  // indexed by line id
+interface TechniqueEntry { technique: Technique; defaultEnabled: boolean }
 ```
-`SolverContext` exposes current marks plus per-line `need` and `unknown` lists (cached; recomputed after each applied step).
+`need` and `unknown` are refreshed for touched lines after each applied step. `logical.ts` also exports (internally) `createContext`, `copyContext`, `applyStep` and `runLoop(ctx, techniques, stepLimit)`, and `techniques/index.ts` exports `TECHNIQUE_REGISTRY` and `selectTechniques({ maxLevel, enabled })`.
 
 ### Registry (`src/solver/techniques/index.ts`)
 An ordered array. Order **is part of the generator's output**, so changing it bumps `GENERATOR_VERSION`.

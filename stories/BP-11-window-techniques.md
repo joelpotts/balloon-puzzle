@@ -40,7 +40,7 @@ function analyseWindow(ctx, lineIds: number[]): { decisions: {piece:number; valu
 - **T4 `pair-overlap` (level 3):** every unordered pair `{A, B}` that shares ≥ 1 unknown piece and is **not** in a subset relation. Order: lexicographic by `(A, B)` with A < B. Closed form for the explanation (PLAN §4): `k_min = max(0, need(A)−|A\S|, need(B)−|B\S|)`, `k_max = min(|S|, need(A), need(B))`. Put both in `detail`.
 - **T5 `triple-window` (level 4):** every **connected** triple (the share-graph restricted to the three lines is connected), in lexicographic order of sorted ids. Precompute the share graph once per solver step from the current unknowns.
 
-Register them in the BP-10 registry in exactly this order and at these levels.
+Register them in the BP-10 registry (`TECHNIQUE_REGISTRY` in `src/solver/techniques/index.ts`) in exactly this order and at these levels. Techniques implement `Technique { id, level, find(ctx: SolverContext) }` from `src/solver/types.ts`; `ctx` gives `board`, `marks`, `target`, `need` and `unknown` per line id.
 
 ### Expected behaviour on the plan example (PLAN §4)
 From all-UNKNOWN, the full `solveLogically(example5)` log must be exactly (checked with a reference script):
