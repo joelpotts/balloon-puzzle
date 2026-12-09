@@ -57,6 +57,8 @@ function randomKeptSet(pieceCount: number, keepPercent: number, seed: string): S
   return Array.from({ length: pieceCount }, () => rng.int(100) < keepPercent);
 }
 
+const BRUTE_FORCE_TIMEOUT_MS = 30_000;
+
 describe('countSolutions', () => {
   it('solves the PLAN §3.3 example uniquely', () => {
     const board = buildBoard(example5);
@@ -174,38 +176,44 @@ describe('countSolutions', () => {
     });
   });
 
-  it('matches brute force on random boards with at most 16 pieces', () => {
-    const smallBoards = fc
-      .tuple(
-        fc.integer({ min: 3, max: 6 }),
-        fc.array(fc.nat(1000), { minLength: 1, maxLength: 200 }),
-        fc.integer({ min: 0, max: 100 }),
-        fc.nat(1000),
-      )
-      .map(([size, randomInts, keepPercent, keptSeed]) => {
-        const board = randomBoard(size, randomInts);
-        const kept = randomKeptSet(board.puzzle.pieces.length, keepPercent, `kept${keptSeed}`);
-        return withTargetsOf(board, kept);
-      })
-      .filter((board) => board.puzzle.pieces.length <= 16);
+  it(
+    'matches brute force on random boards with at most 16 pieces',
+    () => {
+      const smallBoards = fc
+        .tuple(
+          fc.integer({ min: 3, max: 6 }),
+          fc.array(fc.nat(1000), { minLength: 1, maxLength: 200 }),
+          fc.integer({ min: 0, max: 100 }),
+          fc.nat(1000),
+        )
+        .map(([size, randomInts, keepPercent, keptSeed]) => {
+          const board = randomBoard(size, randomInts);
+          const kept = randomKeptSet(board.puzzle.pieces.length, keepPercent, `kept${keptSeed}`);
+          return withTargetsOf(board, kept);
+        })
+        .filter((board) => board.puzzle.pieces.length <= 16);
 
-    fc.assert(
-      fc.property(smallBoards, (board) => {
-        const result = countSolutions(board, UNLIMITED);
+      fc.assert(
+        fc.property(smallBoards, (board) => {
+          const result = countSolutions(board, UNLIMITED);
 
-        expect(result.exhausted).toBe(true);
-        expect(result.count).toBeGreaterThanOrEqual(1);
-        expect(result.count).toBe(bruteForceCount(board));
-        for (const solution of result.solutions) {
-          expect(computeTargets(board, solution)).toEqual({
-            rows: board.puzzle.rowTargets,
-            cols: board.puzzle.colTargets,
-          });
-        }
-      }),
-      { seed: 9, numRuns: 300 },
-    );
-  });
+          expect(result.exhausted).toBe(true);
+          expect(result.count).toBeGreaterThanOrEqual(1);
+          expect(result.count).toBe(bruteForceCount(board));
+          for (const solution of result.solutions) {
+            expect(computeTargets(board, solution)).toEqual({
+              rows: board.puzzle.rowTargets,
+              cols: board.puzzle.colTargets,
+            });
+          }
+        }),
+        { seed: 9, numRuns: 300 },
+      );
+      // Brute force over up to 2^16 kept sets per board: about 5 s alone, so the 5 s default
+      // timeout failed it whenever the machine was busy.
+    },
+    BRUTE_FORCE_TIMEOUT_MS,
+  );
 });
 
 const BENCH_SIZE = 12;
