@@ -43,6 +43,12 @@ Run the heavy engine calls (generation, uniqueness check, grading) off the main 
 ### CSP
 `worker-src 'self'` (already set in BP-23, as in PLAN §6.11; verify the production build works).
 
+## As built
+- The store exposes `analysis: { status, grade }` (`idle | pending | unique | multiple | none | unverified`) next to `solution`. BP-29 enables Check and Hint when `solution !== null`. PlayView also sets `data-analysis` on its root element, which the E2E tests read until Check and Hint exist.
+- `none` (zero solutions) gets its own banner: "This puzzle has no valid solution."
+- The route `#/p/new?size=&tier=&seed=` (`GeneratePuzzleView`) runs the generation behind the overlay and then opens the result; BP-28 replaces it with the real New puzzle screen.
+- Lint: `generate`, `countSolutions` and `grade` may be imported only by `engine.worker.ts`, `engineOps.ts` (the worker's logic) and tests.
+
 ## Existing code (as built in BP-25)
 - `gameStore.ts` computes the solution with `solveOnMainThread` (boards of ≤ 60 pieces, `countSolutions` with `nodeLimit` 100,000; otherwise `null`). Replace it with the worker call and drop the 60-piece cap.
 
@@ -51,6 +57,6 @@ Run the heavy engine calls (generation, uniqueness check, grading) off the main 
 
 ## Acceptance criteria
 - [ ] Unit tests for the RPC client with a fake Worker: id matching, error propagation, cancel rejects pending calls, timeout.
-- [ ] E2E: open the example code; Check and Hint become enabled after analysis. Open a crafted non-unique code (generate one in the test from a 2×2 of 1×1s with all targets 1: `encodeCode` in Node during test setup) and the banner shows.
+- [ ] E2E: open the example code; Check and Hint become enabled after analysis. Open a crafted non-unique code (built in the test from a 3×3 of nine 1×1 pieces with all targets 1, so 6 solutions: `encodeCode` in Node during test setup; the engine accepts sizes 3..15 only, so a 2×2 board is not a valid code) and the banner shows.
 - [ ] E2E: start a 12×12 generation (expose a test-only route `#/p/new?size=12&tier=expert`, or use the BP-28 UI if merged), click Cancel within 300 ms; the overlay closes, and the app stays responsive (a click on Home works).
 - [ ] The main thread never calls `generate` or `countSolutions` (grep check or lint restriction in `src/**` outside `src/engine/engine.worker.ts`).
