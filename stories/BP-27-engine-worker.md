@@ -5,7 +5,7 @@
 | Milestone | M6 |
 | Size | **M** |
 | Model | **Sonnet 5.5** |
-| Depends on | BP-15, BP-23 (and BP-25 for the store integration) |
+| Depends on | BP-15, BP-23, BP-39 (and BP-25 for the store integration) |
 | Plan refs | PLAN §6.6 (main thread vs worker, protocol, cancel, loading a code), §6.11 (untrusted input), §3.6 (node limit) |
 
 ## Goal

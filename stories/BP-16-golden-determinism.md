@@ -5,7 +5,7 @@
 | Milestone | M3 |
 | Size | **M** |
 | Model | **Sonnet 5.5** |
-| Depends on | BP-07, BP-15 |
+| Depends on | BP-07, BP-15, BP-39 |
 | Plan refs | PLAN §8 (Golden and determinism tests), §7.5 (versioning), §3.5 (determinism rules) |
 
 ## Goal

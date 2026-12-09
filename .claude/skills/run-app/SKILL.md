@@ -34,7 +34,7 @@ If Chromium is missing: `pnpm --filter @game/web exec playwright install chromiu
 ```sh
 node .claude/skills/run-app/look.mjs [options] <route> [<route> ...]
 ```
-Routes are hash routes **without** the `#`: `/`, `/p/AQVBUgQCkCIyEhERng`. For each route the script prints:
+Routes are hash routes **without** the `#`: `/`, `/p/AQUFEBEAGACANCFCNDIt`. For each route the script prints:
 - the final URL (shows redirects)
 - the screenshot path (a full page PNG), plus a `.aria.yml` file next to it holding the full accessibility tree
 - the focused element, after any `--keys`
@@ -59,8 +59,8 @@ Routes are hash routes **without** the `#`: `/`, `/p/AQVBUgQCkCIyEhERng`. For ea
 | Route | What it shows |
 |---|---|
 | `/` | Home |
-| `/p/AQVBUgQCkCIyEhERng` | the PLAN §3.3 5×5 example (solution keep `1101001100`, i.e. keep A B D G H). The main test puzzle for board, input, hints and win |
-| `/p/AQVBUgQCkCIyEhERmg` | the same code with a broken checksum: must show a friendly error, not crash |
+| `/p/AQUFEBEAGACANCFCNDIt` | the PLAN §3.3 5×5 example (solution keep `01101001001011`, i.e. keep B C E H K M N). The main test puzzle for board, input, hints and win |
+| `/p/AQUFEBEAGACANCFCNDIu` | the same code with a broken checksum: must show a friendly error, not crash |
 | `/daily`, `/daily/2026-12-09` | today's daily and a dated daily. Daily files are fetched from `apps/web/public/daily/`, so a date only loads if its file exists (BP-22 onwards). Combine with `--date` |
 | `/stats`, `/help`, `/settings` | the other screens. Help must include the PLAN §13.3 credit text word for word |
 | `/anything-else` | must redirect to `/` |

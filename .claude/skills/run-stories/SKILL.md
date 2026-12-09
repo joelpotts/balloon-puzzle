@@ -96,7 +96,7 @@ git -C "$W" diff main...HEAD -- package.json eslint.config.js tsconfig.base.json
 ```
 Then check the **critical behaviour independently**. Don't re-run the agent's reasoning; check its output against the spec:
 - exact vectors in the story or PLAN.md (share codes, RNG outputs, example logs, golden strings): compare with the test's expected values, and for anything new, work it out separately (for example a throwaway script in the scratchpad)
-- solver techniques: the example5 log (one `pair-overlap` step on rows 4+5 deciding D and J, then five saturation steps) and the soundness property test
+- solver techniques: the example5 log (10 steps: nine saturation plus one `pair-overlap` on rows 2+3 that keeps C and pops I) and the soundness property test
 - performance targets: read the bench numbers and what inputs they used
 - web stories: the agent ran E2E; for UI changes, look at the page yourself with the `run-app` skill
 - for M/L engine stories (solver, generator, grader, formats), also run the `code-review` skill on the branch at `medium`

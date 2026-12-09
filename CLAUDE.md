@@ -1,6 +1,6 @@
 # Balloons
 
-A logic puzzle web app. The player pops rectangular balloons on an N×N grid until every row and column clue (the number of balloons still standing that touch the line) is exactly right. It's a variant of Tilepaint, a puzzle published by Nikoli Co., Ltd. (see "Credits and IP" below).
+A logic puzzle web app. The player pops rectangular balloons on an N×N grid until every row and column clue (the number of squares in that line covered by balloons still standing) is exactly right. It's a variant of Tilepaint, a puzzle published by Nikoli Co., Ltd. (see "Credits and IP" below).
 
 - **`PLAN.md`**: the design. It's the source of truth for architecture, formats, algorithms and decisions.
 - **`stories/`**: the work, split into stories. `stories/README.md` has the index, dependency graph, sizes and model guidance.
@@ -84,7 +84,7 @@ The same seed + params + `GENERATOR_VERSION` must give the same puzzle on every 
 
 ## Testing
 - Vitest everywhere; fast-check for property tests (fixed seeds); Playwright for E2E.
-- Shared fixture: the PLAN §3.3 5×5 example, share code `AQVBUgQCkCIyEhERng`, solution keep = `1101001100`. It grades **medium** (score 11, one `pair-overlap` step).
+- Shared fixture: the PLAN §3.3 5×5 example, share code `AQUFEBEAGACANCFCNDIt`, solution keep = `01101001001011`. Clues count cells. It grades **medium** (score 15, one `pair-overlap` step).
 - The **solver soundness property test** (every deduction agrees with *all* solutions on random small boards) must pass for every technique change.
 - Don't weaken or delete a failing golden or property test to get green. Find out why it fails.
 

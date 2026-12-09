@@ -5,7 +5,7 @@
 | Milestone | M6 |
 | Size | **M** |
 | Model | **Sonnet 5.5** (hint wording must faithfully explain engine steps) |
-| Depends on | BP-10 (BP-11/12 for all technique texts), BP-25 |
+| Depends on | BP-10 (BP-11/12 for all technique texts), BP-25, BP-39 |
 | Plan refs | PLAN §3.9 (hints), §4 (techniques + human phrasing), §6.3 (hintsUsed/checksUsed), §6.7 (timer persistence) |
 
 ## Goal

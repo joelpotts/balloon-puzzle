@@ -5,7 +5,7 @@
 | Milestone | M3 |
 | Size | **S** |
 | Model | **Haiku 5.5** |
-| Depends on | BP-15 |
+| Depends on | BP-15, BP-39 |
 | Plan refs | PLAN §7.2 (seed scheme), §7.4 (weekday schedule), §11 Q9 (launch date) |
 
 ## Goal

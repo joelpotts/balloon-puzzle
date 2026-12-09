@@ -93,7 +93,7 @@ pnpm --filter @game/web e2e     # only if you touched apps/web; in a worktree, s
 ```
 - `pnpm format` (Prettier write) and `pnpm lint --fix` fix most style problems. **Review what `--fix` changed**; don't commit fixes you haven't read.
 - If a test fails three times in a row after real attempts to fix it, **stop and report**: what fails, what you tried and your best guess. Don't loop, and don't rewrite the test to match broken code.
-- For web changes, also check them in a real browser with the **`run-app`** skill (dev server, the example puzzle at `#/p/AQVBUgQCkCIyEhERng`, screenshots). Passing E2E tests is not the same as having looked at the page. Say so if you couldn't.
+- For web changes, also check them in a real browser with the **`run-app`** skill (dev server, the example puzzle at `#/p/AQUFEBEAGACANCFCNDIt`, screenshots). Passing E2E tests is not the same as having looked at the page. Say so if you couldn't.
 - For anything with a performance target, run the opt-in bench (`BENCH=1 pnpm test -- <file>`) and record the numbers.
 
 Then do the self-review: go through the checklist at the end of each reference file you read, and fix what you find.

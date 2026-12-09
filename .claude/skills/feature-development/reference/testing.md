@@ -18,7 +18,7 @@ Tools: **Vitest** (all packages), **fast-check** (property tests), **@vue/test-u
 - **`describe`** the unit by its exported name (`describe('decodeCode', …)`). **`it`** states the behaviour as a sentence: `it('rejects a code whose checksum does not match')`.
 - **Arrange, act, assert**, with a blank line between the three parts. One behaviour per `it`; several `expect`s are fine if they check that one behaviour.
 - Use the **shared fixtures** instead of inventing new puzzles, unless the test needs a special case:
-  - `test/fixtures/example5.ts` (`example5`, `example5Solution`) and `example5.json`: share code `AQVBUgQCkCIyEhERng`, solution `1101001100`
+  - `test/fixtures/example5.ts` (`example5`, `example5Solution`) and `example5.json`: share code `AQUFEBEAGACANCFCNDIt`, solution `01101001001011`
   - `test/fixtures/techniques/*.json`: the smallest puzzle that needs each solver technique
 - **Shared helpers live in `test/helpers/`.** Check what's there before writing one, and extend it rather than adding a near-copy. Currently:
   - `randomBoard.ts`: `randomBoard(size, randomInts, stopOneIn)` and the fast-check `randomBoardArbitrary()`

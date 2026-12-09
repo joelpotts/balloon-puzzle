@@ -5,7 +5,7 @@
 | Milestone | M4 |
 | Size | **M** |
 | Model | **Sonnet 5.5** |
-| Depends on | BP-08, BP-15, BP-19 |
+| Depends on | BP-08, BP-15, BP-19, BP-39 |
 | Plan refs | PLAN §5 (commands, flags, example invocations) |
 
 ## Goal

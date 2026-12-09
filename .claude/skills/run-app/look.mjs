@@ -3,7 +3,7 @@
 //
 // Usage (from the repo root, with the dev server running):
 //   node .claude/skills/run-app/look.mjs [options] <route> [<route> ...]
-// Routes are hash routes such as "/", "/p/AQVBUgQCkCIyEhERng", "/daily/2026-12-09".
+// Routes are hash routes such as "/", "/p/AQUFEBEAGACANCFCNDIt", "/daily/2026-12-09".
 // Options:
 //   --base <url>        app URL (default http://localhost:5173)
 //   --out <dir>         where screenshots go (default: a new folder in the OS temp dir)

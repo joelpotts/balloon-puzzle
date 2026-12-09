@@ -95,8 +95,9 @@ If a Haiku or Sonnet story turns out harder than expected (repeated test failure
 | [BP-36](BP-36-a11y-responsive-e2e.md) | Accessibility audit, responsive polish, E2E completion | M8 | M | Sonnet 5.5 | 26–35 |
 | [BP-37](BP-37-pwa-offline.md) | PWA / offline (optional) | M8 | S | Sonnet 5.5 | 30 |
 | [BP-38](BP-38-cli-play.md) | Terminal play (optional) | M8 | M | Sonnet 5.5 | 20 |
+| [BP-39](BP-39-cell-counting.md) | Clues count cells (rule change, 2026-12-09) | M3 | L | Opus 5.5 | 15, 26, 32 |
 
-**Totals:** 38 stories: 13 S, 20 M, 5 L. Opus 5.5 for 4, Sonnet 5.5 for 28, Haiku 5.5 for 6. BP-37 and BP-38 are optional.
+**Totals:** 39 stories: 13 S, 20 M, 6 L. Opus 5.5 for 5, Sonnet 5.5 for 28, Haiku 5.5 for 6. BP-37 and BP-38 are optional.
 
 ## Dependency graph and parallel tracks
 
@@ -111,7 +112,9 @@ flowchart TD
   09 & 10 --> 11[BP-11 windows] --> 12[BP-12 contradiction] --> 13[BP-13 grader]
   02 & 03 --> 14[BP-14 tiling]
   09 & 13 & 14 --> 15[BP-15 generator]
-  15 --> 16[BP-16 goldens] & 17[BP-17 daily module] & 18[BP-18 API docs]
+  15 & 26 & 32 --> 39[BP-39 cell counting]
+  39 --> 16[BP-16 goldens] & 17[BP-17 daily module] & 18[BP-18 API docs]
+  39 --> 20 & 27 & 29 & 34
   06 & 07 & 09 --> 19[BP-19 CLI base] --> 20[BP-20 CLI gen/solve/grade] --> 21[BP-21 stats+calibration]
   17 & 21 --> 22[BP-22 daily pipeline]
   20 --> 38[BP-38 CLI play]

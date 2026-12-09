@@ -5,7 +5,7 @@
 | Milestone | M8 |
 | Size | **M** |
 | Model | **Sonnet 5.5** |
-| Depends on | BP-24, BP-25 (BP-29 for hint text reuse) |
+| Depends on | BP-24, BP-25, BP-39 (BP-29 for hint text reuse) |
 | Plan refs | PLAN §6.2 (HelpView: RulesSection, TutorialBoard, CreditsSection), §13 (origin, credit text, rules for the build) |
 
 ## Goal
