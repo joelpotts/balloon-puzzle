@@ -1,11 +1,10 @@
+import { isOffered as engineIsOffered } from '@game/engine';
 import type { Tier } from '@game/engine';
 
 /**
- * Whether free play offers this size and difficulty together.
- * TODO(BP-21): use isOffered from @game/engine; until then every combination is allowed.
+ * Whether free play offers this size and difficulty together (the engine's calibrated `OFFERED`
+ * table, BP-21). Kept as the one place the UI asks, so tests can mock it.
  */
 export function isOffered(size: number, tier: Tier): boolean {
-  void size;
-  void tier;
-  return true;
+  return engineIsOffered(size, tier);
 }
