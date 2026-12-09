@@ -16,6 +16,8 @@ import { randomTiling } from './tiling.js';
 
 const DEFAULT_MAX_ATTEMPTS = 2000;
 const PERCENT = 100;
+/** Two solutions are enough to prove a candidate ambiguous. */
+const SOLUTION_LIMIT = 2;
 
 /** What to generate. See PLAN.md §3.2. */
 export interface GenerateParams {
@@ -205,7 +207,7 @@ function makeUnique(
   const { profile, debug } = setup;
   let candidate = start;
   for (let repair = 0; repair <= profile.maxRepairs; repair++) {
-    const search = countSolutions(candidate.board, 2);
+    const search = countSolutions(candidate.board, SOLUTION_LIMIT);
     if (!search.exhausted) {
       return { kind: 'rejected', reason: 'searchLimit' };
     }
