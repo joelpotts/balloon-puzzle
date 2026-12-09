@@ -277,6 +277,21 @@ describe('useGameStore autosave', () => {
     ['marks with a bad digit', JSON.stringify(validSave({ marks: '1000000003' }))],
     ['a history that names a missing piece', JSON.stringify(validSave({ history: badHistory() }))],
     ['a negative time', JSON.stringify(validSave({ elapsedMs: -1 }))],
+    [
+      'a past batch that does not match the marks',
+      JSON.stringify(validSave({ marks: '0000000000' })),
+    ],
+    [
+      'a future batch that does not match the marks',
+      JSON.stringify(
+        validSave({
+          history: {
+            past: [[{ piece: 0, from: 0, to: 1 }]],
+            future: [[{ piece: 3, from: 1, to: 2 }]],
+          },
+        }),
+      ),
+    ],
   ])('ignores a save with %s', (_name, raw) => {
     localStorage.setItem(gameKey(EXAMPLE5_CODE), raw);
 

@@ -1,4 +1,4 @@
-import { Mark } from '@game/engine';
+import { Mark, redo, undo } from '@game/engine';
 import type { History, Marks, Move, MoveBatch } from '@game/engine';
 
 /** What `bp:v1:game:<puzzleKey>` holds (PLAN §6.7). */
@@ -85,4 +85,28 @@ export function isGameSave(value: unknown, pieceCount: number): value is GameSav
     (save.completedAt === undefined || isCount(save.completedAt)) &&
     isCount(save.savedAt)
   );
+}
+
+type HistoryStep = (marks: Marks, history: History) => { marks: Marks; history: History } | null;
+
+/** Whether `step` (undo or redo) can be applied until the history runs out, without throwing. */
+function canReplay(marks: Marks, history: History, step: HistoryStep): boolean {
+  let state: { marks: Marks; history: History } | null = { marks, history };
+  try {
+    while (state !== null) {
+      state = step(state.marks, state.history);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether a saved history still matches its saved marks: every past batch can be undone and
+ * every future batch redone. A save can have the right shape and still fail this (for example
+ * a hand-edited or half-written save), and the engine's `undo`/`redo` throw on a mismatch.
+ */
+export function isHistoryConsistent(marks: Marks, history: History): boolean {
+  return canReplay(marks, history, undo) && canReplay(marks, history, redo);
 }

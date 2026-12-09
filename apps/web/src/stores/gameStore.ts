@@ -14,7 +14,7 @@ import { defineStore } from 'pinia';
 import { computed, ref, shallowRef } from 'vue';
 
 import type { PieceAction } from '../components/board/pieceAction';
-import { decodeMarks, encodeMarks, isGameSave } from '../persistence/gameSave';
+import { decodeMarks, encodeMarks, isGameSave, isHistoryConsistent } from '../persistence/gameSave';
 import type { GameSave } from '../persistence/gameSave';
 import { gameKey, load as loadStored, saveGame } from '../persistence/storage';
 import { nextMark } from './markTransitions';
@@ -127,10 +127,15 @@ export const useGameStore = defineStore('game', () => {
     const stored = loadStored<GameSave | null>(gameKey(key), null, (value): value is GameSave =>
       isGameSave(value, pieceCount),
     );
-    if (stored === null) {
+    const storedMarks = stored === null ? null : decodeMarks(stored.marks, pieceCount);
+    if (
+      stored === null ||
+      storedMarks === null ||
+      !isHistoryConsistent(storedMarks, stored.history)
+    ) {
       return;
     }
-    marks.value = decodeMarks(stored.marks, pieceCount) ?? marks.value;
+    marks.value = storedMarks;
     history.value = stored.history;
     elapsedMs.value = stored.elapsedMs;
     hintsUsed.value = stored.hintsUsed;
