@@ -1,0 +1,10 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "emitDeclarationOnly": true,
+    "outDir": "../../../.tsbuild/cli-test"
+  },
+  "include": ["."],
+  "references": [{ "path": ".." }]
+}

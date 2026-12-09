@@ -1,6 +1,8 @@
 dist
+.tsbuild
 coverage
 node_modules
 playwright-report
 pnpm-lock.yaml
 apps/web/public/daily
+*.md

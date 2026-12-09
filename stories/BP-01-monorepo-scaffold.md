@@ -13,7 +13,8 @@ Create an empty but fully wired pnpm monorepo, so that every later story only ad
 
 ## Scope
 **In:**
-- Root files: `package.json` (private, **`"type": "module"`**, `packageManager` pinned), `pnpm-workspace.yaml` (`packages/*`, `apps/*`), `tsconfig.base.json`, `.editorconfig`, `.gitignore`, `.nvmrc` (Node 22 LTS or newer), `vitest.workspace.ts`.
+- Root files: `package.json` (private, **`"type": "module"`**, `packageManager` pinned), `pnpm-workspace.yaml` (`packages/*`, `apps/*`), `tsconfig.base.json`, `.editorconfig`, `.gitignore`, `.nvmrc` (Node 22 LTS or newer), `vitest.config.ts` with `test.projects: ['packages/*', 'apps/*']` (Vitest 5 has no `vitest.workspace.ts`).
+- `.prettierignore` excludes `*.md`: the plan, stories and skills are hand-formatted docs and are not run through Prettier.
 - **Already in the repo, keep them as they are:** `eslint.config.js`, `.prettierrc.json` and `.prettierignore`. They hold the owner's style rules and the engine purity rules, and were tested against sample files. Don't rewrite them; only add to them if this story needs it, and explain why in the PR.
 - Packages with placeholder `src/index.ts` and one trivial test each:
   - `packages/engine`: name `@game/engine`, ESM, `exports` → `./dist/index.js` + types; build with `tsc -b`.
