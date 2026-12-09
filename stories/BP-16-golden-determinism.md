@@ -22,7 +22,7 @@ Make any accidental change to generator output fail CI loudly, and prove that th
 ### 2. RNG goldens
 Already in BP-03. Reference them here; there's no need to duplicate.
 
-### 3. Daily goldens (`daily.test.ts`)
+### 3. Daily goldens (`test/golden/daily.test.ts`)
 - For every file under `apps/web/public/daily/**.json` whose `meta.generatorVersion === GENERATOR_VERSION`: regenerate with `generate(dailySeed(date), dailyParams(date))` and compare the code and solution.
 - Skip gracefully while no daily files exist (BP-22 creates them).
 - Cap runtime: sample at most 60 files in CI (deterministic sample: every k-th) and all files nightly.
@@ -40,3 +40,9 @@ Use **Vitest browser mode** (`@vitest/browser` + the `playwright` provider) for 
 - [ ] Browser-mode project passes in all three browsers in CI. Total golden runtime in CI is < 2 min.
 - [ ] `CHANGELOG.md` is created at the repo root with a "Generator versions" section (v1 = initial).
 - [ ] The README conventions about bumping `GENERATOR_VERSION` link to this test.
+
+## As built
+- `test/golden/generateCases.ts` lists the 40 inputs (easy 5–10, medium 5–12, hard 8–12, expert 10–12), `generate.json` holds the outputs, `scripts/updateGolden.ts` (run by `golden:update`) rewrites them.
+- `packages/engine/vitest.browser.config.ts` is the `engine-browser` project (not in the root `projects`, so `pnpm test` stays fast); `pnpm --filter @game/engine test:browser` runs `generate.test.ts` and `rng.test.ts` in Chromium, WebKit and Firefox.
+- PLAN §8 said "a test page through Playwright"; it now describes Vitest browser mode, as this story does.
+- No README exists yet; the bump rule is linked from CLAUDE.md, PLAN §7.5, CHANGELOG.md and the skill.

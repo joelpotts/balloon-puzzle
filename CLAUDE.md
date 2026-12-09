@@ -37,10 +37,11 @@ Consumers import **only** from `@game/engine` (the package root), never from `@g
 | opt-in benches / big property runs | `BENCH=1 pnpm test -- <file>` / `NIGHTLY=1 pnpm test` |
 | find minimal technique fixtures | `node --import ./scripts/tsResolveHook.mjs scripts/findFixtures.ts [attemptsPerSize] [seed]` |
 | CLI (after build) | `pnpm exec balloons --help` |
-| regenerate engine goldens | `pnpm --filter @game/engine golden:update` (**only** via the `generator-version-bump` skill) |
+| regenerate engine goldens | `pnpm --filter @game/engine golden:update` (**only** via the `generator-version-bump` skill; tests in `packages/engine/test/golden/generate.test.ts`) |
+| cross-browser goldens | `pnpm --filter @game/engine test:browser` (Chromium, WebKit, Firefox; needs `pnpm exec playwright install`) |
 | top up daily puzzles | `pnpm daily:build` |
 
-Not built yet: `golden:update` (BP-16), `daily:build` (BP-22) and the real `balloons` commands (BP-19 onwards).
+Not built yet: `daily:build` (BP-22) and the real `balloons` commands (BP-19 onwards).
 
 ## Code style (enforced by `eslint.config.js` + Prettier; details in the feature-development skill)
 - Always use braces: `{` on the condition's line, `}` on its own line.

@@ -16,6 +16,8 @@
   ],
   "scripts": {
     "build": "tsc -b",
-    "test": "vitest run"
+    "test": "vitest run",
+    "golden:update": "node --import ../../scripts/tsResolveHook.mjs ../../scripts/updateGolden.ts",
+    "test:browser": "vitest run --config vitest.browser.config.mjs"
   }
 }

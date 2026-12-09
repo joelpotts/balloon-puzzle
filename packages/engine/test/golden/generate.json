@@ -1,0 +1,482 @@
+[
+  {
+    "seed": "golden-easy-5-1",
+    "params": {
+      "size": 5,
+      "tier": "easy"
+    },
+    "code": "AQWWERRIVTNTU1VJ",
+    "solution": "11010111",
+    "tier": "easy",
+    "score": 6,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-easy-5-2",
+    "params": {
+      "size": 5,
+      "tier": "easy"
+    },
+    "code": "AQU0ARESQYMzJFExUCI",
+    "solution": "10110101001",
+    "tier": "easy",
+    "score": 8,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-easy-6-1",
+    "params": {
+      "size": 6,
+      "tier": "easy"
+    },
+    "code": "AQaCWIERkAREM0EkREETTg",
+    "solution": "10011010011110",
+    "tier": "easy",
+    "score": 9,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-easy-6-2",
+    "params": {
+      "size": 6,
+      "tier": "easy"
+    },
+    "code": "AQYZRAQ0EBEBEAAiUyIyIDbv",
+    "solution": "001111011100101010",
+    "tier": "easy",
+    "score": 11,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-easy-7-1",
+    "params": {
+      "size": 7,
+      "tier": "easy"
+    },
+    "code": "AQcpBCZCmIRAhAVCVzVGZkIwRg",
+    "solution": "01011001111001101",
+    "tier": "easy",
+    "score": 12,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-easy-7-2",
+    "params": {
+      "size": 7,
+      "tier": "easy"
+    },
+    "code": "AQcIAhFkEREAFQEQBEACMzZnMzZicAk",
+    "solution": "1000100111100111111101111",
+    "tier": "easy",
+    "score": 13,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-easy-8-1",
+    "params": {
+      "size": 8,
+      "tier": "easy"
+    },
+    "code": "AQhJkQSQIBIiIgIREQQAhwNDJDJVJHNS",
+    "solution": "11101000010110101000011011",
+    "tier": "easy",
+    "score": 13,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-easy-8-2",
+    "params": {
+      "size": 8,
+      "tier": "easy"
+    },
+    "code": "AQjAQEQUERE0gUNDIlEUBIZTEUQhdVRABg",
+    "solution": "011111111100111010000000111",
+    "tier": "easy",
+    "score": 12,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-easy-9-1",
+    "params": {
+      "size": 9,
+      "tier": "easy"
+    },
+    "code": "AQkxDBAQESAhUhIBIRAwFhJRAERndUEQZVNwBFAj",
+    "solution": "11001111100011111010001101001000000",
+    "tier": "easy",
+    "score": 18,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-easy-9-2",
+    "params": {
+      "size": 9,
+      "tier": "easy"
+    },
+    "code": "AQlkQTIVBBQBISIwEEEoQYQUAEM0dWeEA3V5RmDo",
+    "solution": "00101010110111101011001101111110110",
+    "tier": "easy",
+    "score": 17,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-easy-10-1",
+    "params": {
+      "size": 10,
+      "tier": "easy"
+    },
+    "code": "AQpGJEJhBENBQQEiBhITBAIGEgBABEAjUXh0VTNSVXg2Hw",
+    "solution": "001001010010000101110110111000001110100110",
+    "tier": "easy",
+    "score": 21,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-easy-10-2",
+    "params": {
+      "size": 10,
+      "tier": "easy"
+    },
+    "code": "AQpgSEEoUUCAYiGSAQIQVAASQUQBgICnpmVnZamKIzh48w",
+    "solution": "111111101111100101110001100111101101011100",
+    "tier": "easy",
+    "score": 20,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-medium-5-1",
+    "params": {
+      "size": 5,
+      "tier": "medium"
+    },
+    "code": "AQUBYRAUAUADJDEiQyDN",
+    "solution": "1010011100010",
+    "tier": "medium",
+    "score": 11,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-medium-5-2",
+    "params": {
+      "size": 5,
+      "tier": "medium"
+    },
+    "code": "AQWUEVERQDMkNEMiXw",
+    "solution": "1000101101",
+    "tier": "medium",
+    "score": 9,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-medium-6-1",
+    "params": {
+      "size": 6,
+      "tier": "medium"
+    },
+    "code": "AQYUESASEhIgFAIiMiMDNADy",
+    "solution": "00110001001100001",
+    "tier": "medium",
+    "score": 11,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-medium-6-2",
+    "params": {
+      "size": 6,
+      "tier": "medium"
+    },
+    "code": "AQaSMCQUGRAAERJEIiMELg",
+    "solution": "00011000110010",
+    "tier": "medium",
+    "score": 14,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-medium-7-1",
+    "params": {
+      "size": 7,
+      "tier": "medium"
+    },
+    "code": "AQcUUyQsESASFBEAAFNTJEJCY1Tx",
+    "solution": "0111000100101001011101",
+    "tier": "medium",
+    "score": 24,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-medium-7-2",
+    "params": {
+      "size": 7,
+      "tier": "medium"
+    },
+    "code": "AQdUQCQRMkFQEhBQQTU0REUzIlBI",
+    "solution": "000101101110011110001",
+    "tier": "medium",
+    "score": 20,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-medium-8-1",
+    "params": {
+      "size": 8,
+      "tier": "medium"
+    },
+    "code": "AQg8YQASQRMUAYEiEREABDRWU0RiQiZmzg",
+    "solution": "1010001001110100110000110011",
+    "tier": "medium",
+    "score": 29,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-medium-8-2",
+    "params": {
+      "size": 8,
+      "tier": "medium"
+    },
+    "code": "AQgEFEQcUREAAQgkFBQECEhAMzJCIjIiI0Me",
+    "solution": "10010110010001010001100011000010",
+    "tier": "medium",
+    "score": 34,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-medium-9-1",
+    "params": {
+      "size": 9,
+      "tier": "medium"
+    },
+    "code": "AQkMRoIDAUABIRAiESESRBEFEQAGdndWU4V4RWNgQA",
+    "solution": "0110111111101111001110000111101011000",
+    "tier": "medium",
+    "score": 32,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-medium-9-2",
+    "params": {
+      "size": 9,
+      "tier": "medium"
+    },
+    "code": "AQkRVEJDEYEEAUQ0EkFhQRERAABIV0V1ZGaDaFNg5g",
+    "solution": "1011110010111101011001101100110100010",
+    "tier": "medium",
+    "score": 47,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-medium-10-1",
+    "params": {
+      "size": 10,
+      "tier": "medium"
+    },
+    "code": "AQoQQYAUBBBIAjIVUjVDICIUQgEREQBENUd4Y0aDJXdJcTY",
+    "solution": "11000100111000111010111111000001011010100110",
+    "tier": "medium",
+    "score": 35,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-medium-10-2",
+    "params": {
+      "size": 10,
+      "tier": "medium"
+    },
+    "code": "AQqVQxEBgkUSEgMGEgEUMSIUIRQQAAVVM0RWYjE1ekOAcQ",
+    "solution": "00111111011000000100101010111001001110011",
+    "tier": "medium",
+    "score": 28,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-medium-11-1",
+    "params": {
+      "size": 11,
+      "tier": "medium"
+    },
+    "code": "AQtsJEUCGCIggkKIETiBYIFEAGKCEYEQQIdIWkV3aqNzd2RKng",
+    "solution": "1100100111000011111011011001010111111010100011",
+    "tier": "medium",
+    "score": 30,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-medium-12-1",
+    "params": {
+      "size": 12,
+      "tier": "medium"
+    },
+    "code": "AQyYZDKAFYAgEiUDYUOQMFEEFgQiECAQAgEFARRACmRUQ0RlVEN0cyeHQD4",
+    "solution": "110111010001101110000001010101101000001101101110001110011",
+    "tier": "medium",
+    "score": 34,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-hard-8-1",
+    "params": {
+      "size": 8,
+      "tier": "hard"
+    },
+    "code": "AQgyIWMyMREBEQURVARVZDRSRDVTZIs",
+    "solution": "101011011000001001001000",
+    "tier": "hard",
+    "score": 38,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-hard-8-2",
+    "params": {
+      "size": 8,
+      "tier": "hard"
+    },
+    "code": "AQhmYRZkZBFEkQAAIkRCMhFDMzXf",
+    "solution": "01000100100001010010",
+    "tier": "hard",
+    "score": 31,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-hard-9-1",
+    "params": {
+      "size": 9,
+      "tier": "hard"
+    },
+    "code": "AQkyEkUgEiQxkzBAdEFBEAQGZhJFZEVTMndAXg",
+    "solution": "0111011001010000100110110101000",
+    "tier": "hard",
+    "score": 41,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-hard-10-1",
+    "params": {
+      "size": 10,
+      "tier": "hard"
+    },
+    "code": "AQoSQYAgJEEEITQhHSAAGDVBVCFBBAQIVWmkNEZnZ0VXUCo",
+    "solution": "1110101000101010111101111100101010010000101",
+    "tier": "hard",
+    "score": 56,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-hard-10-2",
+    "params": {
+      "size": 10,
+      "tier": "hard"
+    },
+    "code": "AQo4RQIXAhBjNBMzRCRJJRAUAIdEVTV2RVM0R3dQYA",
+    "solution": "01110010010010011011001011100100001",
+    "tier": "hard",
+    "score": 60,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-hard-11-1",
+    "params": {
+      "size": 11,
+      "tier": "hard"
+    },
+    "code": "AQtoGCGSQBIIURCBEYlCIUUJESFEiBREQAgjMnmYdGNGdkhlcEw",
+    "solution": "01011100001100000100101101001111111101100101000",
+    "tier": "hard",
+    "score": 50,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-hard-11-2",
+    "params": {
+      "size": 11,
+      "tier": "hard"
+    },
+    "code": "AQvSgkQQEUEiJAEhVBAiVREREhMVVRAUBIBjdzVoh2JGiWc0iQU",
+    "solution": "011010011011110110100001100111010111101100101101",
+    "tier": "hard",
+    "score": 55,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-hard-12-1",
+    "params": {
+      "size": 12,
+      "tier": "hard"
+    },
+    "code": "AQxRQoQlJRNBMhEQMBERFAERZBIgcWESQCGAAQBEgAWFVSZlIoNnlTFyhTDs",
+    "solution": "11000101011000001110011100000101100111000010010001010001111",
+    "tier": "hard",
+    "score": 64,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-hard-12-2",
+    "params": {
+      "size": 12,
+      "tier": "hard"
+    },
+    "code": "AQxZiBVFgRQpglQUKBAGMQNlImGBJEUcBAgAZ4aTIxM4ZlNCFndXzQ",
+    "solution": "10011011100111001110000110000001010000010100110101",
+    "tier": "hard",
+    "score": 71,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-expert-10-1",
+    "params": {
+      "size": 10,
+      "tier": "expert"
+    },
+    "code": "AQqCQTAWADEQEHMoEgEiIzJkARAABzJDVEIyFEZkFFBh",
+    "solution": "101001100101100010100010010100010100010",
+    "tier": "expert",
+    "score": 84,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-expert-10-2",
+    "params": {
+      "size": 10,
+      "tier": "expert"
+    },
+    "code": "AQogQtMBEoEGYjFDcYAoARkQQAZzVlJGZFV4ZlMQsA",
+    "solution": "10011000100011100011000010110101100",
+    "tier": "expert",
+    "score": 61,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-expert-11-1",
+    "params": {
+      "size": 11,
+      "tier": "expert"
+    },
+    "code": "AQtFKCMkIiViIUQBIyGDgCDAIW0REIAGYgVjRTRnVTIjBHAA",
+    "solution": "1110001100000000111011001100000010100000011",
+    "tier": "expert",
+    "score": 50,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-expert-12-1",
+    "params": {
+      "size": 12,
+      "tier": "expert"
+    },
+    "code": "AQxBRSgBECMkAEMwYTQhASITERMxAyGFERJkARBAgEiIVkJEVHd0VVaDFKM",
+    "solution": "1100100110011101100110110100001101000000000111000111001001",
+    "tier": "expert",
+    "score": 159,
+    "generatorVersion": 1
+  },
+  {
+    "seed": "golden-expert-12-2",
+    "params": {
+      "size": 12,
+      "tier": "expert"
+    },
+    "code": "AQwQTCkxESEjIwEjEzIFATIyMwMjIREiAREEQAAAenZ2Vnd5VXi4W4klng",
+    "solution": "10101101110110100111010110011000010111011110001100111101",
+    "tier": "expert",
+    "score": 142,
+    "generatorVersion": 1
+  }
+]

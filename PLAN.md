@@ -864,7 +864,7 @@ export interface Theme {
 
 ### 7.5 Versioning
 - `GENERATOR_VERSION` is bumped by any change that can alter `generate(seed, params)` output: RNG, tiling, profiles, technique set or order, grading thresholds, schedule.
-- Golden tests (§8) fail on accidental output changes. An intentional change updates the goldens in the same PR with a bumped `GENERATOR_VERSION` and a changelog note.
+- Golden tests (§8, `packages/engine/test/golden/generate.test.ts`) fail on accidental output changes. An intentional change updates the goldens in the same PR with a bumped `GENERATOR_VERSION` and a changelog note.
 - Daily files record `generatorVersion`. Past files are never regenerated. The app reads only `formatVersion` and must stay able to parse every format version ever published.
 - `FORMAT_VERSION` is bumped only for breaking JSON or code changes. The decoder keeps older versions.
 
@@ -899,7 +899,7 @@ Tooling: **Vitest** everywhere (same config style as Vite, fast, native TS and E
 ### Golden and determinism tests
 - `test/golden/generate.json`: 40 entries `{seed, params} → code + grade` across all size×tier combinations. A failure means the generator output changed (bump the version, or it's a bug).
 - `test/golden/daily.test.ts`: for every committed daily file whose `generatorVersion` equals the current one, regenerate it and compare.
-- **Cross-runtime:** the same golden file runs in Node (Vitest) **and** in Chromium, WebKit and Firefox via Playwright, through a test page that imports the engine bundle. This catches any engine API that behaves differently in browsers.
+- **Cross-runtime:** the same golden file runs in Node (Vitest) **and** in Chromium, WebKit and Firefox through Vitest browser mode (`@vitest/browser-playwright`, a separate `engine-browser` config run by `pnpm --filter @game/engine test:browser`; it is not part of `pnpm test`). It runs `generate.test.ts` and `rng.test.ts` straight from the engine sources. This catches any engine API that behaves differently in browsers.
 
 ### CLI tests
 Spawn the built binary with `node:child_process` and assert stdout JSON shape, exit codes (one test per code) and stdin input.
