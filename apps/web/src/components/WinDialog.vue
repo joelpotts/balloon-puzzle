@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
 
+import { useTheme } from '../composables/useTheme';
 import ModalDialog from './ModalDialog.vue';
 
 const emit = defineEmits<{
@@ -8,6 +9,7 @@ const emit = defineEmits<{
 }>();
 
 const router = useRouter();
+const { theme } = useTheme();
 
 // BP-28 gives "New puzzle" its own route; until then both buttons lead to the home page.
 function handleNavigate(): void {
@@ -20,6 +22,10 @@ function handleNavigate(): void {
     labelledBy="win-dialog-title"
     @close="emit('close')"
   >
+    <component
+      :is="theme.WinEffect"
+      v-if="theme.WinEffect"
+    />
     <h2
       id="win-dialog-title"
       tabindex="-1"
