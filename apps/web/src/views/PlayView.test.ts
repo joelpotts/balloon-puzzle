@@ -1,12 +1,8 @@
-import { flushPromises, mount } from '@vue/test-utils';
-import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMemoryHistory, createRouter } from 'vue-router';
 
-import { EXAMPLE5_CODE, themeGlobal } from '../components/board/testHelpers';
 import { useAnnouncer } from '../composables/useAnnouncer';
 import { nonUniqueCode } from '../engine/testPuzzles';
-import PlayView from './PlayView.vue';
+import { mountPlayView } from './testHelpers';
 
 // No Worker in happy-dom: the engine runs inline (the real worker is covered by the E2E tests).
 vi.mock('../engine/useEngineWorker', async () => {
@@ -19,22 +15,6 @@ vi.mock('../engine/useEngineWorker', async () => {
 const CLICK_BUDGET_MS = 16;
 /** Timing in a shared test run is noisy; the assertion allows this many times the budget. */
 const CI_SLACK_FACTOR = 4;
-
-async function mountPlayView(code: string = EXAMPLE5_CODE) {
-  const pinia = createPinia();
-  setActivePinia(pinia);
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routes: [{ path: '/p/:code', component: PlayView }],
-  });
-  await router.push(`/p/${code}`);
-  const wrapper = mount(PlayView, {
-    global: { ...themeGlobal, plugins: [pinia, router] },
-    attachTo: document.body,
-  });
-  await flushPromises();
-  return wrapper;
-}
 
 beforeEach(() => {
   localStorage.clear();

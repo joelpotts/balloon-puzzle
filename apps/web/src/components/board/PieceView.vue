@@ -47,7 +47,7 @@ const longPress = useLongPress(() => {
   }
 });
 
-const label = computed(() => pieceLabel(piece, state, strings.value));
+const label = computed(() => pieceLabel(piece, state, strings.value, { mistake, highlighted }));
 const gridStyle = computed(() => ({
   gridRow: `${piece.row + 2} / span ${piece.height}`,
   gridColumn: `${piece.col + 2} / span ${piece.width}`,

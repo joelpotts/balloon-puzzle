@@ -97,13 +97,38 @@ function range(label: string, start: number, length: number): string {
   return `${label}s ${start + 1} to ${start + length}`;
 }
 
+/** Why a piece is flagged on the board. Sighted players see a badge or outline; a screen reader hears this. */
+export interface PieceFlags {
+  /** Marked against the solution (Check, or a hint's "Show me"). */
+  mistake?: boolean;
+  /** One of the pieces the current hint is about. */
+  highlighted?: boolean;
+}
+
+/** Appended to a label while the current hint is about that piece or clue. */
+export const HINT_LABEL_WORDS = 'part of the hint';
+
+/** The flag words appended to a piece's label: a mistake outranks a hint highlight. */
+function flagWords(flags: PieceFlags): string[] {
+  if (flags.mistake === true) {
+    return ['mistake'];
+  }
+  return flags.highlighted === true ? [HINT_LABEL_WORDS] : [];
+}
+
 /** Screen-reader text of a piece, 1-based, e.g. "Piece, 2 wide by 1 tall, row 1, columns 1 to 2, undecided". */
-export function pieceLabel(piece: Piece, state: Mark, strings: ThemeStrings): string {
+export function pieceLabel(
+  piece: Piece,
+  state: Mark,
+  strings: ThemeStrings,
+  flags: PieceFlags = {},
+): string {
   return [
     capitalize(strings.piece),
     `${piece.width} wide by ${piece.height} tall`,
     range('row', piece.row, piece.height),
     range('column', piece.col, piece.width),
     stateWord(state, strings),
+    ...flagWords(flags),
   ].join(', ');
 }
