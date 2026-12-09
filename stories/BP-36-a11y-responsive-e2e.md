@@ -1,0 +1,57 @@
+# BP-36 · Accessibility audit, responsive polish, E2E completion
+
+| Field | Value |
+|---|---|
+| Milestone | M8 |
+| Size | **M** |
+| Model | **Sonnet 5.5** |
+| Depends on | BP-26 … BP-35 |
+| Plan refs | PLAN §6.9 (WCAG 2.2 AA, screen reader, layout), §8 (web E2E list), §12 (definition of done) |
+
+## Goal
+A release-readiness pass: audit accessibility, tune the layout for real devices, and make sure the full E2E suite from the plan exists and passes.
+
+## Scope
+
+### 1. Accessibility audit (target WCAG 2.2 AA)
+- axe scans of Home, Play (mid-game and won), Help, Stats and Settings: **0 serious or critical** issues.
+- Lighthouse accessibility score ≥ 95 on Home and Play (record in the PR).
+- **Manual screen-reader pass:**
+  - VoiceOver + Safari (macOS and iOS)
+  - TalkBack + Chrome (Android)
+  - NVDA + Firefox (Windows) if available
+
+  Script: open the daily, read the instructions, make 3 moves, use a hint, undo, win, share. Write the results to `docs/a11y-audit.md` (issue, severity, fix PR).
+- Target size: interactive controls ≥ 24×24 CSS px (WCAG 2.5.8). Board pieces get an exception note where smaller at 12×12 on phones (the tool mode plus undo mitigates this; document it).
+- Zoom: 200 % browser zoom and 320 px reflow without loss of function.
+
+### 2. Responsive polish
+Test viewports 360×640, 390×844, 412×915, 768×1024, 1024×768 and 1440×900, in portrait and landscape:
+- The board is centred and fits without scroll on Play for N ≤ 10 on 360×640.
+- Toolbar reachable with the thumb on mobile (bottom placement under 600 px width).
+- Safe-area insets (`env(safe-area-inset-*)`) respected on iOS.
+- Commit screenshot baselines for Play at 360×640 and 1440×900 with both themes.
+
+### 3. E2E completeness (PLAN §8, web E2E list)
+Verify that each exists, and add the missing ones:
+- [ ] solve the example by click → win
+- [ ] keyboard-only solve
+- [ ] reload restores state
+- [ ] daily with a mocked date, streak, share text snapshot
+- [ ] non-unique import banner
+- [ ] axe scans
+- [ ] tutorial completion
+- [ ] theme switch
+- [ ] drag-paint
+- [ ] generation cancel
+
+### 4. Performance sanity
+- Interaction to next paint after a move < 100 ms on a throttled (4× CPU) Chromium profile.
+- Initial JS < 150 KB gzipped (themes are lazy).
+- Record both in the PR.
+
+## Acceptance criteria
+- [ ] `docs/a11y-audit.md` committed, with all serious issues fixed, or ticketed with a justification.
+- [ ] All E2E scenarios above present and green in CI across the three Playwright projects.
+- [ ] Lighthouse, performance and bundle-size numbers recorded in the PR.
+- [ ] PLAN §12 definition-of-done checklist reviewed, with the status of each item in the PR description.

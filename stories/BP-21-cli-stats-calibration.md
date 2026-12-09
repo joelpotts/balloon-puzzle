@@ -1,0 +1,73 @@
+# BP-21 · CLI `stats` and difficulty calibration
+
+| Field | Value |
+|---|---|
+| Milestone | M4 |
+| Size | **L** |
+| Model | **Opus 5.5** (experimental tuning and judgment; changes generator behaviour) |
+| Depends on | BP-20 |
+| Plan refs | PLAN §5 (`stats` command + sample output), §3.7 (profiles), §3.8 (grading thresholds), §3.10 (perf targets), §7.4 (daily score bands), §9 (calibration and playtesting), §10 (risks) |
+
+## Goal
+Build the measuring tool, then use it to tune the size profiles, grading thresholds and daily score bands. Decide which size×tier combinations the app offers. Document everything, and prepare a playtest pack so that humans can check whether the grades *feel* right.
+
+## Part 1: the `stats` command
+```
+balloons stats --size <n> --difficulty <t> --samples <k> [--seed <s>=bench] [--format text|json]
+               [--dump-stuck <dir>] [--profile <file.json>]
+```
+- Generates k puzzles with seeds `<seed>#1..k`, reading `Generated.debug` (BP-15).
+- Reports:
+  - tier hit rate
+  - attempts p50/p95/max
+  - wall time p50/p95/max
+  - uniqueness first-try %, repaired %, rejected-unrated %
+  - score p10/p50/p90
+  - % of puzzles using each technique
+- Text format as in PLAN §5:
+  ```
+  tier hit rate: 100.0% (500/500)
+  attempts:  p50 4   p95 19   max 61
+  time:      p50 210 ms  p95 1.1 s  max 3.4 s
+  uniqueness first-try: 31%   repaired: 22%   rejected unrated: 3%
+  score:     p10 24  p50 33  p90 52
+  technique use (% of puzzles): saturation 100, subset 71, overlap 100, triple 18
+  ```
+- `--dump-stuck <dir>`: for unique candidates the logical solver couldn't finish, write the puzzle JSON plus the stuck marks. These are the raw material for discovering new techniques (PLAN §4).
+- `--profile` lets you try a profile without code changes.
+
+## Part 2: calibration (run on a dev laptop, record the machine in the doc)
+1. For every size 5..12 × every tier, run `stats --samples 300`.
+2. Tune `PROFILES` (BP-14) and, only if clearly needed, `TIER_RULES`/`LEVEL_WEIGHTS` (BP-13). Targets:
+   - success within `maxAttempts` ≥ 99.9 %
+   - PLAN §3.10 timings (10×10 hard p50 < 300 ms, p95 < 1.5 s; 12×12 expert p50 < 2 s, p95 < 8 s)
+   - tiers distinct in score distribution: each tier's p50 score clearly above the previous tier's at the same size
+3. Produce an **offered-combination table** and add it to the engine:
+   ```ts
+   // src/generator/availability.ts
+   export const OFFERED: Record<number, Tier[]>;   // size -> tiers the UI may offer
+   export function isOffered(size: number, tier: Tier): boolean;
+   ```
+   Combinations that miss their targets are not offered (e.g. 5×5 expert, 12×12 easy).
+4. Fill in the BP-17 `DAILY_SCHEDULE.minScore` values ("upper half" = the p50 score for that size×tier) and remove the TODOs.
+5. Bump `GENERATOR_VERSION` if anything changed, and update the goldens (BP-16).
+6. Write **`docs/calibration.md`**:
+   - machine and Node version
+   - before/after stats tables for every combination
+   - the final profiles and thresholds, with the reasoning
+   - the offered table
+   - the daily bands
+   - stuck-dump observations (any candidate new techniques)
+
+## Part 3: playtest pack (human step; the agent only prepares it)
+- `pnpm playtest:pack` writes `docs/playtest/` with 20 puzzles per tier at size 8. Each puzzle comes as a printable ASCII file plus its share code, with the tier hidden; the answer key goes in a separate file.
+- `docs/playtest/README.md` gives instructions: solve each puzzle, record the time and a felt difficulty (1–5), and log the results in a shared sheet with columns `code, size, felt (1-5), minutes, gave up?, notes`.
+- **The story is complete without the playtest results.** Results feed a follow-up tuning story.
+
+## Acceptance criteria
+- [ ] `stats` command implemented with tests (small k, JSON shape, deterministic with a fixed seed except for timing fields).
+- [ ] `docs/calibration.md` committed with every section above.
+- [ ] `OFFERED` and `isOffered` exported from the engine (update the BP-18 API snapshot).
+- [ ] `DAILY_SCHEDULE` has its `minScore`s, and every daily weekday combination is in `OFFERED`.
+- [ ] Goldens updated, and the `GENERATOR_VERSION` bump is noted in `CHANGELOG.md`, if anything changed.
+- [ ] Playtest pack generated, with an answer key.

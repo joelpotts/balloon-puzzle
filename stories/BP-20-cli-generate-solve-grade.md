@@ -1,0 +1,65 @@
+# BP-20 · CLI generate, solve, grade
+
+| Field | Value |
+|---|---|
+| Milestone | M4 |
+| Size | **M** |
+| Model | **Sonnet 5.5** |
+| Depends on | BP-08, BP-15, BP-19 |
+| Plan refs | PLAN §5 (commands, flags, example invocations) |
+
+## Goal
+Command-line access to the generator, solver and grader, with output that scripts can consume.
+
+## Spec
+
+### `balloons generate`
+```
+--size <n> (required)  --difficulty <easy|medium|hard|expert> (required)
+[--seed <s>] [--count <k>=1] [--format json|jsonl|code|ascii (default json)]
+[--min-score n] [--max-score n] [--max-attempts n] [--out <dir>]
+```
+- Without `--seed`: generate one from `node:crypto` `randomBytes(6).toString('base64url')` (filtered to the allowed seed alphabet), and print `seed: <s>` to **stderr**.
+- With `--count k`, seeds are `<seed>#1 … <seed>#k`. With `k = 1`, the seed is used as is.
+- Formats:
+  - `json`: the puzzle file (`toPuzzleFile` with full `meta`: id = code, seed, generatorVersion, engineVersion, tier, score, maxLevel, techniques). With `--count > 1` it outputs a JSON array.
+  - `jsonl`: one puzzle file per line.
+  - `code`: one code per line.
+  - `ascii`: a header line `seed: … generator: v… tier: … score: … attempts: …`, then `toAscii` (no labels), then `code: …`. Multiple puzzles are separated by a blank line.
+- `--out <dir>`: writes `<code>.json` files and prints their paths.
+- `GENERATION_FAILED` gives exit 5 and a JSON error on stdout when the format is json.
+- Progress (attempt counter) goes to stderr only when stderr is a TTY.
+
+### `balloons solve <file|-> | --code <c> [--format json|text] [--steps]`
+- Runs `countSolutions(…, 2)`, then `solveLogically` with all default techniques plus T7. Exit 4 if the puzzle isn't unique.
+- JSON:
+  ```json
+  { "cliOutputVersion":1, "unique":true, "solutionCount":1, "solution":"1101001100", "logical":"solved",
+    "grade":{...}, "steps":[ { "technique":"pair-overlap","level":3,"lines":["row 4","row 5"],
+    "decisions":[{"piece":"D","value":"kept"},{"piece":"J","value":"removed"}] } ] }
+  ```
+  `steps` appears only with `--steps`. Lines and pieces are human-readable: lines 1-based, pieces lettered as in `toAscii`, or numbered when there are more than 62 pieces.
+- Text output for example5 must match exactly (golden test):
+  ```
+  unique: yes (1 solution)
+  solution (keep): A B D G H
+   1. pair-overlap   rows 4,5   keep D; pop J
+   2. saturation     col 1      keep A
+   3. saturation     col 2      pop E F I
+   4. saturation     row 3      keep G H
+   5. saturation     col 3      keep B
+   6. saturation     row 1      pop C
+  grade: medium (score 11, max level 3)
+  ```
+
+### `balloons grade <file|-> | --code <c> [--format json|text]`
+JSON for example5:
+```json
+{"cliOutputVersion":1,"tier":"medium","score":11,"maxLevel":3,"steps":6,"techniqueCounts":{"pair-overlap":1,"line-saturation":5}}
+```
+
+## Acceptance criteria
+- [ ] Golden tests for the `solve --steps` text and `grade` JSON for example5.
+- [ ] `generate --seed x --size 6 --difficulty easy` is byte-identical across two runs, and `--count 3` gives 3 distinct puzzles.
+- [ ] Every generated output passes `balloons validate` (test pipes generate → validate).
+- [ ] Exit codes 4 and 5 are exercised (5 by `--max-attempts 1` on a combination that rarely succeeds, e.g. 5×5 expert).

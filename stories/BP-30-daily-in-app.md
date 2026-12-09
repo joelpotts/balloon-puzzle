@@ -1,0 +1,67 @@
+# BP-30 · Daily puzzle in app: load, results, streaks, stats
+
+| Field | Value |
+|---|---|
+| Milestone | M7 |
+| Size | **L** |
+| Model | **Sonnet 5.5** (many date edge cases; escalate to Opus 5.5 if the streak logic gets messy) |
+| Depends on | BP-22, BP-28 |
+| Plan refs | PLAN §7.2 (files, manifest), §7.3 (local date, rollover, streak rules, missing file), §7.4 (schedule), §6.7 (`bp:v1:daily`), §11 Q6/Q7 |
+
+## Goal
+Players get one shared puzzle a day from the static files, with results, streaks and a stats screen tracked locally.
+
+## Spec
+
+### Local date (`src/daily/localDate.ts`)
+- `todayLocal(): string` returns `YYYY-MM-DD` from `getFullYear/getMonth/getDate`. **Never** use `toISOString()`, which is UTC.
+- `// OPEN-QUESTION Q6`: local date is the default.
+- Re-evaluate "today" on `visibilitychange` (visible) and every 60 s while visible, so that an overnight tab rolls over. Expose this as a reactive `useToday()`.
+- Date maths (`addDays`, `weekdayOf`, `dailyNumber`) uses the engine helpers (BP-17).
+
+### Loading (`src/daily/dailyRepository.ts`)
+- `fetchManifest()`: `/daily/manifest.json` (`cache: 'no-cache'`).
+- `fetchDaily(date)`: `/daily/YYYY/YYYY-MM-DD.json` (default caching; the files are immutable). Run it through engine `parsePuzzleFile`, and check that `meta.daily.date === date`. On any failure, return a typed error.
+- **Missing or failed:** PlayView shows "Today's puzzle isn't available yet" plus a "Play a random puzzle" button. **Never generate dailies in the browser.**
+
+### Routes
+- `#/daily` resolves to today.
+- `#/daily/:date` is allowed for dates in `[manifest.first, today]` (the archive, Q7 default). Future dates and malformed dates redirect to `#/daily`.
+- `puzzleKey = 'daily-' + date`. The solution comes from the file, so there's no worker analysis.
+
+### Results (`useDailyStore`, persisted in `bp:v1:daily`)
+- Data: `{ [date]: { solved: boolean, timeMs, hintsUsed, checksUsed, completedOnDay: boolean, number } }`.
+- On the win of a daily: record the result. `completedOnDay = (todayLocal() at completion === date)`. Never overwrite an existing solved result with a worse one; first completion wins.
+- **Current streak:** count back from today over consecutive dates with `completedOnDay === true`. If today isn't solved yet, start counting from yesterday, so an unsolved today doesn't break the streak until the day is over.
+- **Max streak:** the longest such run ever.
+- Archive solves (`completedOnDay = false`) are recorded and shown, but never count towards a streak.
+
+### UI
+- **`DailyCard`** (Home):
+  - date (formatted with `Intl.DateTimeFormat` in the app, e.g. "Wed 9 Dec")
+  - `#number`
+  - difficulty and size from `dailyParams`
+  - status: Play / Continue / Solved ✓ with time
+  - current streak 🔥n (glyph from theme strings)
+- **`StatsView`:**
+  - current and max streak
+  - number solved
+  - average time per weekday (Mon–Sun table)
+  - a month calendar marking solved-on-day, solved-later and missed days; previous/next month navigation
+  - links into archive dates
+
+## Acceptance criteria
+- [ ] Unit tests for streak logic:
+  - empty history
+  - today solved
+  - today unsolved but yesterday solved (streak continues)
+  - a gap breaks it
+  - archive solves don't count
+  - **month, year and leap-day boundaries**
+  - a **DST change week** (Europe/Amsterdam): run with `TZ=Europe/Amsterdam` in a dedicated Vitest project
+- [ ] `todayLocal` tests with mocked `Date` at 23:59 and 00:01 local in UTC+1 and UTC−8 (fake timers plus `TZ` env).
+- [ ] E2E with a mocked date (`page.clock`) and fixture daily files served from `public/daily` test fixtures:
+  - play today's daily → solve → result recorded → streak shows 1
+  - advance the clock one day → the DailyCard shows the new puzzle
+  - a missing file shows the message
+- [ ] Opening a future date URL redirects to today.

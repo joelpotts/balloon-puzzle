@@ -1,0 +1,37 @@
+# BP-16 · Golden and cross-runtime determinism tests
+
+| Field | Value |
+|---|---|
+| Milestone | M3 |
+| Size | **M** |
+| Model | **Sonnet 5.5** |
+| Depends on | BP-07, BP-15 |
+| Plan refs | PLAN §8 (Golden and determinism tests), §7.5 (versioning), §3.5 (determinism rules) |
+
+## Goal
+Make any accidental change to generator output fail CI loudly, and prove that the engine produces bit-identical results in Node, Chromium, WebKit and Firefox.
+
+## Scope
+
+### 1. Generator goldens (`packages/engine/test/golden/generate.json` + `generate.test.ts`)
+- 40 entries `{ seed, params } → { code, solution, tier, score, generatorVersion }` spread across sizes 5–12 and all tiers. Skip combinations that BP-15 flagged as too slow or rarely hit.
+- A regeneration script `pnpm --filter @game/engine golden:update` rewrites the file. The test prints a clear message on mismatch:
+  > "Generator output changed. If intentional: bump GENERATOR_VERSION in src/version.ts, run golden:update, and note it in CHANGELOG.md."
+- The test also fails if the file's `generatorVersion` ≠ `GENERATOR_VERSION` (forces the bump to be explicit).
+
+### 2. RNG goldens
+Already in BP-03. Reference them here; there's no need to duplicate.
+
+### 3. Daily goldens (`daily.test.ts`)
+- For every file under `apps/web/public/daily/**.json` whose `meta.generatorVersion === GENERATOR_VERSION`: regenerate with `generate(dailySeed(date), dailyParams(date))` and compare the code and solution.
+- Skip gracefully while no daily files exist (BP-22 creates them).
+- Cap runtime: sample at most 60 files in CI (deterministic sample: every k-th) and all files nightly.
+
+### 4. Cross-runtime
+Use **Vitest browser mode** (`@vitest/browser` + the `playwright` provider) for a dedicated `engine-browser` Vitest project, run via the engine script **`test:browser`** (the `generator-version-bump` skill relies on this name). It runs `generate.test.ts` and `rng.test.ts` in Chromium, WebKit and Firefox. Install the Playwright browsers in CI (`pnpm exec playwright install --with-deps`).
+
+## Acceptance criteria
+- [ ] Changing one profile weight in BP-14 makes the golden test fail with the message above (verify locally and revert).
+- [ ] Browser-mode project passes in all three browsers in CI. Total golden runtime in CI is < 2 min.
+- [ ] `CHANGELOG.md` is created at the repo root with a "Generator versions" section (v1 = initial).
+- [ ] The README conventions about bumping `GENERATOR_VERSION` link to this test.

@@ -1,0 +1,50 @@
+# BP-27 · Engine Web Worker, RPC, import-code flow
+
+| Field | Value |
+|---|---|
+| Milestone | M6 |
+| Size | **M** |
+| Model | **Sonnet 5.5** |
+| Depends on | BP-15, BP-23 (and BP-25 for the store integration) |
+| Plan refs | PLAN §6.6 (main thread vs worker, protocol, cancel, loading a code), §6.11 (untrusted input), §3.6 (node limit) |
+
+## Goal
+Run the heavy engine calls (generation, uniqueness check, grading) off the main thread, with cancel support, and use them for puzzles loaded from codes.
+
+## Spec
+
+### Worker (`src/engine/engine.worker.ts`)
+- Created with `new Worker(new URL('./engine.worker.ts', import.meta.url), { type: 'module' })`.
+- Operations:
+  - `generate(seed: string, params: GenerateParams)` → `Result<{ code, solution: string, grade }>`
+  - `analyse(code: string)` → `Result<{ count: number; exhausted: boolean; solution?: string; grade?: Grade }>`. Runs `countSolutions(board, 2, { nodeLimit: 2_000_000 })`. If unique, it also runs `grade(board, { allowContradiction: true })`.
+- Protocol (hand-written, about 40 lines, no comlink):
+  - request `{ id: number, op: 'generate' | 'analyse', args: [...] }`
+  - reply `{ id, ok: true, value } | { id, ok: false, error: { code, message } }`
+  - Results are plain JSON (`Solution` sent as a `'0'/'1'` string).
+
+### Client (`src/engine/useEngineWorker.ts`)
+- Lazily spawns a singleton worker and returns promise-based `generate` and `analyse`, plus `cancel()`.
+- **`cancel()` = `worker.terminate()`**: reject all pending promises with `{ code: 'CANCELLED' }`, and re-spawn lazily on the next call.
+- A watchdog timeout (default 30 s for `generate`, 10 s for `analyse`) terminates the worker and rejects with `TIMEOUT`.
+
+### `GeneratingOverlay.vue`
+- Appears only if a request takes **> 150 ms**: a spinner, "Creating puzzle…" and a **Cancel** button that calls `cancel()` and navigates back.
+- It doesn't block keyboard focus (it's a dialog with focus trap while visible).
+
+### Import-code flow (PlayView, `#/p/:code`)
+1. `decodeCode` on the main thread. On error, show the "isn't valid" message.
+2. `analyse(code)` in the worker:
+   - **unique:** store `solution`, which enables Check and Hint
+   - **count ≠ 1:** show a non-blocking banner ("This puzzle has more than one solution; any valid answer counts"), keep playing, and disable Check/Hint
+   - **not exhausted:** banner "Couldn't verify this puzzle"; same behaviour
+3. Remove BP-25's main-thread `countSolutions` fallback.
+
+### CSP
+`worker-src 'self' blob:` (already set in BP-23; verify the production build works).
+
+## Acceptance criteria
+- [ ] Unit tests for the RPC client with a fake Worker: id matching, error propagation, cancel rejects pending calls, timeout.
+- [ ] E2E: open the example code; Check and Hint become enabled after analysis. Open a crafted non-unique code (generate one in the test from a 2×2 of 1×1s with all targets 1: `encodeCode` in Node during test setup) and the banner shows.
+- [ ] E2E: start a 12×12 generation (expose a test-only route `#/p/new?size=12&tier=expert`, or use the BP-28 UI if merged), click Cancel within 300 ms; the overlay closes, and the app stays responsive (a click on Home works).
+- [ ] The main thread never calls `generate` or `countSolutions` (grep check or lint restriction in `src/**` outside `src/engine/engine.worker.ts`).
