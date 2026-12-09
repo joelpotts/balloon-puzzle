@@ -16,12 +16,14 @@ Turn a logical-solver step log into a `Grade`. The tier depends on the hardest l
 ### `src/grading.ts`: the config (changing it bumps `GENERATOR_VERSION`)
 ```ts
 export const LEVEL_WEIGHTS = { 1: 1, 2: 3, 3: 6, 4: 12, 5: 25 } as const;
-export const TIER_RULES = [   // evaluated top to bottom, first match wins
-  { tier: 'expert', when: (s) => s.maxLevel === 5 || (s.maxLevel === 4 && s.H(4) >= 2) },
-  { tier: 'hard',   when: (s) => (s.maxLevel === 4 && s.H(4) === 1) || (s.maxLevel === 3 && s.H(3) >= 2) },
-  { tier: 'medium', when: (s) => s.maxLevel === 2 || (s.maxLevel === 3 && s.H(3) === 1) },
+export interface GradeStats { maxLevel: number; stepsAtLeast: (level: number) => number }  // stepsAtLeast(k) = H(k)
+export interface TierRule { tier: Tier; when: (stats: GradeStats) => boolean }
+export const TIER_RULES: readonly TierRule[] = [   // evaluated top to bottom, first match wins
+  { tier: 'expert', when: (s) => s.maxLevel === 5 || (s.maxLevel === 4 && s.stepsAtLeast(4) >= 2) },
+  { tier: 'hard',   when: (s) => (s.maxLevel === 4 && s.stepsAtLeast(4) === 1) || (s.maxLevel === 3 && s.stepsAtLeast(3) >= 2) },
+  { tier: 'medium', when: (s) => s.maxLevel === 2 || (s.maxLevel === 3 && s.stepsAtLeast(3) === 1) },
   { tier: 'easy',   when: (s) => s.maxLevel <= 1 },
-] as const;
+];
 ```
 Here `H(k)` = the number of steps with level ≥ k. Keep the rules as data plus small predicates, so that they port easily (or encode them as plain objects `{maxLevel, minH, maxH}`; your choice, but document it).
 
@@ -29,10 +31,11 @@ Here `H(k)` = the number of steps with level ≥ k. Keep the rules as data plus 
 ```ts
 export interface Grade { tier: Tier | 'unrated'; score: number; maxLevel: number;
   techniqueCounts: Partial<Record<TechniqueId, number>>; steps: number }
-export function grade(b: Board, opts?: { allowContradiction?: boolean; enableBandSum?: boolean }): Grade;
-export function gradeFromSteps(steps: Step[], status: LogicalResult['status']): Grade;   // pure, for tests and the CLI
+export interface GradeOptions { allowContradiction?: boolean; enableBandSum?: boolean }
+export function grade(b: Board, opts?: GradeOptions): Grade;
+export function gradeFromSteps(steps: readonly Step[], status: LogicalResult['status']): Grade;   // pure, for tests and the CLI
 ```
-- `grade` runs `solveLogically` with the default techniques, plus T7 if `allowContradiction`, plus T6 if `enableBandSum`. If the status isn't `solved`, the tier is `unrated` (score still computed for diagnostics).
+- `grade` runs `solveLogically` with the default techniques, plus T7 (contradiction) if `allowContradiction`, plus T6 (band-sum) if `enableBandSum`. The list is built from `TECHNIQUE_REGISTRY` in registry order. `maxLevel` is 0 for an empty log. If the status isn't `solved`, the tier is `unrated` (score still computed for diagnostics).
 - `score = Σ LEVEL_WEIGHTS[step.level]`.
 
 ## Acceptance criteria
