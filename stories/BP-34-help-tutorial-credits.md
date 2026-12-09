@@ -39,8 +39,10 @@ Below the text: a compact keyboard shortcut table (from BP-26) and a clue-status
 
 ### `CreditsSection`
 - Exact text from PLAN §13.3:
-  > Balloons is based on **Tilepaint**, a logic puzzle published by Nikoli Co., Ltd. Learn the original: https://www.nikoli.co.jp/en/puzzles/tilepaint/.
-  > Balloons is an independent game with different rules and original puzzles. It is not affiliated with or endorsed by Nikoli.
+  > Balloons is based on **Tilepaint**, a logic puzzle published by Nikoli Co., Ltd., with original puzzles and presentation. Learn the original: https://www.nikoli.co.jp/en/puzzles/tilepaint/.
+  > Balloons is not affiliated with or endorsed by Nikoli.
+
+  (Updated 2026-12-09 with the rule change; PLAN §13.3 is the source. BP-18's `packages/engine/test/readme.test.ts` already checks both READMEs against PLAN.)
 - The link is a plain `<a href="https://www.nikoli.co.jp/en/puzzles/tilepaint/" target="_blank" rel="noopener noreferrer">`. Nothing is loaded from nikoli.co.jp at runtime (no images, no embeds).
 - Also list third-party licenses: sound assets (BP-32 `LICENSES.md`) and a link to the open-source dependency licenses. Generate `licenses.txt` at build time with a small script, or use `rollup-plugin-license`, and justify the choice in the PR.
 - **Never** use "Tilepaint" or "Nikoli" anywhere else in the UI (titles, meta tags, app name).
