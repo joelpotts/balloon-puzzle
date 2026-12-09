@@ -2,13 +2,14 @@ import {
   applyBatch,
   emptyHistory,
   evaluate,
+  findMistakes,
   Mark,
   pushBatch,
   redo as redoHistory,
   resetBatch,
   undo as undoHistory,
 } from '@game/engine';
-import type { Board, Grade, History, Marks, MoveBatch, Solution } from '@game/engine';
+import type { Board, Grade, History, Marks, MoveBatch, Solution, Step } from '@game/engine';
 import { defineStore } from 'pinia';
 import { computed, ref, shallowRef } from 'vue';
 
@@ -76,6 +77,12 @@ export const useGameStore = defineStore('game', () => {
     board.value === null ? null : evaluate(board.value, marks.value),
   );
   const solved = computed(() => evaluation.value?.solved ?? false);
+  /** Pieces marked against the known solution; empty while the solution is unknown. */
+  const mistakes = computed(() =>
+    board.value === null || solution.value === null
+      ? []
+      : findMistakes(board.value, marks.value, solution.value),
+  );
   /** True once the puzzle is won: the board ignores further actions. */
   const locked = computed(() => completedAt.value !== null);
   const canUndo = computed(() => !locked.value && history.value.past.length > 0);
@@ -269,6 +276,41 @@ export const useGameStore = defineStore('game', () => {
     commit(resetBatch(marks.value));
   }
 
+  /** Adds playing time (BP-29's timer); saved with the next write, and on leaving the page. */
+  function addElapsed(ms: number): void {
+    elapsedMs.value += ms;
+    hasUnsavedChanges = true;
+  }
+
+  function setTimerRunning(isRunning: boolean): void {
+    timerRunning.value = isRunning;
+  }
+
+  /** Counts a use of Check. */
+  function recordCheck(): void {
+    checksUsed.value += 1;
+    scheduleSave();
+  }
+
+  /** Counts a hint request. */
+  function recordHint(): void {
+    hintsUsed.value += 1;
+    scheduleSave();
+  }
+
+  /** Applies what a hint step decided as one undoable batch; pieces already so marked are skipped. */
+  function applyDecisions(decisions: Step['decisions']): void {
+    if (locked.value) {
+      return;
+    }
+    commit(
+      decisions.flatMap(({ piece, value }) => {
+        const from = marks.value[piece];
+        return from === undefined || from === value ? [] : [{ piece, from, to: value }];
+      }),
+    );
+  }
+
   return {
     source,
     board,
@@ -283,6 +325,7 @@ export const useGameStore = defineStore('game', () => {
     completedAt,
     puzzleKey,
     evaluation,
+    mistakes,
     solved,
     locked,
     canUndo,
@@ -294,6 +337,11 @@ export const useGameStore = defineStore('game', () => {
     undo,
     redo,
     reset,
+    addElapsed,
+    setTimerRunning,
+    recordCheck,
+    recordHint,
+    applyDecisions,
     flushSave,
   };
 });
