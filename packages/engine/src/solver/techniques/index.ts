@@ -1,16 +1,21 @@
 import type { TechniqueId, Technique, TechniqueEntry } from '../types.js';
 import { lineEmptyFull } from './lineEmptyFull.js';
 import { lineSaturation } from './lineSaturation.js';
+import { pairOverlap } from './pairOverlap.js';
+import { pairSubset } from './pairSubset.js';
+import { tripleWindow } from './tripleWindow.js';
 
 /**
  * Every technique in the order the solver tries it, cheapest level first. The order is part
  * of the generator's output: changing it bumps `GENERATOR_VERSION`. Later stories append their
- * entries at the right level (BP-11: pair-subset, pair-overlap, triple-window; BP-12: band-sum
- * and contradiction, both off by default).
+ * entries at the right level (BP-12: band-sum and contradiction, both off by default).
  */
 export const TECHNIQUE_REGISTRY: readonly TechniqueEntry[] = [
   { technique: lineEmptyFull, defaultEnabled: true },
   { technique: lineSaturation, defaultEnabled: true },
+  { technique: pairSubset, defaultEnabled: true },
+  { technique: pairOverlap, defaultEnabled: true },
+  { technique: tripleWindow, defaultEnabled: true },
 ];
 
 /** The filters of `SolveOptions` that decide which techniques run. */
