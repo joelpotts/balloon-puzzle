@@ -21,13 +21,14 @@ Exports a `Theme`:
 - `palette`: 6–8 balloon fill colours
 - `removeAnimationMs: 450`
 - `shareGlyphs: { solved: '🎈', unsolved: '⬜', hint: '💡' }`
-- optional `sounds`
+- `WinEffect`: optional theme component (the confetti) that the win dialog renders; added to the `Theme` interface by this story
+- no `sounds` URLs: the sounds are synthesised in code (see Sound)
 
 ### `BalloonSkin.vue` (SVG, `viewBox` sized to `width × height` cells, `preserveAspectRatio="none"` for the body)
 States must differ by **shape or pattern**, not colour alone:
 - **Undecided:** an inflated balloon body (a rounded rectangle with a large corner radius), a highlight sheen, and a small knot plus a short string at the bottom centre. Long balloons (1×3, 1×4) stay one balloon, not several.
 - **Popped:**
-  - play a burst animation once on the transition: scale up 1.08 over 120 ms, then shrink to 0 with 6 shard elements flying outward and fading, over about 330 ms
+  - play a burst animation once on the transition: scale up 1.1 over 120 ms, then shrink to 0 with 6 shard elements flying outward and fading, over about 330 ms
   - afterwards: a dashed outline plus a small crumpled "scrap" shape
   - un-popping (undo) re-inflates with a 150 ms scale-in
 - **Kept:** inflated, plus a high-contrast ● marker (with an outline) in the centre.

@@ -267,7 +267,7 @@ watch(
     opacity: 1;
   }
   27% {
-    transform: scale(1.08);
+    transform: scale(1.1);
     opacity: 1;
   }
   100% {
