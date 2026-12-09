@@ -40,6 +40,8 @@ for (const viewport of VIEWPORTS) {
     await expect(page).toHaveScreenshot(`example5-${viewport.name}.png`, {
       animations: 'disabled',
       maxDiffPixelRatio: 0.02,
+      // The timer text changes every second.
+      mask: [page.locator('time')],
     });
   });
 }
