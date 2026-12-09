@@ -42,11 +42,13 @@ Enabled only when `solution` is known. Flow (PLAN §3.9):
 | Technique | Template |
 |---|---|
 | `line-empty-full` (target 0) | "{Line} needs 0, so every {piece} in it must be {removed}." |
-| `line-empty-full` (full) | "{Line} needs {target} and has exactly {target} {pieces}, so all of them stay." |
-| `line-saturation` (need 0) | "{Line} already has its {target} {kept} {pieces}, so the rest must be {removed}." |
-| `line-saturation` (need = unknown) | "{Line} needs {need} more and has exactly {need} undecided, so they all stay." |
+| `line-empty-full` (full) | "{Line} needs all {target} squares, so every {piece} in it stays." |
+| `line-saturation` (need 0) | "{Line} already has its {target} squares from {kept} {pieces}, so the rest must be {removed}." |
+| `line-saturation` (need = cap) | "{Line} needs {need} more squares and the undecided {pieces} cover exactly {need}, so they all stay." |
+| `line-saturation` (weight > need) | "{Line} needs {need} more square(s) and this {piece} covers {weight} of them, so it must be {removed}." (PLAN §4 T2) |
+| `line-fit` | "{Line} needs {need} more squares from {pieces} covering {weights}: every way to make {need} …" (PLAN §4 T2b) |
 | `pair-subset` | "Every undecided {piece} in {A} is also in {B}. {B} needs {needB} and {A} needs {needA}, so the other {pieces} in {B} must {…}." |
-| `pair-overlap` | "{B} needs {needB}, so at most {kMax} of the {shared} {pieces} it shares with {A} can stay. {A} needs {needA}, so …" (example5: "Row 5 needs 1, so at most 1 of the 2 shared with row 4 can stay. Row 4 needs 2, so the other one in row 4 must stay, and then row 5's extra one goes.") |
+| `pair-overlap` | "{B} needs {needB}, so at most {kMax} of the {shared} {pieces} it shares with {A} can stay. {A} needs {needA}, so …" (example5, PLAN §4 T4: "Row 3 needs 1 more square from E, F and I, so at most one of E, F stays. Row 2 needs 2 more from C, E and F, so C must stay and exactly one of E, F stays. That fills row 3, so I goes.") |
 | `triple-window` | "Look at {L1}, {L2} and {L3} together: their counts only work out if …" (list the decisions) |
 | `band-sum` | "Rows {a}–{b} together need {total}…" ({a}/{b} = `detail.from + 1` / `detail.to + 1`; `detail.axis` is `0` for rows, `1` for columns; {total} = `detail.remaining`) |
 | `contradiction` | "Suppose this {piece} stayed. Then {chain summary} and {brokenLine} would be impossible. So it must be {removed}." (Phrase the inverse when the assumption was "removed".) Data from BP-12: `step.assumption`, `detail.chainPieces` (pieces decided during propagation, in order, at most 20), `detail.chainLength`, `detail.brokenLine` (the lowest-id broken line). |
@@ -61,6 +63,6 @@ Enabled only when `solution` is known. Flow (PLAN §3.9):
 ## Acceptance criteria
 - [ ] Timer unit tests with fake timers and a mocked `visibilityState` (pauses when hidden, freezes at the win).
 - [ ] `explain` snapshot tests for every technique, using the BP-11/12 fixtures plus example5's first step.
-- [ ] E2E: on example5 with no marks, Hint highlights rows 4 and 5, and the text mentions row 4 and row 5. Apply sets D to kept and J to removed; Undo reverts both in one step.
+- [ ] E2E: on example5 with no marks, Hint highlights row 4 and the text mentions row 4; Apply sets J to removed. A second Hint highlights column 3; Apply keeps B, H and M, and one Undo reverts all three. (Updated in BP-39: the example's first step is now `line-saturation` row 4 → pop J. Saturation `detail` is `{ target, kept, need, cap, weights }`; window details add `groupWeights`; `line-fit` needs hint text too.)
 - [ ] E2E: make a wrong move, then Hint shows the mistake message; Check marks that piece.
 - [ ] `hintsUsed` and `checksUsed` persist with the save.

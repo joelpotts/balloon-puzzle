@@ -34,28 +34,32 @@ Command-line access to the generator, solver and grader, with output that script
 - Runs `countSolutions(…, 2)`, then `solveLogically` with all default techniques plus T7. Exit 4 if the puzzle isn't unique.
 - JSON:
   ```json
-  { "cliOutputVersion":1, "unique":true, "solutionCount":1, "solution":"1101001100", "logical":"solved",
-    "grade":{...}, "steps":[ { "technique":"pair-overlap","level":3,"lines":["row 4","row 5"],
-    "decisions":[{"piece":"D","value":"kept"},{"piece":"J","value":"removed"}] } ] }
+  { "cliOutputVersion":1, "unique":true, "solutionCount":1, "solution":"01101001001011", "logical":"solved",
+    "grade":{...}, "steps":[ { "technique":"line-saturation","level":1,"lines":["row 4"],
+    "decisions":[{"piece":"J","value":"removed"}] }, ... ] }
   ```
   `steps` appears only with `--steps`. Lines and pieces are human-readable: lines 1-based, pieces lettered as in `toAscii`, or numbered when there are more than 62 pieces.
-- Text output for example5 must match exactly (golden test):
+- Text output for example5 must match exactly (golden test; PLAN §5, updated in BP-39):
   ```
   unique: yes (1 solution)
-  solution (keep): A B D G H
-   1. pair-overlap   rows 4,5   keep D; pop J
-   2. saturation     col 1      keep A
-   3. saturation     col 2      pop E F I
-   4. saturation     row 3      keep G H
-   5. saturation     col 3      keep B
-   6. saturation     row 1      pop C
-  grade: medium (score 11, max level 3)
+  solution (keep): B C E H K M N
+   1. saturation     row 4      pop J
+   2. saturation     col 3      keep B H M
+   3. saturation     col 2      pop G
+   4. pair-overlap   rows 2,3   keep C; pop I
+   5. saturation     row 1      pop A D
+   6. saturation     row 4      keep K
+   7. saturation     col 5      pop F
+   8. saturation     row 2      keep E
+   9. saturation     col 1      pop L
+  10. saturation     row 5      keep N
+  grade: medium (score 15, max level 3)
   ```
 
 ### `balloons grade <file|-> | --code <c> [--format json|text]`
 JSON for example5:
 ```json
-{"cliOutputVersion":1,"tier":"medium","score":11,"maxLevel":3,"steps":6,"techniqueCounts":{"pair-overlap":1,"line-saturation":5}}
+{"cliOutputVersion":1,"tier":"medium","score":15,"maxLevel":3,"steps":10,"techniqueCounts":{"line-saturation":9,"pair-overlap":1}}
 ```
 
 ## Existing code (as built in BP-19)

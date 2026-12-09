@@ -77,8 +77,8 @@ Returns the first step the loop would take from `marks`, or `null` if stuck, sol
 
 ## Acceptance criteria
 - [ ] A puzzle with a 0-target row produces a T1 first step with the right decisions.
-- [ ] example5 with `maxLevel: 1` from all-UNKNOWN returns `stuck` with no steps (it needs pair overlap first).
-- [ ] example5 with `startMarks` = A and D KEPT (everything else UNKNOWN) and `maxLevel: 1` solves fully, in this order: `col 1 pop J` (line id 5), `col 2 pop E,F,I` (line id 6), `row 3 keep G,H` (line id 2), `col 3 keep B` (line id 7), `row 1 pop C` (line id 0). This matches steps 3–7 of PLAN §4.
+- [ ] example5 with `maxLevel: 1` from all-UNKNOWN returns `stuck` after steps 1–3 of PLAN §4 (`row 4 pop J`, `col 3 keep B,H,M`, `col 2 pop G`): it needs pair overlap next.
+- [ ] example5 with `startMarks` = C KEPT (everything else UNKNOWN) and `maxLevel: 1` solves fully with saturation steps only, ending in the PLAN §3.3 solution. (Updated in BP-39: clues count cells and the example changed.)
 - [ ] Wrong `startMarks` (contradicting targets) returns `contradiction`.
 - [ ] Deterministic: same input, same step log (deep-equal across 2 runs).
 - [ ] Bench: `solveLogically` 10×10 < 20 ms (opt-in test).

@@ -50,9 +50,9 @@ The three states must be distinguishable in **grayscale**:
 
 ## Acceptance criteria
 - [ ] Component tests:
-  - example5 renders 10 buttons with the correct grid spans
+  - example5 renders 14 buttons with the correct grid spans
   - clue statuses and aria labels are right for crafted marks (over, exact, under, broken)
   - `pieceAction` is emitted on click (primary) and contextmenu (secondary)
-- [ ] Visual check: a Playwright screenshot of `#/p/AQVBUgQCkCIyEhERng` at 360×640 and 1440×900 is committed as a baseline. Clues stay readable and the board fits without horizontal scroll.
+- [ ] Visual check: a Playwright screenshot of `#/p/AQUFEBEAGACANCFCNDIt` at 360×640 and 1440×900 is committed as a baseline. Clues stay readable and the board fits without horizontal scroll.
 - [ ] A 12×12 puzzle at 360 px width fits, with cells ≥ 24 px (assert in E2E via bounding boxes).
 - [ ] No "balloon"/"pop" wording in these components (lint from BP-23 passes).

@@ -39,7 +39,7 @@ export function gradeFromSteps(steps: readonly Step[], status: LogicalResult['st
 - `score = Σ LEVEL_WEIGHTS[step.level]`.
 
 ## Acceptance criteria
-- [ ] example5: `{ tier: 'medium', score: 11, maxLevel: 3, steps: 6, techniqueCounts: { 'pair-overlap': 1, 'line-saturation': 5 } }` (one level-3 step, so H(3) = 1, so medium).
+- [ ] example5: `{ tier: 'medium', score: 15, maxLevel: 3, steps: 10, techniqueCounts: { 'line-saturation': 9, 'pair-overlap': 1 } }` (one level-3 step, so H(3) = 1, so medium).
 - [ ] Table-driven tests for `gradeFromSteps` covering every rule boundary, e.g.:
   - level-1 only → easy
   - one level-2 step → medium

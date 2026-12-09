@@ -67,7 +67,7 @@ Make the board playable with mouse and touch: state transitions, undo/redo/reset
 
 ## Acceptance criteria
 - [ ] Store unit tests: every transition in the table; undo/redo; reset undoes as one step; the win locks the board; save/restore round-trip; a corrupt save is ignored.
-- [ ] E2E (all Playwright projects): open `#/p/AQVBUgQCkCIyEhERng`, remove C, E, F, I and J by click/tap, and the win dialog appears. Reload mid-solve and the marks are restored.
+- [ ] E2E (all Playwright projects): open `#/p/AQUFEBEAGACANCFCNDIt`, remove A, D, F, G, I, J and L by click/tap, and the win dialog appears. Reload mid-solve and the marks are restored.
 - [ ] E2E touch: long-press marks a piece as KEPT, and the tool toggle switches tap behaviour.
 - [ ] Clicking a piece updates the board in < 16 ms (Performance API measure in a component test, or a manual note in the PR).
 

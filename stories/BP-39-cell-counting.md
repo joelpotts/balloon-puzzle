@@ -30,7 +30,7 @@ Nothing has been published yet: `FORMAT_VERSION` and `GENERATOR_VERSION` stay at
 - `window.ts`: groups by **weight vector** over the window's lines; constraints `Σ x_g · w_g(L) = need(L)`.
 - T1 `line-empty-full`: target 0 → pop all; target N → keep all.
 - T2 `line-saturation`: adds "pop any piece with weight > need".
-- **New `line-fit`** (level 2, registry order after saturation, before `pair-subset`): single-line subset sum (PLAN §4 T2b). Add to `TechniqueId`, the grading tables (`grading.ts`: weight and level; level 2 like `pair-subset`, same weight as `pair-subset`), hint `detail`, API snapshot and engine README.
+- **New `line-fit`** (level 2, registry order after saturation, before `pair-subset`): single-line subset sum (PLAN §4 T2b). Add to `TechniqueId` and the registry with `detail` for hints. *(Fixed while building: the grader weighs steps by `LEVEL_WEIGHTS[level]`, so there is no per-technique grading table to update; the API snapshot test and the engine README don't exist yet (BP-18).)*
 - T3 `pair-subset`, T4 `pair-overlap`, T5 `triple-window`, T6 `band-sum`: weighted per PLAN §4. T7 `contradiction` unchanged apart from using the weighted propagation.
 - Technique fixtures (`test/fixtures/techniques/*.json`): regenerate minimal fixtures with `scripts/findFixtures.ts` (update it for the new rule and add `line-fit`). Each fixture must still need its technique (not solvable by lower levels).
 - The **soundness property test** must pass unchanged in spirit (every deduction agrees with all solutions), now on weighted targets.
@@ -58,7 +58,7 @@ Nothing has been published yet: `FORMAT_VERSION` and `GENERATOR_VERSION` stay at
 - [ ] `computeTargets` of the §3.3 example with solution `01101001001011` gives rows `[3,4,2,1,4]`, cols `[2,3,4,3,2]`; `encodeShareCode` gives `AQUFEBEAGACANCFCNDIt`.
 - [ ] `countSolutions` of the example is exactly 1 (and brute force agrees).
 - [ ] `solveLogical` on the example produces exactly the 10-step log in PLAN §4; `grade` → medium, 15, maxLevel 3.
-- [ ] `line-fit` exists in `TechniqueId`, the registry (level 2, before `pair-subset`), grading tables, hints, API snapshot and README, with a minimal fixture that saturation alone can't solve.
+- [ ] `line-fit` exists in `TechniqueId`, the registry (level 2, before `pair-subset`), grading (by level), hint `detail`, with a minimal fixture that saturation alone can't solve. (API snapshot and README: BP-18.)
 - [ ] Soundness property test and complete-vs-brute-force property test pass on weighted targets (default and `NIGHTLY=1` runs).
 - [ ] `validatePuzzle` rejects Σ rows ≠ Σ cols with `BAD_TARGETS`.
 - [ ] Generator tests pass; measured hit rates per tested tier/size recorded below.
@@ -68,3 +68,22 @@ Nothing has been published yet: `FORMAT_VERSION` and `GENERATOR_VERSION` stay at
 
 ## Out of scope
 Profile or threshold recalibration (BP-21), goldens (BP-16), segment clues or non-rectangular pieces (PLAN §11 Q21).
+
+## As built
+- **Generator test combinations** (`generate.property.test.ts`, `SIZES_BY_TIER`): easy 5–10, medium 5–10, hard 9–12, expert 11–12. Profiles and thresholds unchanged (BP-21).
+- **Measured hit rates** (100 seeds each, default 2000 attempts, `GENERATOR_VERSION` 1):
+
+  | Tier | 5×5 | 6×6 | 7×7 | 8×8 | 9×9 | 10×10 | 11×11 | 12×12 |
+  |---|---|---|---|---|---|---|---|---|
+  | easy | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% |
+  | medium | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% |
+  | hard | 3% | 36% | 41% | 99% | 100% | 100% | 100% | 100% |
+  | expert | 1% | 1% | 2% | 22% | 44% | 88% | 100% | 100% |
+
+  Easy 12×12 is slow (p50 1.6 s, max 9.7 s): calibrate in BP-21.
+- **Complete solver bench:** `countSolutions` 12×12 unique, median 0.061 ms, p95 0.203 ms.
+- **Soundness test:** besides the random full-run check, each single technique is now also tested after level 1 only, because `pair-overlap` never fired in 500 random full runs once `line-fit` and `pair-subset` sit before it. The checked list is `line-saturation`, `line-fit`, `contradiction` plus the single-technique runs.
+- **Technique fixtures:** `findFixtures.ts` now requires a fixture to be stuck with every technique before its own; `pair-subset.json`, `pair-overlap.json`, `triple-window.json` and `contradiction.json` were regenerated and `line-fit.json` added. `bandSumState.json` keeps its tiling with new weighted targets (2 solutions; band-sum removes piece 16).
+- **Validation:** Σ row targets ≠ Σ column targets → `BAD_TARGETS`.
+- **Web:** clue and status labels say squares (PLAN §6.5); E2E `BIG_12` regenerated (seed `e2e-big-12`, medium) and screenshot baselines updated.
+- **Stories aligned:** BP-02, 04, 07, 08, 09, 10, 11, 12, 13, 18, 19, 20, 24, 25, 29, 34 and `stories/README.md` now use the new example and the cell-counting wording.

@@ -26,20 +26,20 @@ Layout, with each cell 3 chars wide plus 1 border char:
 
 **Expected output** for example5 with `labels: true` (golden test):
 ```
-      2   1   1   1   1
+      2   3   4   3   2
     +---+---+---+---+---+
- 2  | A     | B | C     |
-    +---+---+   +   +   +
- 2  | D | E |   |       |
-    +   +---+---+---+---+
- 3  |   | F     | G | H |
+ 3  | A | B     | C | D |
+    +---+   +   +   +---+
+ 4  | E |       |   | F |
     +   +---+---+---+   +
- 2  |   | I         |   |
-    +---+   +   +   +   +
- 1  | J |           |   |
+ 2  |   | G | H | I |   |
+    +---+---+---+   +---+
+ 1  | J         |   | K |
+    +---+---+---+---+---+
+ 4  | L | M         | N |
     +---+---+---+---+---+
 ```
-With `labels: true, solution: keep 1101001100`, cells of C, E, F, I and J show `.` instead of blanks, and their labels are replaced by `.`.
+With `labels: true, solution: keep 01101001001011`, cells of A, D, F, G, I, J and L show `.` instead of blanks, and their labels are replaced by `.`. *Updated in BP-39 (clues count cells; PLAN §3.3 example replaced).*
 
 ## Acceptance criteria
 - [ ] Golden string tests for the two outputs above (the second is generated once, eyeballed and committed).

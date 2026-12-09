@@ -28,8 +28,8 @@ last byte   : CRC-8, poly 0x07, init 0x00, no reflection, no final XOR, over all
 ```
 
 **Test vector (must match exactly):** the PLAN §3.3 example (BP-02 fixture `example5`):
-- bytes: `01 05 41 52 04 02 90 22 32 12 11 11 9e`
-- code: **`AQVBUgQCkCIyEhERng`**
+- bytes: `01 05 05 10 11 00 18 00 80 34 21 42 34 32 2d`
+- code: **`AQUFEBEAGACANCFCNDIt`** (Updated in BP-39 (clues count cells; PLAN §3.3 example replaced).)
 
 ### Decoding errors (`Result`)
 - `BAD_CODE_CHARS`: not base64url

@@ -134,4 +134,4 @@ flowchart TD
 - **Track B (algorithms):** 03 → 09/10 → 11 → 12 → 13 → 14 → 15.
 - **Track C (web):** 23 → 24 → 25, using a hand-made puzzle fixture until the generator lands.
 
-The fixture for Track C is the 5×5 example in PLAN §3.3. Share code: `AQVBUgQCkCIyEhERng`.
+The fixture for Track C is the 5×5 example in PLAN §3.3. Share code: `AQUFEBEAGACANCFCNDIt` (clues count cells, BP-39).
