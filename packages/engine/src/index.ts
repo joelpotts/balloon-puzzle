@@ -32,3 +32,5 @@ export type {
   Tier,
 } from './types.js';
 export { ENGINE_VERSION, FORMAT_VERSION, GENERATOR_VERSION } from './version.js';
+export { nextStep, solveLogically } from './solver/logical.js';
+export type { LogicalResult, SolveOptions, Step, TechniqueId } from './solver/types.js';
