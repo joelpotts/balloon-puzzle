@@ -175,12 +175,27 @@ describe('balloons stats', () => {
     expect(run.exitCode).toBe(0);
     expect(stats).toMatchObject({ hasCustomProfile: true });
     expect(stats.stuckCandidates).toBeGreaterThan(0);
-    expect(names).toHaveLength(stats.stuckCandidates * 2);
+    // One .json and one .txt per distinct puzzle; the same candidate can come up more than once.
+    const jsonCount = names.filter((name) => name.endsWith('.json')).length;
+    expect(names).toHaveLength(jsonCount * 2);
+    expect(jsonCount).toBeGreaterThan(0);
+    expect(jsonCount).toBeLessThanOrEqual(stats.stuckCandidates);
+    expect(run.stderr).toContain(`wrote ${String(jsonCount)} stuck candidates`);
     expect(file.meta.stuck.marks).toMatch(/^[01?]+$/u);
     expect(file.meta.stuck.marks).toContain('?');
     expect(file.meta.stuck.marks).toHaveLength(file.pieces.length);
     const validated = await runCli(['validate', join(dir, jsonName)]);
     expect(validated.exitCode).toBe(0);
+  });
+
+  it('says which flag is wrong: --samples 0 or an input file', async () => {
+    const zero = await runCli(['stats', '--size', '5', '--difficulty', 'easy', '--samples', '0']);
+    const withFile = await runCli(['stats', ...SMALL, 'puzzle.json']);
+
+    expect(zero.exitCode).toBe(2);
+    expect(zero.stderr).toContain('--samples must be at least 1.');
+    expect(withFile.exitCode).toBe(2);
+    expect(withFile.stderr).toContain('stats takes no input file.');
   });
 
   it('exits 2 for a profile that generate rejects', async () => {

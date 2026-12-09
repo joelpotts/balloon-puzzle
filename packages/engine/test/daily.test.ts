@@ -16,6 +16,8 @@ import {
 } from '../src/index.js';
 
 const PROPERTY_OPTIONS = { seed: 42, numRuns: 200 };
+/** Sunday's 10×10 expert can take a few seconds when the machine is busy. */
+const DAILY_GENERATE_TIMEOUT_MS = 30_000;
 /** Offsets from 2000-01-01 that keep a date and a shift of up to 1000 days inside 2000–2199. */
 const SAFE_OFFSET_MIN_DAYS = 3700;
 const SAFE_OFFSET_MAX_DAYS = 66000;
@@ -247,4 +249,23 @@ describe('dailyParams', () => {
       expect(result.value.grade.tier).toBe('easy');
     }
   });
+
+  // A score band that `generate` can't reach would otherwise only show up in `daily:build`.
+  it.each([1, 2, 3, 4, 5, 6, 7])(
+    'generates a puzzle in band for weekday %i',
+    (weekday) => {
+      // 2027-01-04 is a Monday; the next six days cover the rest of the week.
+      const date = addDays('2027-01-04', weekday - 1);
+      const params = dailyParams(date);
+      const result = generate(dailySeed(date), params);
+
+      expect(params.weekday).toBe(weekday);
+      expect(result.ok, result.ok ? '' : result.error.message).toBe(true);
+      if (result.ok) {
+        expect(result.value.grade.tier).toBe(params.tier);
+        expect(result.value.grade.score).toBeGreaterThanOrEqual(params.minScore ?? 0);
+      }
+    },
+    DAILY_GENERATE_TIMEOUT_MS,
+  );
 });

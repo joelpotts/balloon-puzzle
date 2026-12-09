@@ -42,7 +42,6 @@ type Format = (typeof FORMATS)[number];
 const CLI_OUTPUT_VERSION = 1;
 const DEFAULT_SEED = 'bench';
 /** The engine's default, used as the attempt count of a failed sample. */
-const DEFAULT_MAX_ATTEMPTS = 2000;
 const JSON_INDENT = 2;
 /** One character per piece in a stuck dump: still undecided, kept, removed. */
 const MARK_CHARS: Readonly<Record<Mark, string>> = {
@@ -62,6 +61,12 @@ interface StatsRequest {
 }
 
 /** A unique candidate the logical solver could not finish, and where it came from. */
+/** Unrated candidates seen so far; the puzzles themselves are kept only for `--dump-stuck`. */
+interface StuckLog {
+  count: number;
+  candidates: StuckCandidate[] | undefined;
+}
+
 interface StuckCandidate {
   puzzle: Puzzle;
   seed: string;
@@ -139,8 +144,11 @@ function readRequest(args: CommandArgs): Result<StatsRequest> {
   if (!sampleCount.ok) {
     return sampleCount;
   }
-  if (sampleCount.value < 1 || args.positionals.length > 0) {
-    return fail(USAGE_ERROR_CODE, '--samples must be at least 1 and no input file is accepted.');
+  if (sampleCount.value < 1) {
+    return fail(USAGE_ERROR_CODE, '--samples must be at least 1.');
+  }
+  if (args.positionals.length > 0) {
+    return fail(USAGE_ERROR_CODE, 'stats takes no input file.');
   }
   const band = readBandFlags(args);
   if (!band.ok) {
@@ -189,31 +197,31 @@ async function readProfile(path: string | undefined): Promise<Result<SizeProfile
 
 async function runStats(request: StatsRequest): Promise<ExitCode> {
   const samples: StatsSample[] = [];
-  const stuck: StuckCandidate[] = [];
+  const stuck: StuckLog = {
+    count: 0,
+    candidates: request.dumpStuckDir === undefined ? undefined : [],
+  };
   for (let index = 1; index <= request.sampleCount; index++) {
     const seed = `${request.seed}#${String(index)}`;
     const measured = measureSample(seed, request, stuck);
     if (!measured.ok) {
+      clearProgress();
       writeError(`${measured.error.code}: ${measured.error.message}`);
       return exitCodeForGenerateError(measured.error.code);
     }
     samples.push(measured.value);
   }
   clearProgress();
-  if (request.dumpStuckDir !== undefined) {
-    await dumpStuck(request.dumpStuckDir, stuck);
-    writeError(`wrote ${String(stuck.length)} stuck candidates to ${request.dumpStuckDir}`);
+  if (request.dumpStuckDir !== undefined && stuck.candidates !== undefined) {
+    const written = await dumpStuck(request.dumpStuckDir, stuck.candidates);
+    writeError(`wrote ${String(written)} stuck candidates to ${request.dumpStuckDir}`);
   }
-  printSummary(request, samples, stuck.length);
+  printSummary(request, samples, stuck.count);
   return ExitCode.OK;
 }
 
 /** Runs one `generate` call and times it. A `GENERATION_FAILED` sample is a miss, not an error. */
-function measureSample(
-  seed: string,
-  request: StatsRequest,
-  stuck: StuckCandidate[],
-): Result<StatsSample> {
+function measureSample(seed: string, request: StatsRequest, stuck: StuckLog): Result<StatsSample> {
   let attempt = 0;
   const startedAt = performance.now();
   const result = generate(seed, request.params, {
@@ -221,14 +229,18 @@ function measureSample(
       attempt = current;
       writeProgress(`sample ${seed} attempt ${String(current)}`);
     },
-    onUnrated: (puzzle) => stuck.push({ puzzle, seed, attempt }),
+    onUnrated: (puzzle) => {
+      stuck.count++;
+      stuck.candidates?.push({ puzzle, seed, attempt });
+    },
   });
   const timeMs = performance.now() - startedAt;
   if (result.ok) {
     return ok({ timeMs, attempts: result.value.attempts, generated: result.value });
   }
   if (result.error.code === 'GENERATION_FAILED') {
-    return ok({ timeMs, attempts: request.params.maxAttempts ?? DEFAULT_MAX_ATTEMPTS });
+    // `onProgress` runs once per attempt, so `attempt` is how many were made.
+    return ok({ timeMs, attempts: attempt });
   }
   return result;
 }
@@ -259,14 +271,22 @@ function printSummary(
   });
 }
 
-/** Writes `<code>.json` (puzzle file with the stuck marks in `meta.stuck`) and `<code>.txt` per candidate. */
-async function dumpStuck(dir: string, stuck: readonly StuckCandidate[]): Promise<void> {
+/**
+ * Writes `<code>.json` (puzzle file with the stuck marks in `meta.stuck`) and `<code>.txt` per
+ * distinct candidate (the same puzzle can come up twice) and returns how many it wrote.
+ */
+async function dumpStuck(dir: string, stuck: readonly StuckCandidate[]): Promise<number> {
   await mkdir(dir, { recursive: true });
+  const written = new Set<string>();
   for (const candidate of stuck) {
+    const code = encodeCode(candidate.puzzle);
+    if (written.has(code)) {
+      continue;
+    }
+    written.add(code);
     const board = buildBoard(candidate.puzzle);
     // PLAN.md §4: stuck states of the default (T1–T5) solver are the material for new techniques.
     const { marks, steps } = solveLogically(board);
-    const code = encodeCode(candidate.puzzle);
     const file = toPuzzleFile({
       puzzle: candidate.puzzle,
       meta: {
@@ -280,6 +300,7 @@ async function dumpStuck(dir: string, stuck: readonly StuckCandidate[]): Promise
     await writeFile(join(dir, `${code}.json`), `${JSON.stringify(file, null, JSON_INDENT)}\n`);
     await writeFile(join(dir, `${code}.txt`), stuckDrawing(candidate, code, marks));
   }
+  return written.size;
 }
 
 function marksText(marks: Marks): string {

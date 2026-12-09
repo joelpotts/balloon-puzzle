@@ -130,7 +130,8 @@ export function writeError(message: string): void {
 /** Overwrites the current stderr line with a progress note; only when stderr is a terminal. */
 export function writeProgress(text: string): void {
   if (process.stderr.isTTY) {
-    process.stderr.write(`\r${text}`);
+    // `\u001b[K` clears what a longer earlier line left behind.
+    process.stderr.write(`\r\u001b[K${text}`);
   }
 }
 
