@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { GENERATOR_VERSION, PROFILES, generate } from '../../src/index.js';
-import type { GenerateParams, Tier } from '../../src/index.js';
+import type { GenerateParams, SizeProfile, Tier } from '../../src/index.js';
 
 const ENGINE_ENTRY = fileURLToPath(new URL('../../src/index.ts', import.meta.url));
 const TS_RESOLVE_HOOK = fileURLToPath(
@@ -193,6 +193,31 @@ describe('generate', () => {
         'x',
         { size: 6, tier: 'easy', profile: { ...PROFILES.easy, maxRepairs: -1 } },
       ],
+      // Profiles from a file can be any shape; these used to throw instead of returning an error.
+      ['a null profile', 'x', { size: 6, tier: 'easy', profile: null as unknown as SizeProfile }],
+      [
+        'a profile without keepPercent',
+        'x',
+        { size: 6, tier: 'easy', profile: withoutField(PROFILES.easy, 'keepPercent') },
+      ],
+      [
+        'a profile with a one-number keepPercent',
+        'x',
+        {
+          size: 6,
+          tier: 'easy',
+          profile: { ...PROFILES.easy, keepPercent: [50] as unknown as [number, number] },
+        },
+      ],
+      [
+        'a profile with a null shape',
+        'x',
+        {
+          size: 6,
+          tier: 'easy',
+          profile: { ...PROFILES.easy, shapes: [null] as unknown as SizeProfile['shapes'] },
+        },
+      ],
     ])('rejects %s with BAD_PARAMS', (_name, seed, params) => {
       expectErrorCode(generate(seed, params), 'BAD_PARAMS');
     });
@@ -287,3 +312,10 @@ describe.skipIf(!process.env.BENCH)('bench: generate', () => {
     BENCH_TIMEOUT_MS,
   );
 });
+
+/** A copy of `profile` with one field removed, as a malformed profile file would give. */
+function withoutField(profile: SizeProfile, field: keyof SizeProfile): SizeProfile {
+  const copy: Partial<SizeProfile> = { ...profile };
+  delete copy[field];
+  return copy as SizeProfile;
+}
