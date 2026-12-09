@@ -31,7 +31,8 @@ export type Solution = boolean[];
 /** Player or solver state, indexed by piece id. */
 export type Marks = Mark[];
 
-export type Axis = 'row' | 'col';
+/** Whether a line is a row or a column. */
+export type Axis ='row' | 'col';
 
 /** One row or column, 0-based. */
 export interface LineRef {
@@ -39,7 +40,8 @@ export interface LineRef {
   index: number;
 }
 
-export type Tier = 'easy' | 'medium' | 'hard' | 'expert';
+/** Difficulty tier, easiest first (PLAN.md §3.8). */
+export type Tier ='easy' | 'medium' | 'hard' | 'expert';
 
 /**
  * A puzzle plus derived indices; build once with `buildBoard` and reuse everywhere.
@@ -62,7 +64,8 @@ export interface Board {
   cellPiece: number[];
 }
 
-export type Result<T, E = EngineError> = { ok: true; value: T } | { ok: false; error: E };
+/** The outcome of anything driven by untrusted input: a value, or an error to show. Never thrown. */
+export type Result<T, E = EngineError> ={ ok: true; value: T } | { ok: false; error: E };
 
 /** A failure that callers can branch on (`code`) and show to people (`message`). */
 export interface EngineError {

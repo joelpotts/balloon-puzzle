@@ -1,4 +1,5 @@
 export { toAscii } from './ascii.js';
+export type { AsciiOptions } from './ascii.js';
 export { buildBoard, tilingFromCells, validatePuzzle } from './board.js';
 export {
   DAILY_EPOCH,
