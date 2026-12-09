@@ -233,7 +233,7 @@ export interface Grade {
   tier: Tier | 'unrated'; score: number; maxLevel: number;
   techniqueCounts: Partial<Record<TechniqueId, number>>; steps: number;
 }
-export function grade(b: Board, opts?: { allowContradiction?: boolean }): Grade;
+export function grade(b: Board, opts?: { allowContradiction?: boolean; enableBandSum?: boolean }): Grade;
 
 // generation
 export interface GenerateParams {
