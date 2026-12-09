@@ -88,6 +88,25 @@ describe('useGameStore actions', () => {
     expect(game.canUndo).toBe(false);
   });
 
+  it('clears a piece back to unknown as one undoable move', () => {
+    const game = newGame();
+    game.act(0, 'secondary');
+
+    game.clear(0);
+
+    expect(game.marks[0]).toBe(Mark.UNKNOWN);
+    game.undo();
+    expect(game.marks[0]).toBe(Mark.KEPT);
+  });
+
+  it('does not record clearing a piece that is already unknown', () => {
+    const game = newGame();
+
+    game.clear(0);
+
+    expect(game.canUndo).toBe(false);
+  });
+
   it('undoes and redoes one action at a time', () => {
     const game = newGame();
     game.act(0, 'primary');

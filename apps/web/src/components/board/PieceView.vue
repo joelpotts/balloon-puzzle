@@ -14,6 +14,8 @@ interface Props {
   highlighted?: boolean;
   mistake?: boolean;
   locked?: boolean;
+  /** Whether this is the board's one tab stop (roving tabindex); the others get -1. */
+  tabbable?: boolean;
   /** What a touch tap does (the toolbar's tool); a long-press does the other action. */
   touchTool?: PieceAction;
 }
@@ -24,6 +26,7 @@ const {
   highlighted = false,
   mistake = false,
   locked = false,
+  tabbable = true,
   touchTool = 'primary',
 } = defineProps<Props>();
 
@@ -66,7 +69,9 @@ function handleClick(event: MouseEvent): void {
   if (longPress.consumeFired() || locked) {
     return;
   }
-  // A key press also fires `click`, but with `detail` 0 and no touch pointer before it.
+  // A key press also fires `click`, but with `detail` 0 and no touch pointer before it. The board
+  // handles Space and Enter itself, so this click comes from assistive technology (a screen
+  // reader "activate"), which has no key events.
   const isTouchTap = isTouchLike() && event.detail !== 0;
   emit('pieceAction', piece.id, isTouchTap ? touchTool : 'primary');
 }
@@ -91,6 +96,7 @@ function handleFocus(): void {
     class="piece-view"
     :style="gridStyle"
     :aria-label="label"
+    :tabindex="tabbable ? 0 : -1"
     :aria-disabled="locked ? 'true' : undefined"
     :data-piece-id="piece.id"
     @pointerdown="handlePointerDown"
@@ -130,6 +136,12 @@ function handleFocus(): void {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+}
+
+.piece-view:focus-visible {
+  /* 3 px ring in the accent colour: at least 3:1 against the board and every piece fill. */
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .piece-view[aria-disabled='true'] {

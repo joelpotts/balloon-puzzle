@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppHeader from './components/AppHeader.vue';
+import LiveRegion from './components/LiveRegion.vue';
 import ThemeProvider from './themes/ThemeProvider.vue';
 </script>
 
@@ -9,6 +10,7 @@ import ThemeProvider from './themes/ThemeProvider.vue';
     <main>
       <RouterView />
     </main>
+    <LiveRegion />
   </ThemeProvider>
 </template>
 

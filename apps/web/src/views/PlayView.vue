@@ -1,19 +1,30 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
 import { buildBoard, decodeCode } from '@game/engine';
 
+import { historyAnnouncement, moveAnnouncement } from '../a11y/announcements';
+import type { HistoryStep } from '../a11y/announcements';
+import { isTextEntry, shortcutFor } from '../a11y/shortcuts';
+import type { Shortcut } from '../a11y/shortcuts';
 import BoardView from '../components/board/BoardView.vue';
+import ClueList from '../components/board/ClueList.vue';
 import type { PieceAction } from '../components/board/pieceAction';
+import KeyboardHelp from '../components/KeyboardHelp.vue';
 import Toolbar from '../components/Toolbar.vue';
 import WinDialog from '../components/WinDialog.vue';
+import { useAnnouncer } from '../composables/useAnnouncer';
+import { useTheme } from '../composables/useTheme';
 import { useGameStore } from '../stores/gameStore';
 import { useSettingsStore } from '../stores/settingsStore';
 
 const route = useRoute();
 const game = useGameStore();
 const { settings } = useSettingsStore();
+const { strings } = useTheme();
+const { announce } = useAnnouncer();
+const toolbar = useTemplateRef<InstanceType<typeof Toolbar>>('toolbar');
 
 const code = computed(() => (typeof route.params.code === 'string' ? route.params.code : null));
 const decoded = computed(() => (code.value === null ? null : decodeCode(code.value)));
@@ -25,6 +36,7 @@ const touchTool = computed<PieceAction>(() =>
   settings.inputMode === 'cycle' ? 'primary' : tool.value,
 );
 const isWinDialogOpen = ref(false);
+const isHelpOpen = ref(false);
 
 const description = computed(() => {
   if (typeof route.params.date === 'string') {
@@ -33,16 +45,88 @@ const description = computed(() => {
   return 'Daily puzzle for today';
 });
 
+/** Says what a move did, plus "Solved!" when it won the puzzle. */
+function announceMove(pieceId: number): void {
+  const { board, evaluation } = game;
+  if (board === null || evaluation === null) {
+    return;
+  }
+  const text = moveAnnouncement({ board, evaluation, strings: strings.value }, game.marks, pieceId);
+  announce(game.locked ? `${text} Solved!` : text);
+}
+
+function handlePieceAction(pieceId: number, action: PieceAction): void {
+  const before = game.marks[pieceId];
+  game.act(pieceId, action);
+  if (game.marks[pieceId] !== before) {
+    announceMove(pieceId);
+  }
+}
+
+function handlePieceClear(pieceId: number): void {
+  const before = game.marks[pieceId];
+  game.clear(pieceId);
+  if (game.marks[pieceId] !== before) {
+    announceMove(pieceId);
+  }
+}
+
+/** Runs an undo or redo and says which piece changed. */
+function stepHistory(step: HistoryStep, run: () => void): void {
+  const before = [...game.marks];
+  run();
+  const { board, evaluation } = game;
+  if (board === null || evaluation === null) {
+    return;
+  }
+  const text = historyAnnouncement(
+    step,
+    { board, evaluation, strings: strings.value },
+    before,
+    game.marks,
+  );
+  if (text !== null) {
+    announce(text);
+  }
+}
+
 function handleUndo(): void {
-  game.undo();
+  stepHistory('Undone', game.undo);
 }
 
 function handleRedo(): void {
-  game.redo();
+  stepHistory('Redone', game.redo);
 }
 
 function handleReset(): void {
   game.reset();
+  announce('Cleared all moves.');
+}
+
+function runShortcut(shortcut: Shortcut): void {
+  if (shortcut === 'undo') {
+    handleUndo();
+  } else if (shortcut === 'redo') {
+    handleRedo();
+  } else if (shortcut === 'reset') {
+    toolbar.value?.askReset();
+  } else if (shortcut === 'help') {
+    isHelpOpen.value = true;
+  }
+  // BP-29 adds 'hint' and 'check' here.
+}
+
+/** Global shortcuts: only for key presses inside this view, never in a text field or a dialog. */
+function handleKeydown(event: KeyboardEvent): void {
+  const isInDialog = event.target instanceof Element && event.target.closest('dialog') !== null;
+  if (event.defaultPrevented || isInDialog || isTextEntry(event.target)) {
+    return;
+  }
+  const shortcut = shortcutFor(event);
+  if (shortcut !== null) {
+    event.preventDefault();
+    runShortcut(shortcut);
+  }
 }
 
 watch(
@@ -64,7 +148,7 @@ watch(
 </script>
 
 <template>
-  <section>
+  <section @keydown="handleKeydown">
     <h1>Play</h1>
     <template v-if="code === null">
       <p>{{ description }}</p>
@@ -76,9 +160,12 @@ watch(
         :evaluation="game.evaluation"
         :locked="game.locked"
         :touchTool="touchTool"
-        @pieceAction="game.act"
+        @pieceAction="handlePieceAction"
+        @pieceClear="handlePieceClear"
       />
+      <ClueList :evaluation="game.evaluation" />
       <Toolbar
+        ref="toolbar"
         v-model:tool="tool"
         :canUndo="game.canUndo"
         :canRedo="game.canRedo"
@@ -87,6 +174,18 @@ watch(
         @undo="handleUndo"
         @redo="handleRedo"
         @reset="handleReset"
+      />
+      <p class="help-row">
+        <button
+          type="button"
+          @click="isHelpOpen = true"
+        >
+          Keyboard shortcuts
+        </button>
+      </p>
+      <KeyboardHelp
+        v-if="isHelpOpen"
+        @close="isHelpOpen = false"
       />
       <WinDialog
         v-if="isWinDialogOpen"
@@ -99,3 +198,14 @@ watch(
     </template>
   </section>
 </template>
+
+<style scoped>
+.help-row {
+  text-align: center;
+}
+
+.help-row button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+}
+</style>

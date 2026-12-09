@@ -187,6 +187,15 @@ export const useGameStore = defineStore('game', () => {
     commit([{ piece: pieceId, from, to }]);
   }
 
+  /** The player cleared a piece back to UNKNOWN (Backspace/Delete); a no-op when it already is. */
+  function clear(pieceId: number): void {
+    const from = marks.value[pieceId];
+    if (locked.value || from === undefined || from === Mark.UNKNOWN) {
+      return;
+    }
+    commit([{ piece: pieceId, from, to: Mark.UNKNOWN }]);
+  }
+
   function stepHistory(step: typeof undoHistory): void {
     if (locked.value) {
       return;
@@ -236,6 +245,7 @@ export const useGameStore = defineStore('game', () => {
     canReset,
     load,
     act,
+    clear,
     undo,
     redo,
     reset,

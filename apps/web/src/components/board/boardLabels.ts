@@ -29,13 +29,19 @@ export function clueDisplay(line: LineEval): ClueDisplay {
   return { kind: 'over', delta: line.standing - line.target };
 }
 
-function capitalize(text: string): string {
+/** Upper-cases the first letter. */
+export function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** "Row 3" or "Column 3", 1-based. */
+function lineName(line: LineEval): string {
+  return `${line.line.axis === 'row' ? 'Row' : 'Column'} ${line.line.index + 1}`;
 }
 
 /** Screen-reader text of a clue, 1-based (PLAN §6.5). */
 export function clueLabel(line: LineEval, strings: ThemeStrings): string {
-  const name = `${line.line.axis === 'row' ? 'Row' : 'Column'} ${line.line.index + 1}`;
+  const name = lineName(line);
   const { kind, delta } = clueDisplay(line);
   const needs = `${name}: needs ${line.target}`;
   if (kind === 'exact') {
@@ -50,6 +56,31 @@ export function clueLabel(line: LineEval, strings: ThemeStrings): string {
   return `${needs}, ${line.standing} standing, ${strings.remove} ${delta} more`;
 }
 
+/** Short status of a line for announcements, e.g. "Row 1: satisfied" or "Column 2: remove 1 more". */
+export function lineStatusLabel(line: LineEval, strings: ThemeStrings): string {
+  const name = lineName(line);
+  const { kind, delta } = clueDisplay(line);
+  if (kind === 'exact') {
+    return `${name}: satisfied`;
+  }
+  if (kind === 'under') {
+    return `${name}: too many ${strings.removed}`;
+  }
+  if (kind === 'brokenKept') {
+    return `${name}: too many marked as ${strings.kept}`;
+  }
+  return `${name}: ${strings.remove} ${delta} more`;
+}
+
+/** The word for a piece's state, as read out to the player. */
+export function stateWord(state: Mark, strings: ThemeStrings): string {
+  return {
+    [Mark.UNKNOWN]: 'undecided',
+    [Mark.REMOVED]: strings.removed,
+    [Mark.KEPT]: strings.kept,
+  }[state];
+}
+
 function range(label: string, start: number, length: number): string {
   if (length === 1) {
     return `${label} ${start + 1}`;
@@ -59,16 +90,11 @@ function range(label: string, start: number, length: number): string {
 
 /** Screen-reader text of a piece, 1-based, e.g. "Piece, 2 wide by 1 tall, row 1, columns 1 to 2, undecided". */
 export function pieceLabel(piece: Piece, state: Mark, strings: ThemeStrings): string {
-  const stateWord = {
-    [Mark.UNKNOWN]: 'undecided',
-    [Mark.REMOVED]: strings.removed,
-    [Mark.KEPT]: strings.kept,
-  }[state];
   return [
     capitalize(strings.piece),
     `${piece.width} wide by ${piece.height} tall`,
     range('row', piece.row, piece.height),
     range('column', piece.col, piece.width),
-    stateWord,
+    stateWord(state, strings),
   ].join(', ');
 }

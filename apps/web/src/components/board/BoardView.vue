@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, useId, useTemplateRef, watch } from 'vue';
 
 import { Mark } from '@game/engine';
 import type { Board, Evaluation, LineEval, Marks } from '@game/engine';
 
+import { nextFocusPiece } from '../../a11y/navigation';
+import type { Cursor, FocusDirection } from '../../a11y/navigation';
+import { useTheme } from '../../composables/useTheme';
 import ClueCell from './ClueCell.vue';
 import PieceView from './PieceView.vue';
 import type { PieceAction } from './pieceAction';
@@ -38,8 +41,28 @@ const {
 
 const emit = defineEmits<{
   pieceAction: [pieceId: number, action: PieceAction];
+  /** Backspace or Delete: set the piece back to undecided. */
+  pieceClear: [pieceId: number];
   pieceFocus: [pieceId: number];
 }>();
+
+/** Navigation keys and where they take the cursor (PLAN §6.4). */
+const NAVIGATION_KEYS: Record<string, FocusDirection> = {
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  Home: 'rowStart',
+  End: 'rowEnd',
+  PageUp: 'colStart',
+  PageDown: 'colEnd',
+};
+
+const { strings } = useTheme();
+const instructionsId = useId();
+const root = useTemplateRef<HTMLElement>('root');
+/** The cell the keyboard is at; focus sits on the piece covering it (roving tabindex). */
+const cursor = ref<Cursor>({ row: 0, col: 0 });
 
 const size = computed(() => board.puzzle.size);
 const gridStyle = computed(() => ({
@@ -47,6 +70,9 @@ const gridStyle = computed(() => ({
   gridTemplateColumns: `repeat(${size.value + 1}, var(--cell))`,
   gridTemplateRows: `repeat(${size.value + 1}, var(--cell))`,
 }));
+const focusedPieceId = computed(
+  () => board.cellPiece[cursor.value.row * size.value + cursor.value.col] ?? 0,
+);
 const boardLabel = computed(() => `Puzzle board, ${size.value} by ${size.value}`);
 
 /** Row clues sit in column 1, column clues in row 1; both start after the empty corner. */
@@ -57,17 +83,111 @@ function clueStyle(line: LineEval): Record<string, number> {
   }
   return { gridRow: 1, gridColumn: place };
 }
+
+function focusPiece(pieceId: number): void {
+  root.value?.querySelector<HTMLElement>(`[data-piece-id="${pieceId}"]`)?.focus();
+}
+
+function moveCursor(direction: FocusDirection): void {
+  const target = nextFocusPiece(board, cursor.value, direction);
+  if (target !== null) {
+    cursor.value = target.cursor;
+    focusPiece(target.pieceId);
+  }
+}
+
+/** Space and Enter act as "primary", K and "." as "secondary", Backspace and Delete as clear. */
+function actOnFocusedPiece(key: string): boolean {
+  const pieceId = focusedPieceId.value;
+  const isPrimary = key === ' ' || key === 'Enter';
+  const isSecondary = key === 'k' || key === 'K' || key === '.';
+  const isClear = key === 'Backspace' || key === 'Delete';
+  if (!isPrimary && !isSecondary && !isClear) {
+    return false;
+  }
+  if (locked) {
+    return true;
+  }
+  if (isClear) {
+    emit('pieceClear', pieceId);
+  } else {
+    emit('pieceAction', pieceId, isPrimary ? 'primary' : 'secondary');
+  }
+  return true;
+}
+
+/** The id of the piece button a key event came from, or `null` for any other element. */
+function pieceIdOf(event: KeyboardEvent): number | null {
+  const button =
+    event.target instanceof HTMLElement ? event.target.closest('[data-piece-id]') : null;
+  const id = Number(button?.getAttribute('data-piece-id'));
+  return button === null || Number.isNaN(id) ? null : id;
+}
+
+function handleKeydown(event: KeyboardEvent): void {
+  const pieceId = pieceIdOf(event);
+  if (pieceId === null || event.ctrlKey || event.metaKey || event.altKey) {
+    return;
+  }
+  syncCursor(pieceId);
+  const direction = NAVIGATION_KEYS[event.key];
+  if (direction !== undefined) {
+    event.preventDefault();
+    moveCursor(direction);
+  } else if (actOnFocusedPiece(event.key)) {
+    // Stops the browser's own Space/Enter click, which would act a second time.
+    event.preventDefault();
+  }
+}
+
+/** Firefox clicks a button on Space key-up unless that is prevented too. */
+function handleKeyup(event: KeyboardEvent): void {
+  if (pieceIdOf(event) !== null && event.key === ' ') {
+    event.preventDefault();
+  }
+}
+
+/** Puts the cursor on a piece (its top-left cell) unless it is already inside it. */
+function syncCursor(pieceId: number): void {
+  const piece = board.puzzle.pieces[pieceId];
+  if (piece !== undefined && pieceId !== focusedPieceId.value) {
+    cursor.value = { row: piece.row, col: piece.col };
+  }
+}
+
+/** A click or a screen reader moved focus to a piece: the cursor goes to it. */
+function handlePieceFocus(pieceId: number): void {
+  syncCursor(pieceId);
+  emit('pieceFocus', pieceId);
+}
+
+watch(
+  () => board,
+  () => {
+    cursor.value = { row: 0, col: 0 };
+  },
+);
 </script>
 
 <template>
   <div
+    ref="root"
     class="board-view"
     role="application"
     aria-roledescription="puzzle board"
     :aria-label="boardLabel"
+    :aria-describedby="instructionsId"
     :style="gridStyle"
     @contextmenu.prevent
+    @keydown="handleKeydown"
+    @keyup="handleKeyup"
   >
+    <p
+      :id="instructionsId"
+      class="visually-hidden"
+    >
+      {{ strings.boardInstructions }}
+    </p>
     <ClueCell
       v-for="(line, lineId) in evaluation.lines"
       :key="lineId"
@@ -83,9 +203,10 @@ function clueStyle(line: LineEval): Record<string, number> {
       :highlighted="highlight.pieces.includes(piece.id)"
       :mistake="mistakes.includes(piece.id)"
       :locked="locked"
+      :tabbable="piece.id === focusedPieceId"
       :touchTool="touchTool"
       @pieceAction="(id, action) => emit('pieceAction', id, action)"
-      @pieceFocus="(id) => emit('pieceFocus', id)"
+      @pieceFocus="handlePieceFocus"
     />
   </div>
 </template>
@@ -94,6 +215,7 @@ function clueStyle(line: LineEval): Record<string, number> {
 .board-view {
   --cell: min((100vw - 2rem) / (var(--n) + 1), (100dvh - var(--chrome-h)) / (var(--n) + 1), 56px);
 
+  position: relative;
   display: grid;
   width: max-content;
   max-width: 100%;
