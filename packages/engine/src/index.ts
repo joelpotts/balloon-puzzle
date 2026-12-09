@@ -1,9 +1,23 @@
 /** Placeholder until the engine gets its first real export (BP-02). */
 export const ENGINE_PLACEHOLDER = 'engine';
 
+export { toAscii } from './ascii.js';
 export { buildBoard, tilingFromCells, validatePuzzle } from './board.js';
+export {
+  applyBatch,
+  applyMove,
+  emptyHistory,
+  pushBatch,
+  redo,
+  resetBatch,
+  undo,
+} from './history.js';
+export type { History, Move, MoveBatch } from './history.js';
 export { createRng } from './rng.js';
 export type { Rng } from './rng.js';
+export { computeTargets, evaluate, findMistakes, isSolved } from './rules.js';
+export type { Evaluation, LineEval, LineStatus } from './rules.js';
+export { decodeCode, encodeCode } from './serialize/shareCode.js';
 export { Mark } from './types.js';
 export type {
   Axis,
@@ -18,17 +32,3 @@ export type {
   Tier,
 } from './types.js';
 export { ENGINE_VERSION, FORMAT_VERSION, GENERATOR_VERSION } from './version.js';
-export { computeTargets, evaluate, findMistakes, isSolved } from './rules.js';
-export type { Evaluation, LineEval, LineStatus } from './rules.js';
-export {
-  applyBatch,
-  applyMove,
-  emptyHistory,
-  pushBatch,
-  redo,
-  resetBatch,
-  undo,
-} from './history.js';
-export type { History, Move, MoveBatch } from './history.js';
-export { decodeCode, encodeCode } from './serialize/shareCode.js';
-export { toAscii } from './ascii.js';
