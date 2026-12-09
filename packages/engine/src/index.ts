@@ -39,6 +39,8 @@ export {
   undo,
 } from './history.js';
 export type { History, Move, MoveBatch } from './history.js';
+export { neighbourPiece } from './navigation.js';
+export type { Cell, Neighbour, NeighbourDirection } from './navigation.js';
 export { createRng } from './rng.js';
 export type { Rng } from './rng.js';
 export { computeTargets, evaluate, findMistakes, isSolved } from './rules.js';

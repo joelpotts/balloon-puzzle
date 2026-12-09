@@ -211,6 +211,9 @@ export function resetBatch(marks: Marks): MoveBatch;
 export function undo(marks: Marks, h: History): { marks: Marks; history: History } | null;
 export function redo(marks: Marks, h: History): { marks: Marks; history: History } | null;
 
+// navigation (keyboard moves between pieces; shared by the web app and `balloons play`)
+export function neighbourPiece(b: Board, cell: Cell, dir: NeighbourDirection): { pieceId: number; cell: Cell } | null;
+
 // solver
 export type TechniqueId = 'line-empty-full' | 'line-saturation' | 'line-fit' | 'pair-subset'
   | 'pair-overlap' | 'triple-window' | 'band-sum' | 'contradiction';

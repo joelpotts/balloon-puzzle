@@ -79,6 +79,7 @@ describe('public API surface', () => {
         "isIsoDate",
         "isOffered",
         "isSolved",
+        "neighbourPiece",
         "nextStep",
         "parsePuzzleFile",
         "pushBatch",
