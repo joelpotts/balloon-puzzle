@@ -79,7 +79,7 @@ function handleClearAll(): void {
       </label>
     </fieldset>
 
-    <label class="setting">
+    <label class="setting-toggle">
       <input
         v-model="settings.sound"
         type="checkbox"
@@ -87,7 +87,7 @@ function handleClearAll(): void {
       Sound
     </label>
 
-    <label class="setting">
+    <label class="setting-toggle">
       <input
         v-model="settings.showTimer"
         type="checkbox"
@@ -155,7 +155,7 @@ h2 {
 
 .setting {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.25rem;
   margin: 0;
   padding: 0;
   border: 0;
@@ -166,7 +166,8 @@ legend {
   font-weight: 700;
 }
 
-label {
+.setting-toggle,
+fieldset label {
   display: flex;
   align-items: center;
   gap: 0.5rem;
