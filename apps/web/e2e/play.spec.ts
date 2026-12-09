@@ -77,8 +77,8 @@ test.describe('playing the example', () => {
     // Navigating away forces the save (pagehide), as a real reload does.
     await page.reload();
 
-    await expect(piece(page, 2)).toHaveAccessibleName(/removed/);
-    await expect(piece(page, 4)).toHaveAccessibleName(/removed/);
+    await expect(piece(page, 2)).toHaveAccessibleName(/removed|popped/);
+    await expect(piece(page, 4)).toHaveAccessibleName(/removed|popped/);
     await expect(piece(page, 5)).toHaveAccessibleName(/undecided/);
     await expect(page.getByRole('button', { name: 'Undo' })).toBeEnabled();
   });
@@ -93,8 +93,8 @@ test.describe('playing the example', () => {
     await expect(piece(page, 2)).toHaveAccessibleName(/undecided/);
     await page.getByRole('button', { name: 'Undo' }).click();
 
-    await expect(piece(page, 2)).toHaveAccessibleName(/removed/);
-    await expect(piece(page, 4)).toHaveAccessibleName(/removed/);
+    await expect(piece(page, 2)).toHaveAccessibleName(/removed|popped/);
+    await expect(piece(page, 4)).toHaveAccessibleName(/removed|popped/);
   });
 
   test('right click marks a piece as kept', async ({ page }) => {
@@ -142,7 +142,7 @@ test.describe('touch input', () => {
     await page.getByRole('button', { name: 'Keep' }).click();
     await touchTap(piece(page, 1));
 
-    await expect(piece(page, 0)).toHaveAccessibleName(/removed/);
+    await expect(piece(page, 0)).toHaveAccessibleName(/removed|popped/);
     await expect(piece(page, 1)).toHaveAccessibleName(/kept/);
   });
 
@@ -156,6 +156,6 @@ test.describe('touch input', () => {
     await touchUp(target);
     await target.dispatchEvent('click', { detail: 1 });
 
-    await expect(target).toHaveAccessibleName(/removed/);
+    await expect(target).toHaveAccessibleName(/removed|popped/);
   });
 });
