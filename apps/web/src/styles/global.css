@@ -4,6 +4,8 @@
   --page-fg: #1a1a1a;
   --accent: #1d4ed8;
   --board-bg: #e5e7eb;
+  /* Height reserved for header and page padding when sizing the board (BoardView). */
+  --chrome-h: 10rem;
   --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 
   color-scheme: light;
