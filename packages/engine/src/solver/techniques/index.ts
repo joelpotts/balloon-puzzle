@@ -1,4 +1,6 @@
-import type { TechniqueId, Technique, TechniqueEntry } from '../types.js';
+import type { SolverContext, Step, TechniqueId, Technique, TechniqueEntry } from '../types.js';
+import { bandSum } from './bandSum.js';
+import { PROPAGATION_MAX_LEVEL, findContradiction } from './contradiction.js';
 import { lineEmptyFull } from './lineEmptyFull.js';
 import { lineSaturation } from './lineSaturation.js';
 import { pairOverlap } from './pairOverlap.js';
@@ -6,9 +8,21 @@ import { pairSubset } from './pairSubset.js';
 import { tripleWindow } from './tripleWindow.js';
 
 /**
+ * T7, level 5 (PLAN.md §4). Defined here rather than in `contradiction.ts` because it
+ * propagates with this registry's level ≤ 3 techniques; importing the registry from there
+ * would create an import cycle.
+ */
+const contradiction: Technique = {
+  id: 'contradiction',
+  level: 5,
+  find: (ctx: SolverContext): Step | null =>
+    findContradiction(ctx, selectTechniques({ maxLevel: PROPAGATION_MAX_LEVEL })),
+};
+
+/**
  * Every technique in the order the solver tries it, cheapest level first. The order is part
- * of the generator's output: changing it bumps `GENERATOR_VERSION`. Later stories append their
- * entries at the right level (BP-12: band-sum and contradiction, both off by default).
+ * of the generator's output: changing it bumps `GENERATOR_VERSION`. New techniques go at the
+ * end of their level (PLAN.md §4).
  */
 export const TECHNIQUE_REGISTRY: readonly TechniqueEntry[] = [
   { technique: lineEmptyFull, defaultEnabled: true },
@@ -16,6 +30,10 @@ export const TECHNIQUE_REGISTRY: readonly TechniqueEntry[] = [
   { technique: pairSubset, defaultEnabled: true },
   { technique: pairOverlap, defaultEnabled: true },
   { technique: tripleWindow, defaultEnabled: true },
+  // OPEN-QUESTION Q16: band-sum stays opt-in until playtests show players use it.
+  { technique: bandSum, defaultEnabled: false },
+  // OPEN-QUESTION Q4: contradiction is opt-in; the grader enables it for Expert only (BP-13).
+  { technique: contradiction, defaultEnabled: false },
 ];
 
 /** The filters of `SolveOptions` that decide which techniques run. */

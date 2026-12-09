@@ -19,16 +19,25 @@ const RUN_COUNT = process.env.NIGHTLY ? 10_000 : 500;
 const TEST_TIMEOUT_MS = process.env.NIGHTLY ? 600_000 : 30_000;
 const MAX_SIZE = 6;
 
-/** Every technique except the experimental band-sum (BP-11 acceptance criteria). */
+/** Every technique, including the opt-in band-sum and contradiction (BP-12). */
 const SOUND_TECHNIQUES: TechniqueId[] = [
   'line-empty-full',
   'line-saturation',
   'pair-subset',
   'pair-overlap',
   'triple-window',
+  'band-sum',
   'contradiction',
 ];
-const WINDOW_TECHNIQUES: TechniqueId[] = ['pair-subset', 'pair-overlap', 'triple-window'];
+/** Techniques that must fire at least once with `SOUND_TECHNIQUES` for the test to mean anything. */
+const CHECKED_TECHNIQUES: TechniqueId[] = [
+  'pair-subset',
+  'pair-overlap',
+  'triple-window',
+  'contradiction',
+];
+/** Band-sum rarely gets a turn after T1–T5 on small boards, so it is also checked on its own. */
+const BAND_SUM_TECHNIQUES: TechniqueId[] = ['line-empty-full', 'line-saturation', 'band-sum'];
 
 interface Case {
   board: Board;
@@ -100,6 +109,34 @@ function expectUniqueSolutionWhenSolved(
   expect(marks.map((mark) => mark === Mark.KEPT)).toEqual(solutions[0]);
 }
 
+/**
+ * Checks the soundness property from partly decided marks with these techniques, and counts
+ * how often each technique fired.
+ */
+function countStepsWhileCheckingSoundness(
+  enabled: TechniqueId[],
+  seed: number,
+): Map<TechniqueId, number> {
+  const stepCounts = new Map<TechniqueId, number>();
+  fc.assert(
+    fc.property(cases, (testCase) => {
+      const startMarks = revealedMarks(testCase);
+      const solutions = allSolutions(testCase.board, startMarks);
+
+      const result = solveLogically(testCase.board, { enabled, startMarks });
+
+      expect(result.status).not.toBe('contradiction');
+      expectStepsAgreeWithSolutions(result.steps, solutions);
+      expectUniqueSolutionWhenSolved(result.status, result.marks, solutions);
+      for (const { technique } of result.steps) {
+        stepCounts.set(technique, (stepCounts.get(technique) ?? 0) + 1);
+      }
+    }),
+    { seed, numRuns: RUN_COUNT },
+  );
+  return stepCounts;
+}
+
 describe('solver soundness (PLAN.md §8 property 3)', () => {
   it(
     'only makes decisions that hold in every solution, from all-unknown',
@@ -124,29 +161,24 @@ describe('solver soundness (PLAN.md §8 property 3)', () => {
   it(
     'only makes decisions that hold in every solution, from partly decided marks',
     () => {
-      const stepCounts = new Map<TechniqueId, number>();
+      const stepCounts = countStepsWhileCheckingSoundness(SOUND_TECHNIQUES, 12);
 
-      fc.assert(
-        fc.property(cases, (testCase) => {
-          const startMarks = revealedMarks(testCase);
-          const solutions = allSolutions(testCase.board, startMarks);
-
-          const result = solveLogically(testCase.board, { enabled: SOUND_TECHNIQUES, startMarks });
-
-          expect(result.status).not.toBe('contradiction');
-          expectStepsAgreeWithSolutions(result.steps, solutions);
-          expectUniqueSolutionWhenSolved(result.status, result.marks, solutions);
-          for (const { technique } of result.steps) {
-            stepCounts.set(technique, (stepCounts.get(technique) ?? 0) + 1);
-          }
-        }),
-        { seed: 12, numRuns: RUN_COUNT },
-      );
-
-      // The property is only meaningful if every window technique actually fired.
-      for (const technique of WINDOW_TECHNIQUES) {
+      // The property is only meaningful if every non-trivial technique actually fired.
+      for (const technique of CHECKED_TECHNIQUES) {
         expect(stepCounts.get(technique) ?? 0, technique).toBeGreaterThan(0);
       }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    'only makes band-sum decisions that hold in every solution, with level-1 techniques only',
+    () => {
+      // With T1–T5 on, band-sum almost never gets a turn on boards this small, so it also
+      // runs without the window techniques to exercise it.
+      const stepCounts = countStepsWhileCheckingSoundness(BAND_SUM_TECHNIQUES, 13);
+
+      expect(stepCounts.get('band-sum') ?? 0).toBeGreaterThan(0);
     },
     TEST_TIMEOUT_MS,
   );
