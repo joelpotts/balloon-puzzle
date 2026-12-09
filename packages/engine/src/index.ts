@@ -3,6 +3,10 @@ export { buildBoard, tilingFromCells, validatePuzzle } from './board.js';
 export { PROFILES } from './generator/profiles.js';
 export type { ShapeWeight, SizeProfile } from './generator/profiles.js';
 export { randomTiling } from './generator/tiling.js';
+export { grade, gradeFromSteps } from './grader.js';
+export type { Grade, GradeOptions } from './grader.js';
+export { LEVEL_WEIGHTS, TIER_RULES } from './grading.js';
+export type { GradeStats, TierRule } from './grading.js';
 export {
   applyBatch,
   applyMove,
