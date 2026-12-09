@@ -39,3 +39,5 @@ export { nextStep, solveLogically } from './solver/logical.js';
 export type { LogicalResult, SolveOptions, Step, TechniqueId } from './solver/types.js';
 export { MAX_PUZZLE_JSON_BYTES, parsePuzzleFile, toPuzzleFile } from './serialize/puzzleFile.js';
 export type { ParsedPuzzleFile, PuzzleFile, PuzzleFileMeta } from './serialize/puzzleFile.js';
+export { countSolutions } from './solver/complete.js';
+export type { CountSolutionsOptions, CountSolutionsResult } from './solver/complete.js';
