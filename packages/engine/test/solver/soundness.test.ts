@@ -15,6 +15,8 @@ import { randomBoard } from '../helpers/randomBoard.js';
 
 /** PLAN.md §8: 500 runs in CI, 10,000 in the nightly run (`NIGHTLY=1`). */
 const RUN_COUNT = process.env.NIGHTLY ? 10_000 : 500;
+/** The nightly run takes tens of seconds per property, far past Vitest's 5 s default. */
+const TEST_TIMEOUT_MS = process.env.NIGHTLY ? 600_000 : 30_000;
 const MAX_SIZE = 6;
 
 /** Every technique except the experimental band-sum (BP-11 acceptance criteria). */
@@ -99,45 +101,53 @@ function expectUniqueSolutionWhenSolved(
 }
 
 describe('solver soundness (PLAN.md §8 property 3)', () => {
-  it('only makes decisions that hold in every solution, from all-unknown', () => {
-    fc.assert(
-      fc.property(cases, ({ board }) => {
-        const startMarks = board.puzzle.pieces.map(() => Mark.UNKNOWN);
-        const solutions = allSolutions(board, startMarks);
+  it(
+    'only makes decisions that hold in every solution, from all-unknown',
+    () => {
+      fc.assert(
+        fc.property(cases, ({ board }) => {
+          const startMarks = board.puzzle.pieces.map(() => Mark.UNKNOWN);
+          const solutions = allSolutions(board, startMarks);
 
-        const result = solveLogically(board, { enabled: SOUND_TECHNIQUES });
+          const result = solveLogically(board, { enabled: SOUND_TECHNIQUES });
 
-        expect(result.status).not.toBe('contradiction');
-        expectStepsAgreeWithSolutions(result.steps, solutions);
-        expectUniqueSolutionWhenSolved(result.status, result.marks, solutions);
-      }),
-      { seed: 11, numRuns: RUN_COUNT },
-    );
-  });
+          expect(result.status).not.toBe('contradiction');
+          expectStepsAgreeWithSolutions(result.steps, solutions);
+          expectUniqueSolutionWhenSolved(result.status, result.marks, solutions);
+        }),
+        { seed: 11, numRuns: RUN_COUNT },
+      );
+    },
+    TEST_TIMEOUT_MS,
+  );
 
-  it('only makes decisions that hold in every solution, from partly decided marks', () => {
-    const windowStepCounts = new Map<TechniqueId, number>();
+  it(
+    'only makes decisions that hold in every solution, from partly decided marks',
+    () => {
+      const stepCounts = new Map<TechniqueId, number>();
 
-    fc.assert(
-      fc.property(cases, (testCase) => {
-        const startMarks = revealedMarks(testCase);
-        const solutions = allSolutions(testCase.board, startMarks);
+      fc.assert(
+        fc.property(cases, (testCase) => {
+          const startMarks = revealedMarks(testCase);
+          const solutions = allSolutions(testCase.board, startMarks);
 
-        const result = solveLogically(testCase.board, { enabled: SOUND_TECHNIQUES, startMarks });
+          const result = solveLogically(testCase.board, { enabled: SOUND_TECHNIQUES, startMarks });
 
-        expect(result.status).not.toBe('contradiction');
-        expectStepsAgreeWithSolutions(result.steps, solutions);
-        expectUniqueSolutionWhenSolved(result.status, result.marks, solutions);
-        for (const { technique } of result.steps) {
-          windowStepCounts.set(technique, (windowStepCounts.get(technique) ?? 0) + 1);
-        }
-      }),
-      { seed: 12, numRuns: RUN_COUNT },
-    );
+          expect(result.status).not.toBe('contradiction');
+          expectStepsAgreeWithSolutions(result.steps, solutions);
+          expectUniqueSolutionWhenSolved(result.status, result.marks, solutions);
+          for (const { technique } of result.steps) {
+            stepCounts.set(technique, (stepCounts.get(technique) ?? 0) + 1);
+          }
+        }),
+        { seed: 12, numRuns: RUN_COUNT },
+      );
 
-    // The property is only meaningful if every window technique actually fired.
-    for (const technique of WINDOW_TECHNIQUES) {
-      expect(windowStepCounts.get(technique) ?? 0, technique).toBeGreaterThan(0);
-    }
-  });
+      // The property is only meaningful if every window technique actually fired.
+      for (const technique of WINDOW_TECHNIQUES) {
+        expect(stepCounts.get(technique) ?? 0, technique).toBeGreaterThan(0);
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
 });
