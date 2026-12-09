@@ -24,6 +24,7 @@ export const balloonsTheme: Theme = {
       'Use the arrow keys to move between balloons. Space or Enter pops a balloon or puts it back. ' +
       'K or full stop marks a balloon as kept. Backspace clears a balloon. ' +
       'Tab leaves the board for the list of clues. Press question mark for all keyboard shortcuts.',
+    streakGlyph: '🔥',
   },
   tokens: {
     '--page-bg': '#f8fafc',
