@@ -53,6 +53,11 @@ Enabled only when `solution` is known. Flow (PLAN §3.9):
 
 - If `nextStep` returns `null` (stuck; shouldn't happen for generated puzzles), show "No simple step found. Try Check."
 
+## Existing code (as built in BP-25)
+- `Toolbar.vue` has empty `check` and `hint` slots for this story's buttons.
+- The timer is not built: `elapsedMs` is saved and restored but never advances.
+- Hints and checks must increment `hintsUsed` / `checksUsed` in `useGameStore` and go through its save path (`scheduleSave`, or `flushSave()` when leaving).
+
 ## Acceptance criteria
 - [ ] Timer unit tests with fake timers and a mocked `visibilityState` (pauses when hidden, freezes at the win).
 - [ ] `explain` snapshot tests for every technique, using the BP-11/12 fixtures plus example5's first step.

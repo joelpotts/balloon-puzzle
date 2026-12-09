@@ -36,6 +36,9 @@ The home screen for free play, plus the settings screen.
 ### Store integration
 `useGameStore.load` accepts optional `{ solution, grade }` so that freshly generated puzzles don't run `analyse` again.
 
+## Existing code (as built in BP-25)
+- `WinDialog.vue`'s "New puzzle" and "Home" buttons both go to `#/` for now. Point "New puzzle" at the new-puzzle flow.
+
 ## Acceptance criteria
 - [ ] Component tests: offered/disabled combinations; ImportCodeField parsing (bare code, hash URL, full URL, garbage).
 - [ ] E2E: pick 6×6 easy, Start, a puzzle appears, and the URL is `#/p/<code>`; going back home shows ContinueCard; Continue restores the marks.

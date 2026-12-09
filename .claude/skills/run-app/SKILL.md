@@ -21,6 +21,12 @@ curl -s -o /dev/null -w "%{http_code}\n" --retry 30 --retry-connrefused --retry-
 
 The dev server reloads on save, so you can keep it running while you edit. **Stop it when you're done** (stop the background task); don't leave it running at the end of your turn.
 
+A server started inside a git worktree keeps running after the worktree is removed, and then blocks port 5173 for everyone. Before you finish, check nothing of yours is still listening:
+```sh
+lsof -nP -iTCP -sTCP:LISTEN | grep -E ':(5173|4173|51[0-9][0-9])' || echo "no dev servers"
+```
+For any match, check whose it is (`lsof -p <pid> -a -d cwd`). Stop it only if its folder is your checkout or worktree; otherwise leave it and mention it.
+
 If Chromium is missing: `pnpm --filter @game/web exec playwright install chromium`.
 
 ## 2. Look at pages

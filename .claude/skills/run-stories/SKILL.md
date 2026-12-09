@@ -147,6 +147,12 @@ git worktree remove <worktree path>
 # The Agent tool also creates a throwaway branch worktree-agent-<id>. Delete it only if main already contains it:
 git merge-base --is-ancestor worktree-agent-<id> main && git branch -D worktree-agent-<id>
 ```
+Then check for dev servers the agents left running (they outlive their worktree and block port 5173):
+```sh
+for pid in $(lsof -tiTCP -sTCP:LISTEN 2>/dev/null); do lsof -p "$pid" -a -d cwd -Fn | grep -q '/.claude/worktrees/' && echo "leftover: $pid $(lsof -p "$pid" -a -d cwd -Fn | tail -1)"; done
+```
+Stop a leftover only if its folder is one of this run's worktrees.
+
 **Keep** the `bp-NN-*` branches. If a worktree has uncommitted changes, `git worktree remove` refuses: look at what's there before deciding, and never use `--force` without telling the user.
 
 ## 9. Report to the user

@@ -50,6 +50,12 @@ Global shortcuts fire only while focus is inside PlayView and not in a text inpu
 ### Focus visibility
 A `:focus-visible` ring of 3 px with contrast ≥ 3:1 against both the piece and the board background.
 
+## Existing code (as built in BP-24/BP-25)
+- `PieceView` turns pointer input into `pieceAction` (`'primary' | 'secondary'`); a keyboard Enter/Space click arrives as a click with `detail === 0` and is always primary. Emit `pieceAction` directly for the keyboard actions instead of synthesising clicks.
+- Every piece is still a tab stop: roving tabindex and the board's instructions `aria-describedby` are yours to build.
+- `ModalDialog.vue` wraps a native `<dialog>` (built-in focus trap). `WinDialog` focuses its "Solved!" heading (`tabindex="-1"`). The win is not announced yet: wire `useAnnouncer` here.
+- Store: `useGameStore` has `act(piece, action)`, `undo`, `redo`, `reset`, getters `canUndo`, `canRedo`, `canReset`, `locked`, `solved`, `evaluation`.
+
 ## Acceptance criteria
 - [ ] Unit tests for the navigation function (`nextFocusPiece(board, cursor, direction)`, a pure helper in `src/a11y/navigation.ts`) on example5 and a 12×12 with large pieces, covering the round-trip property (right then left returns to the same piece when possible).
 - [ ] E2E: solve example5 **keyboard-only** (Tab into the board, arrows, Space) and reach the win dialog, in desktop-chromium.

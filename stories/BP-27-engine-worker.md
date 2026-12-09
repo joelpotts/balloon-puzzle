@@ -43,6 +43,9 @@ Run the heavy engine calls (generation, uniqueness check, grading) off the main 
 ### CSP
 `worker-src 'self'` (already set in BP-23, as in PLAN §6.11; verify the production build works).
 
+## Existing code (as built in BP-25)
+- `gameStore.ts` computes the solution with `solveOnMainThread` (boards of ≤ 60 pieces, `countSolutions` with `nodeLimit` 100,000; otherwise `null`). Replace it with the worker call and drop the 60-piece cap.
+
 ## Acceptance criteria
 - [ ] Unit tests for the RPC client with a fake Worker: id matching, error propagation, cancel rejects pending calls, timeout.
 - [ ] E2E: open the example code; Check and Hint become enabled after analysis. Open a crafted non-unique code (generate one in the test from a 2×2 of 1×1s with all targets 1: `encodeCode` in Node during test setup) and the banner shows.
