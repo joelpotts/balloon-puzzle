@@ -72,8 +72,16 @@ Players get one shared puzzle a day from the static files, with results, streaks
   - **month, year and leap-day boundaries**
   - a **DST change week** (Europe/Amsterdam): run with `TZ=Europe/Amsterdam` in a dedicated Vitest project
 - [ ] `todayLocal` tests with mocked `Date` at 23:59 and 00:01 local in UTC+1 and UTC−8 (fake timers plus `TZ` env).
-- [ ] E2E with a mocked date (`page.clock`) and fixture daily files served from `public/daily` test fixtures:
+- [ ] E2E with a mocked date (`page.clock`) and fixture daily files (a Playwright route serves `packages/cli/test/fixtures/daily/`; nothing is added under `public/daily/`):
   - play today's daily → solve → result recorded → streak shows 1
   - advance the clock one day → the DailyCard shows the new puzzle
   - a missing file shows the message
 - [ ] Opening a future date URL redirects to today.
+
+## As built (BP-30)
+- `src/daily/`: `localDate.ts` (`todayLocal`, `useToday`), `dailyResults.ts` (streak and stats maths, storage validation), `dailyRepository.ts`, `dailyRoute.ts` (`resolveDailyRoute`), `useDailyPuzzle.ts` (loads the file into the game store and records the win), `monthCalendar.ts`, `formatDaily.ts`.
+- `useDailyStore` holds `results`, `manifest`, `today` and the getters `todayResult`, `currentStreak`, `maxStreak` and `solvedCount`. `recordWin` takes `completedAt`, so `completedOnDay` also holds for a finished save that is reopened later.
+- `useGameStore().load` takes `options.solution` (a daily's solution): Check and Hint work and `analysis.status` stays `idle`.
+- `ThemeStrings.streakGlyph` is new, in every theme. `WinDialog` shows the daily streak after a daily win.
+- Time-zone tests are `*.tz.test.ts`, run only by the `web-tz` Vitest project (`apps/web/vitest.tz.config.ts`, `TZ=Europe/Amsterdam`; the `todayLocal` tests set `Etc/GMT-1` and `Etc/GMT+8` themselves).
+- Before `DAILY_EPOCH` (Q9) the Home card says "Today's puzzle isn't available yet" and shows no number.

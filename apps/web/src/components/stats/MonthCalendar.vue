@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { WEEKDAY_NAMES } from '../../daily/formatDaily';
-import type { CalendarDay, CalendarDayStatus, CalendarWeek } from '../../daily/monthCalendar';
+import type { CalendarDayStatus, CalendarWeek } from '../../daily/monthCalendar';
 
 interface Props {
   weeks: CalendarWeek[];
@@ -26,10 +26,6 @@ const STATUS_TEXT: Record<CalendarDayStatus, string> = {
   open: 'not solved yet',
   unavailable: 'no puzzle',
 };
-
-function labelOf(day: CalendarDay): string {
-  return `${day.date}, ${STATUS_TEXT[day.status]}`;
-}
 </script>
 
 <template>
@@ -68,10 +64,10 @@ function labelOf(day: CalendarDay): string {
             <RouterLink
               v-if="day.isPlayable"
               :to="`/daily/${day.date}`"
-              :aria-label="labelOf(day)"
             >
               {{ day.dayOfMonth }}
               <span aria-hidden="true">{{ STATUS_SYMBOL[day.status] }}</span>
+              <span class="visually-hidden">{{ day.date }}, {{ STATUS_TEXT[day.status] }}</span>
             </RouterLink>
             <span v-else>{{ day.dayOfMonth }}</span>
           </td>
