@@ -10,13 +10,17 @@ export interface Rng {
   weighted<T>(xs: readonly { item: T; weight: number }[]): T;
   /** Shuffles in place with Fisher–Yates and returns the same array. */
   shuffle<T>(xs: T[]): T[];
-  /** An independent stream, `createRng(seed + "/" + label)`. Does not consume from this stream. */
+  /**
+   * An independent stream, `createRng(seed + "/" + label)`. Does not consume from this stream.
+   * The label uses the seed alphabet, but the derived seed may exceed 64 characters.
+   */
   fork(label: string): Rng;
 }
 
 type StateWords = readonly [number, number, number, number];
 
 const SEED_PATTERN = /^[A-Za-z0-9:_./#-]{0,64}$/;
+const FORK_LABEL_PATTERN = /^[A-Za-z0-9:_./#-]*$/;
 const FORK_SEPARATOR = '/';
 const WARM_UP_OUTPUTS = 12;
 const TWO_POW_32 = 0x100000000;
@@ -68,8 +72,13 @@ function createSfc32(seedWords: StateWords): () => number {
   };
 }
 
+/** True when the seed is 0-64 characters from `A-Z a-z 0-9 : _ . / # -` (PLAN.md §3.5). */
+export function isValidSeed(seed: string): boolean {
+  return SEED_PATTERN.test(seed);
+}
+
 function assertValidSeed(functionName: string, seed: string): void {
-  if (!SEED_PATTERN.test(seed)) {
+  if (!isValidSeed(seed)) {
     throw new RangeError(
       `${functionName}: seed must be 0-64 characters from A-Z a-z 0-9 : _ . / # -`,
     );
@@ -87,6 +96,14 @@ function assertValidSeed(functionName: string, seed: string): void {
  */
 export function createRng(seed: string): Rng {
   assertValidSeed('createRng', seed);
+  return createRngFromCheckedSeed(seed);
+}
+
+/**
+ * The body of `createRng`, for a seed that is already known to be safe. Forks come here so that
+ * a 64-character seed can still fork (`<seed>/attempt#12/tiling` is longer than 64 characters).
+ */
+function createRngFromCheckedSeed(seed: string): Rng {
   const nextU32 = createSfc32(hashSeed(seed));
   for (let i = 0; i < WARM_UP_OUTPUTS; i++) {
     nextU32();
@@ -146,7 +163,10 @@ export function createRng(seed: string): Rng {
   }
 
   function fork(label: string): Rng {
-    return createRng(seed + FORK_SEPARATOR + label);
+    if (!FORK_LABEL_PATTERN.test(label)) {
+      throw new RangeError('rng.fork: label must use only A-Z a-z 0-9 : _ . / # -');
+    }
+    return createRngFromCheckedSeed(seed + FORK_SEPARATOR + label);
   }
 
   return { nextU32, int, pick, weighted, shuffle, fork };

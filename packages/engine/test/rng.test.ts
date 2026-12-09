@@ -204,7 +204,17 @@ describe('Rng.fork', () => {
     expect(parent.fork('x').nextU32()).not.toBe(parent.fork('y').nextU32());
   });
 
-  it('rejects a label that makes the seed invalid', () => {
+  it('rejects a label with characters outside the seed alphabet', () => {
     expect(() => createRng('parent').fork('bad label')).toThrow(RangeError);
+  });
+
+  it('forks a 64-character seed even though the derived seed is longer', () => {
+    const longSeed = 'x'.repeat(64);
+
+    const forked = createRng(longSeed).fork('attempt#2000').fork('tiling');
+
+    expect(forked.nextU32()).toBe(
+      createRng(longSeed).fork('attempt#2000').fork('tiling').nextU32(),
+    );
   });
 });
