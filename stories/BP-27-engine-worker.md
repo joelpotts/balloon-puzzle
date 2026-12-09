@@ -41,7 +41,7 @@ Run the heavy engine calls (generation, uniqueness check, grading) off the main 
 3. Remove BP-25's main-thread `countSolutions` fallback.
 
 ### CSP
-`worker-src 'self' blob:` (already set in BP-23; verify the production build works).
+`worker-src 'self'` (already set in BP-23, as in PLAN §6.11; verify the production build works).
 
 ## Acceptance criteria
 - [ ] Unit tests for the RPC client with a fake Worker: id matching, error propagation, cancel rejects pending calls, timeout.

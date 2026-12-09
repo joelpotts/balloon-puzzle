@@ -60,7 +60,7 @@ Create empty `useGameStore`, `useDailyStore` and `useSettingsStore` with typed s
 - **`plain` theme:** neutral words (`piece`, `remove`, `removed`, `keep`, `kept`, appTitle "Balloons"), a `PieceSkin` that's a simple rounded rectangle, and share glyphs `■ □ ?`.
 
 ### Security and privacy (PLAN §6.11)
-- CSP `<meta http-equiv="Content-Security-Policy">` in `index.html`: `default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'`. Adjust only if the Vite dev server needs it, and keep production strict.
+- CSP `<meta http-equiv="Content-Security-Policy">` in `index.html`: `default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'`. Adjust only if the Vite dev server needs it, and keep production strict.
 - System font stack only (no web fonts, no CDNs).
 
 ### Lint

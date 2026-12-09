@@ -29,8 +29,17 @@ const namingConvention = [
     modifiers: ['requiresQuotes'],
     format: null,
   },
-  { selector: ['objectLiteralProperty', 'typeProperty'], format: ['camelCase', 'UPPER_CASE'] },
+  {
+    selector: ['objectLiteralProperty', 'typeProperty'],
+    // PascalCase: Vue component props such as a theme's `PieceSkin`.
+    format: ['camelCase', 'UPPER_CASE', 'PascalCase'],
+  },
 ];
+
+/** esquery regex matching the theme words as whole words, any case. */
+const THEME_WORDS = String.raw`/\b(balloons?|pop|popped)\b/i`;
+const THEME_WORDS_MESSAGE =
+  'Theme words ("balloon", "pop", "popped") belong in apps/web/src/themes/. Use useTheme().strings.';
 
 const engineForbiddenGlobals = [
   'window',
@@ -207,6 +216,32 @@ export default defineConfig(
             },
           ],
         },
+      ],
+    },
+  },
+
+  // Theme seam: theme words live in apps/web/src/themes/ only (CLAUDE.md "Web app rules").
+  // Replaces the base `no-restricted-syntax` list for these files, so the enum rule is repeated.
+  {
+    files: ['apps/web/src/**/*.{ts,vue}'],
+    ignores: ['apps/web/src/themes/**', 'apps/web/src/**/*.test.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        { selector: 'TSEnumDeclaration', message: 'Use an `as const` object instead of an enum.' },
+        { selector: `Literal[value=${THEME_WORDS}]`, message: THEME_WORDS_MESSAGE },
+        { selector: `TemplateElement[value.raw=${THEME_WORDS}]`, message: THEME_WORDS_MESSAGE },
+      ],
+    },
+  },
+  {
+    files: ['apps/web/src/**/*.vue'],
+    ignores: ['apps/web/src/themes/**'],
+    rules: {
+      'vue/no-restricted-syntax': [
+        'error',
+        { selector: `VText[value=${THEME_WORDS}]`, message: THEME_WORDS_MESSAGE },
+        { selector: `VLiteral[value=${THEME_WORDS}]`, message: THEME_WORDS_MESSAGE },
       ],
     },
   },

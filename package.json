@@ -8,7 +8,7 @@
   },
   "scripts": {
     "build": "tsc -b packages/engine packages/cli",
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -b && pnpm --filter @game/web typecheck",
     "lint": "eslint . && prettier --check .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",

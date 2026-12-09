@@ -1,0 +1,21 @@
+import type { Theme } from './types';
+
+/** Theme ids the app knows, each loaded on demand. */
+export const THEME_LOADERS = {
+  plain: () => import('./plain').then((module) => module.plainTheme),
+} as const satisfies Record<string, () => Promise<Theme>>;
+
+export type ThemeId = keyof typeof THEME_LOADERS;
+
+/** The theme used until another one is chosen. */
+export const DEFAULT_THEME_ID: ThemeId = 'plain';
+
+/** Whether `value` names a registered theme. */
+export function isThemeId(value: unknown): value is ThemeId {
+  return typeof value === 'string' && value in THEME_LOADERS;
+}
+
+/** Loads a theme by id. */
+export function loadTheme(id: ThemeId): Promise<Theme> {
+  return THEME_LOADERS[id]();
+}
