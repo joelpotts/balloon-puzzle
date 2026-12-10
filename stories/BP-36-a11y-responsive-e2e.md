@@ -60,6 +60,9 @@ Verify that each exists, and add the missing ones:
 
 - BP-30: check the Stats calendar (links with hidden text per day state), `DailyUnavailable` (`role="alert"`) and the loading message (`role="status"`). The Home DailyCard offers Play even when the day's file is missing; the player only learns it after opening it.
 
+- BP-31: audit "Share result" / "Share puzzle" (win dialog and toolbar), `ShareFallbackDialog` (read-only textarea, opens on top of the win dialog) and the "Copied!" status (visible note under the toolbar, plus a `role="status"` inside the win dialog because the page behind a modal is inert). The toolbar has no overflow menu yet.
+- BP-37: `UpdateBanner.vue` only appears when a new service worker is waiting, so axe has never seen it: check its contrast (white on accent) and announcement.
+
 ## Acceptance criteria
 - [ ] `docs/a11y-audit.md` committed, with all serious issues fixed, or ticketed with a justification.
 - [ ] All E2E scenarios above present and green in CI across the three Playwright projects.
