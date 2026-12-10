@@ -4,6 +4,8 @@ import type { ComputedRef, Ref } from 'vue';
 import type { Step } from '@game/engine';
 
 import { moveAnnouncement } from '../a11y/announcements';
+import { NO_HIGHLIGHT, highlightFromStep } from '../components/board/boardHighlight';
+import type { BoardHighlight } from '../components/board/boardHighlight';
 import type { PieceAction } from '../components/board/pieceAction';
 import { useAnnouncer } from '../composables/useAnnouncer';
 import { useTheme } from '../composables/useTheme';
@@ -44,7 +46,7 @@ export interface UseTutorial {
   prompt: ComputedRef<string | null>;
   /** "Step 2 of 5", or `null` once solved. */
   progress: ComputedRef<string | null>;
-  highlight: ComputedRef<{ lines: number[]; pieces: number[] }>;
+  highlight: ComputedRef<BoardHighlight>;
   /** What a touch tap does for the open step. */
   touchTool: ComputedRef<PieceAction>;
   /** The piece a wrong move is on until it is taken back, as a list for `BoardView`. */
@@ -83,10 +85,9 @@ export function useTutorial(): UseTutorial {
       ? null
       : `Step ${Math.min(completedStepCount(plan, game.marks) + 1, plan.length)} of ${plan.length}`,
   );
-  const highlight = computed(() => ({
-    lines: step.value?.lines ?? [],
-    pieces: step.value?.decisions.map(({ piece }) => piece) ?? [],
-  }));
+  const highlight = computed(() =>
+    step.value === null ? NO_HIGHLIGHT : highlightFromStep(board, game.marks, step.value),
+  );
   const touchTool = computed<PieceAction>(() =>
     stepNeedsKeep(step.value) ? 'secondary' : 'primary',
   );

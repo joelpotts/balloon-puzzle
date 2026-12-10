@@ -4,46 +4,24 @@ import { computed, ref, watch } from 'vue';
 import { Mark } from '@game/engine';
 
 import type { PieceSkinProps } from '../types';
-import { BUBBLE_PALETTE } from './palette';
 import { useMotionReduced } from '../../composables/useMotionReduced';
 
-const { width, height, state, paletteIndex, highlighted, mistake } = defineProps<PieceSkinProps>();
-
-/** Drawing units per grid cell; the SVG scales to whatever size the parent gives it. */
-const UNIT = 40;
-/** Gap between the piece edge and the bubble, so neighbouring bubbles do not touch. */
-const BUBBLE_INSET = 4;
-/** Corner radius as a share of the shorter side. */
-const CORNER_SHARE = 0.25;
-const CREASE_INSET = 10;
-/** Where the shine sits inside the bubble, as shares of its width and height. */
-const SHINE_X_SHARE = 0.28;
-const SHINE_Y_SHARE = 0.25;
+// A bubble always has its ink border, so `outlined` changes nothing here.
+const { state } = defineProps<PieceSkinProps>();
 
 type Transition = 'press' | 'inflate' | null;
 
 const isReduced = useMotionReduced();
 const transition = ref<Transition>(null);
 
-const boxWidth = computed(() => width * UNIT);
-const boxHeight = computed(() => height * UNIT);
-const bubbleWidth = computed(() => boxWidth.value - BUBBLE_INSET * 2);
-const bubbleHeight = computed(() => boxHeight.value - BUBBLE_INSET * 2);
-const centerX = computed(() => boxWidth.value / 2);
-const centerY = computed(() => boxHeight.value / 2);
-const cornerRadius = computed(() => Math.min(bubbleWidth.value, bubbleHeight.value) * CORNER_SHARE);
-const fill = computed(() => BUBBLE_PALETTE[paletteIndex % BUBBLE_PALETTE.length]);
 const isRemoved = computed(() => state === Mark.REMOVED);
 const isKept = computed(() => state === Mark.KEPT);
-const outlineDash = computed(() => (isRemoved.value ? '5 4' : undefined));
+// A pressed bubble has no body once the press is over; `PieceView` draws its outline.
+const showBody = computed(() => !isRemoved.value || transition.value === 'press');
 const bodyClasses = computed(() => ({
-  'body--pressed': isRemoved.value,
-  'body--press': transition.value === 'press',
-  'body--inflate': transition.value === 'inflate',
+  'body--kept': isKept.value,
+  [`body--${transition.value}`]: transition.value !== null,
 }));
-const shineX = computed(() => BUBBLE_INSET + bubbleWidth.value * SHINE_X_SHARE);
-const shineY = computed(() => BUBBLE_INSET + bubbleHeight.value * SHINE_Y_SHARE);
-const badgeTransform = computed(() => `translate(${boxWidth.value - 20} 2)`);
 
 watch(
   () => state,
@@ -58,109 +36,53 @@ watch(
 </script>
 
 <template>
-  <svg
+  <div
     :class="['bubble-skin', { 'bubble-skin--reduced': isReduced }]"
-    :viewBox="`0 0 ${boxWidth} ${boxHeight}`"
-    preserveAspectRatio="none"
     aria-hidden="true"
   >
-    <g :class="['body', bodyClasses]">
-      <rect
-        :x="BUBBLE_INSET"
-        :y="BUBBLE_INSET"
-        :width="bubbleWidth"
-        :height="bubbleHeight"
-        :rx="cornerRadius"
-        :fill="fill"
-        fill-opacity="0.55"
-        stroke="currentColor"
-        stroke-width="2"
-        :stroke-dasharray="outlineDash"
-        vector-effect="non-scaling-stroke"
-      />
-      <ellipse
-        v-if="!isRemoved"
-        class="shine"
-        :cx="shineX"
-        :cy="shineY"
-        :rx="bubbleWidth * 0.14"
-        :ry="bubbleHeight * 0.08"
-        :transform="`rotate(-35 ${shineX} ${shineY})`"
-        fill="#fff"
-        fill-opacity="0.8"
-      />
-      <circle
-        v-if="isKept"
-        :cx="centerX"
-        :cy="centerY"
-        r="7"
-        fill="#134e4a"
-        stroke="#fff"
-        stroke-width="2.5"
-        vector-effect="non-scaling-stroke"
-      />
-    </g>
-    <line
-      v-if="isRemoved"
-      class="crease"
-      :x1="BUBBLE_INSET + CREASE_INSET"
-      :x2="boxWidth - BUBBLE_INSET - CREASE_INSET"
-      :y1="centerY"
-      :y2="centerY"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      vector-effect="non-scaling-stroke"
-    />
-    <rect
-      v-if="highlighted"
-      x="1"
-      y="1"
-      :width="boxWidth - 2"
-      :height="boxHeight - 2"
-      rx="10"
-      fill="none"
-      stroke="var(--accent)"
-      stroke-width="4"
-      stroke-dasharray="9 5"
-      vector-effect="non-scaling-stroke"
-    />
-    <g
-      v-if="mistake"
-      class="mistake-badge"
-      :transform="badgeTransform"
+    <div
+      v-if="showBody"
+      :class="['body', bodyClasses]"
     >
-      <path
-        d="M9 1 L18 17 L0 17 Z"
-        fill="#fff"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linejoin="round"
-      />
-      <path
-        d="M9 6 V12 M9 14 V15"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-      />
-    </g>
-  </svg>
+      <span class="shine" />
+    </div>
+  </div>
 </template>
 
 <style scoped>
 /* Animation length matches the theme's `removeAnimationMs` (200). */
 .bubble-skin {
-  overflow: visible;
+  position: absolute;
+  inset: var(--piece-inset, 3px);
+  container-type: size;
 }
 
 .body {
-  transform-box: fill-box;
-  transform-origin: center;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 2px solid var(--color-ink);
+  border-radius: var(--piece-radius, 999px);
+  background: radial-gradient(circle at 35% 35%, #fff 0 3px, #bfe7ff 4px);
 }
 
-/* Pressed bubbles keep 30% of their height. */
-.body--pressed {
-  transform: scaleY(0.3);
+/* Kept: stripes and a thicker border, so it differs from undecided in grayscale. */
+.body--kept {
+  border-width: 3px;
+  background: repeating-linear-gradient(45deg, #bfe7ff 0 5px, #7fc8f5 5px 10px);
+}
+
+.shine {
+  position: absolute;
+  top: 14%;
+  left: 16%;
+  width: 26cqmin;
+  height: 14cqmin;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 80%);
+  transform: rotate(-30deg);
 }
 
 .body--press {
@@ -171,7 +93,10 @@ watch(
   animation: inflate 150ms ease-out;
 }
 
-.bubble-skin--reduced .body--press,
+.bubble-skin--reduced .body--press {
+  animation: fade-out 120ms linear forwards;
+}
+
 .bubble-skin--reduced .body--inflate {
   animation: fade-in 120ms linear;
 }
@@ -179,18 +104,22 @@ watch(
 @keyframes press {
   from {
     transform: scaleY(1);
+    opacity: 1;
   }
   to {
     transform: scaleY(0.3);
+    opacity: 0;
   }
 }
 
 @keyframes inflate {
   from {
     transform: scaleY(0.3);
+    opacity: 0;
   }
   to {
     transform: scaleY(1);
+    opacity: 1;
   }
 }
 
@@ -200,6 +129,15 @@ watch(
   }
   to {
     opacity: 1;
+  }
+}
+
+@keyframes fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
   }
 }
 </style>

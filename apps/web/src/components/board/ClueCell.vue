@@ -35,44 +35,48 @@ const badge = computed(() => clueBadge(display.value));
 </template>
 
 <style scoped>
+/* A small box with the target and, under it, the status tag. The status never rests on colour:
+   exact is inverted (ink fill), under and kept-too-many are hatched, and each has its own tag. */
 .clue-cell {
   position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  border-radius: 0.25rem;
-  font-size: max(0.75rem, calc(var(--cell) * 0.45));
+  margin: 2px;
+  border: var(--border);
+  border-radius: 6px;
+  background: var(--color-paper);
+  color: var(--color-ink);
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
+.clue-target {
+  font-size: clamp(0.6875rem, calc(var(--cell) * 0.37), 1.25rem);
+}
+
 .clue-badge {
-  position: absolute;
-  top: 0;
-  right: 1px;
-  font-size: max(0.625rem, calc(var(--cell) * 0.24));
-  font-weight: 600;
+  font-size: clamp(0.625rem, calc(var(--cell) * 0.27), 0.8125rem);
   white-space: nowrap;
 }
 
 .clue-cell--exact {
-  color: var(--clue-ok);
+  background: var(--color-ink);
+  color: var(--color-paper);
 }
 
-.clue-cell--under {
-  color: var(--clue-bad);
-}
-
+.clue-cell--under,
 .clue-cell--brokenKept {
-  color: var(--clue-bad);
-  outline: 2px solid var(--clue-bad);
-  outline-offset: -2px;
+  background: var(--hatch-warning);
 }
 
+/* Part of the hint: a highlight ring and an ink ring round the box, above its neighbours. */
 .clue-cell--highlighted {
-  background: var(--board-bg);
-  outline: 3px solid var(--accent);
-  outline-offset: -3px;
+  z-index: 2;
+  box-shadow:
+    0 0 0 3px var(--color-highlight),
+    0 0 0 5px var(--color-ink);
 }
 </style>

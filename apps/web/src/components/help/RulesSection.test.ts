@@ -33,7 +33,7 @@ describe('RulesSection', () => {
   it('shows every clue badge of the board and the keyboard shortcuts', () => {
     const wrapper = mountWith(balloonsTheme);
 
-    for (const badge of ['−2', '✓', '⚠ +2', '⚠']) {
+    for (const badge of ['−2', '✓', '+2', '!']) {
       expect(wrapper.find('.legend').text()).toContain(badge);
     }
     expect(wrapper.find('kbd').exists()).toBe(true);

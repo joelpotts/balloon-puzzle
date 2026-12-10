@@ -25,9 +25,8 @@ export const plainTheme: Theme = {
     // It stays dark enough for light text and outlines on paper. Remove it with the last page.
     '--accent': '#1d4ed8',
     '--board-bg': 'var(--color-paper)',
-    '--piece-stroke': '#1a1a1a',
-    '--clue-ok': '#166534',
-    '--clue-bad': '#b91c1c',
+    // Corner radius of a piece body and of the overlays that follow its shape (BP-44).
+    '--piece-radius': '3px',
   },
   PieceSkin,
   palette: PLAIN_PALETTE,

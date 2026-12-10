@@ -30,9 +30,8 @@ export const bubblewrapTheme: Theme = {
     // It stays dark enough for light text and outlines on paper. Remove it with the last page.
     '--accent': '#0f766e',
     '--board-bg': 'var(--color-paper)',
-    '--piece-stroke': '#134e4a',
-    '--clue-ok': '#166534',
-    '--clue-bad': '#b91c1c',
+    // Corner radius of a piece body and of the overlays that follow its shape (BP-44).
+    '--piece-radius': '999px',
   },
   PieceSkin: BubbleSkin,
   palette: BUBBLE_PALETTE,

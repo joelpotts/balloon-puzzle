@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 
-import { Mark } from '@game/engine';
+import { Mark, buildBoard, decodeCode, evaluate } from '@game/engine';
+import type { Marks } from '@game/engine';
+
+import BoardView from '../../components/board/BoardView.vue';
 
 import UiButton from '../../components/ui/UiButton.vue';
 import UiCard from '../../components/ui/UiCard.vue';
@@ -14,7 +17,6 @@ import UiToast from '../../components/ui/UiToast.vue';
 import { useTheme } from '../../composables/useTheme';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { THEME_OPTIONS } from '../../themes/registry';
-import type { PieceSkinProps } from '../../themes/types';
 
 /**
  * Dev-only gallery (route `#/dev/components`, development builds only): every `Ui*` basic in
@@ -30,14 +32,28 @@ const TIER_OPTIONS = [
   { value: 'expert', label: 'Expert' },
 ];
 const THEME_CHOICES = THEME_OPTIONS.map((option) => ({ value: option.id, label: option.label }));
-const PIECE_STATES: readonly { label: string; props: Partial<PieceSkinProps> }[] = [
-  { label: 'Undecided', props: { state: Mark.UNKNOWN } },
-  { label: 'Kept', props: { state: Mark.KEPT } },
-  { label: 'Removed', props: { state: Mark.REMOVED } },
-  { label: 'Hint', props: { highlighted: true } },
-  { label: 'Mistake', props: { mistake: true } },
-  { label: 'Focused', props: { focused: true } },
+/** The PLAN §3.3 example, with every piece state on one board. */
+const EXAMPLE_CODE = 'AQUFEBEAGACANCFCNDIt';
+const EXAMPLE_MARKS: Marks = [
+  Mark.UNKNOWN,
+  Mark.KEPT,
+  Mark.REMOVED,
+  Mark.UNKNOWN,
+  Mark.UNKNOWN,
+  Mark.REMOVED,
+  Mark.KEPT,
+  ...Array<Mark>(7).fill(Mark.UNKNOWN),
 ];
+const EXAMPLE_HIGHLIGHT = { lines: [3], pieces: { target: [4], involved: [7, 8, 9] } };
+const EXAMPLE_MISTAKES = [6];
+
+function loadExampleBoard() {
+  const decoded = decodeCode(EXAMPLE_CODE);
+  if (!decoded.ok) {
+    throw new Error('The gallery example code is invalid');
+  }
+  return buildBoard(decoded.value);
+}
 
 const { settings } = useSettingsStore();
 const { theme } = useTheme();
@@ -48,19 +64,10 @@ const switchOn = ref(true);
 const switchOff = ref(false);
 const isToastShown = ref(false);
 const isSheetOpen = ref(false);
-
-function pieceProps(overrides: Partial<PieceSkinProps>): PieceSkinProps {
-  return {
-    width: 2,
-    height: 1,
-    state: Mark.UNKNOWN,
-    paletteIndex: 0,
-    highlighted: false,
-    focused: false,
-    mistake: false,
-    ...overrides,
-  };
-}
+const showGrid = ref(true);
+const outlined = ref(false);
+const exampleBoard = loadExampleBoard();
+const exampleEvaluation = evaluate(exampleBoard, EXAMPLE_MARKS);
 
 function handleShowToast(): void {
   isToastShown.value = true;
@@ -220,20 +227,30 @@ function handleShowToast(): void {
     </section>
 
     <section aria-labelledby="gallery-pieces">
-      <h2 id="gallery-pieces">Piece states ({{ theme.name }})</h2>
+      <h2 id="gallery-pieces">Board and piece states ({{ theme.name }})</h2>
+      <p>
+        One board with every state: undecided, kept, removed, a mistake, a hint target, involved
+        pieces and a hinted line. Tab into the board to see the focus ring.
+      </p>
       <div class="gallery-row">
-        <figure
-          v-for="entry in PIECE_STATES"
-          :key="entry.label"
-          class="gallery-piece"
-        >
-          <component
-            :is="theme.PieceSkin"
-            v-bind="pieceProps(entry.props)"
-          />
-          <figcaption>{{ entry.label }}</figcaption>
-        </figure>
+        <UiSwitch
+          v-model="showGrid"
+          label="Grid lines"
+        />
+        <UiSwitch
+          v-model="outlined"
+          label="Piece borders"
+        />
       </div>
+      <BoardView
+        :board="exampleBoard"
+        :marks="EXAMPLE_MARKS"
+        :evaluation="exampleEvaluation"
+        :highlight="EXAMPLE_HIGHLIGHT"
+        :mistakes="EXAMPLE_MISTAKES"
+        :showGrid="showGrid"
+        :outlined="outlined"
+      />
     </section>
   </div>
 </template>
@@ -268,18 +285,5 @@ function handleShowToast(): void {
 .gallery-focus :deep(button) {
   outline: 3px solid var(--color-focus);
   outline-offset: 3px;
-}
-
-.gallery-piece {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 6rem;
-  margin: 0;
-}
-
-.gallery-piece :deep(svg) {
-  width: 5rem;
-  height: 2.5rem;
 }
 </style>

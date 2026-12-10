@@ -1,3 +1,4 @@
+import { createPinia } from 'pinia';
 import { ref } from 'vue';
 import type { Ref } from 'vue';
 
@@ -11,9 +12,16 @@ import type { Theme } from '../../themes/types';
 /** The PLAN §3.3 5×5 example. */
 export const EXAMPLE5_CODE = 'AQUFEBEAGACANCFCNDIt';
 
-/** Mount option that provides the plain theme, as `ThemeProvider` would. */
-export const themeGlobal: { provide: Record<symbol, Ref<Theme | null>> } = {
-  provide: { [THEME_KEY as symbol]: ref<Theme | null>(plainTheme) },
+/**
+ * Mount option that provides the plain theme, as `ThemeProvider` would, and the settings store
+ * that `PieceView` reads for reduced motion.
+ */
+export const themeGlobal = {
+  provide: { [THEME_KEY as symbol]: ref<Theme | null>(plainTheme) } as Record<
+    symbol,
+    Ref<Theme | null>
+  >,
+  plugins: [createPinia()],
 };
 
 /** Decodes a share code into a board; fails the test if the code is bad. */

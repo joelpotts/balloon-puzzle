@@ -24,9 +24,7 @@ function mountSkin(props: Partial<PieceSkinProps> = {}) {
       height: 1,
       state: Mark.UNKNOWN,
       paletteIndex: 0,
-      highlighted: false,
-      focused: false,
-      mistake: false,
+      outlined: false,
       ...props,
     },
   });
@@ -68,30 +66,24 @@ describe('bubblewrapTheme', () => {
 });
 
 describe('BubbleSkin', () => {
-  it('draws an undecided bubble with a shine and no crease line', () => {
+  it('draws an undecided bubble with a shine and no kept stripes', () => {
     const wrapper = mountSkin({ state: Mark.UNKNOWN });
 
+    expect(wrapper.find('.body').exists()).toBe(true);
     expect(wrapper.find('.shine').exists()).toBe(true);
-    expect(wrapper.find('.crease').exists()).toBe(false);
-    expect(wrapper.find('circle').exists()).toBe(false);
-    expect(wrapper.find('.body--pressed').exists()).toBe(false);
+    expect(wrapper.find('.body--kept').exists()).toBe(false);
   });
 
-  it('draws a pressed bubble flattened, with a dashed outline and a crease line', () => {
-    const wrapper = mountSkin({ state: Mark.REMOVED });
-
-    expect(wrapper.find('.body--pressed').exists()).toBe(true);
-    expect(wrapper.find('.crease').exists()).toBe(true);
-    expect(wrapper.find('.shine').exists()).toBe(false);
-    expect(wrapper.find('rect').attributes('stroke-dasharray')).toBe('5 4');
-  });
-
-  it('marks a kept bubble with a dot and a solid outline', () => {
+  it('draws a kept bubble with the kept body class', () => {
     const wrapper = mountSkin({ state: Mark.KEPT });
 
-    expect(wrapper.find('circle').exists()).toBe(true);
-    expect(wrapper.find('.body--pressed').exists()).toBe(false);
-    expect(wrapper.find('rect').attributes('stroke-dasharray')).toBeUndefined();
+    expect(wrapper.find('.body--kept').exists()).toBe(true);
+  });
+
+  it('draws nothing for a pressed bubble: the board draws its outline', () => {
+    const wrapper = mountSkin({ state: Mark.REMOVED });
+
+    expect(wrapper.find('.body').exists()).toBe(false);
   });
 
   it('plays the press transition when a bubble is pressed', async () => {
@@ -108,11 +100,6 @@ describe('BubbleSkin', () => {
     await wrapper.setProps({ state: Mark.UNKNOWN });
 
     expect(wrapper.find('.body--inflate').exists()).toBe(true);
-  });
-
-  it('draws the mistake badge only when marked wrongly', () => {
-    expect(mountSkin({ mistake: true }).find('.mistake-badge').exists()).toBe(true);
-    expect(mountSkin({ mistake: false }).find('.mistake-badge').exists()).toBe(false);
   });
 
   it('adds the reduced-motion class when the setting is on', () => {
