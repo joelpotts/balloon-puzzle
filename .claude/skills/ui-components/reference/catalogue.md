@@ -2,7 +2,7 @@
 
 Keep this file in step with the code: **add or update an entry in the same PR** that adds or changes a shared component. The status column says whether the component exists yet. Entries marked "planned" come from the M9 stories. Shared helpers: `composables/useMotionReduced` (the Reduced motion setting plus the media query) and `styles/tokens.css`. Use the story's spec until the component exists, then copy the real props in here.
 
-Last checked against the code: 2026-12-10 (BP-42: the first `Ui*` set exists; the dev-only gallery at `#/dev/components` shows each of them).
+Last checked against the code: 2026-12-10 (BP-46 added `play/*`; BP-42: the first `Ui*` set exists; the dev-only gallery at `#/dev/components` shows each of them).
 
 ## UI basics: `src/components/ui/`
 
@@ -22,17 +22,17 @@ Last checked against the code: 2026-12-10 (BP-42: the first `Ui*` set exists; th
 
 | Component | Status | Notes |
 |---|---|---|
-| `board/BoardView` | exists; redesigned in BP-44 | The whole board on a `UiCard`: clue lanes (0.9 cell), play area, hint bands, grid lines, pieces, roving focus, stroke input. Props `board`, `marks`, `evaluation`, `highlight` (`BoardHighlight`: `{ lines, pieces: { target, involved } }`, from `highlightFromStep`), `mistakes`, `locked`, `touchTool`, `dragPaint`, `showGrid` (default true), `outlined` (default false). Cell size reads `--board-avail-h` (set by the play screen, BP-46) |
+| `board/BoardView` | exists; redesigned in BP-44 | The whole board on a `UiCard`: clue lanes (0.9 cell), play area, hint bands, grid lines, pieces, roving focus, stroke input. Props `board`, `marks`, `evaluation`, `highlight` (`BoardHighlight`: `{ lines, pieces: { target, involved } }`, from `highlightFromStep`), `mistakes`, `locked`, `touchTool`, `dragPaint`, `showGrid` (default true), `outlined` (default false). Cell size reads `--board-avail-h` (set by `.board-area` on the play screen, BP-46: `calc(100cqh - 3.125rem)`) |
 | `board/PieceView` | exists; BP-44 moved the state overlays here | The single core piece. Props `piece`, `state`, `hint` (`'target' \| 'involved' \| null`), `mistake`, `outlined`, `locked`, `tabbable`, `touchTool`. Draws kept pin, removed outline and glyph, mistake hatch and ✕, hint rings and the focus ring; the theme's `PieceSkin` (`{ width, height, state, paletteIndex, outlined }`) draws only the body. **This is "the Balloon" in core code** |
 | `board/ClueCell` | exists; redesigned in BP-44 | A small ink-bordered box: target over a `clueBadge` tag (`−N`, `✓`, `+N`, `!`). Exact is inverted (ink fill), under and kept-too-many are hatched; hint adds a double ring. Spoken `clueLabel` is unchanged. Reuse it for the Help legend |
-| `board/ClueList` | exists; becomes "All clues as text" in BP-46/50 | Keyboard-navigable list of full clue labels |
+| `board/ClueList` | exists; sits in the collapsed "All clues as text" `<details>` since BP-46 (BP-50 opens it on desktop) | Keyboard-navigable list of full clue labels |
 | `TopBar` (was `AppHeader`) | exists (BP-43) | No props; reads the theme from `useTheme()`. Title link home (`aria-label` "{appTitle}, today's daily") with the theme logo; `nav` "Main": four 44 px icon links on phone, five text links from 768 px ("Today" is desktop only). `aria-current` comes from the route name (`home` only for "Today"). Links live in `components/topBarLinks.ts`. Links are `RouterLink`s styled locally (no link variant in `UiButton` yet) |
-| `Toolbar`, `ToolToggle` | exist; replaced in BP-46 | Become the play controls built from `UiChoiceGroup` and `UiButton` |
+| `play/PlayControls` | exists (BP-46) | Replaces `Toolbar` and `ToolToggle`. Props `canUndo`, `canRedo`, `canReset`, `canAssist`, `showToolRow`; `v-model:tool` (`PieceAction`); emits `undo`, `redo`, `reset` (after the "Start over?" confirm), `check`, `hint`; exposes `askReset()`. A "Tap to" `UiChoiceGroup` (accent, icons, theme words) and five column `UiButton`s (icon above label) |
+| `play/PlayHeader`, `play/PlayChips`, `play/StatusLine`, `play/AnalysisNote`, `play/PlayIcon` | exist (BP-46) | `PlayHeader`: label, `h1`, `role="timer"` pill (not live, label in words) and a share `UiIconButton`; emits `sharePuzzle`. `PlayChips`: size and difficulty chip (spoken text says "harder half") and the streak chip. `StatusLine`: `aria-hidden` copy of the latest announcement. `AnalysisNote`: dashed paper `UiCard`, `role="status"`. `PlayIcon`: line icons by name (clock, share, burst, pin, undo, redo, reset, check, hint); promote to a `UiIcon` basic when a third screen needs icons |
 | `HintBanner` → `HintSheet` | exists; replaced in BP-47 | Four hint outcomes; text from `hints/hintSheetText.ts` |
 | `WinDialog` → `WinSheet`, `SolvedBar` | exists; replaced in BP-48 | Solve time, counts, streak, week strip, share |
 | `GeneratingOverlay` | exists | Modal "Creating puzzle…" with Cancel. On daily routes BP-49 uses an in-page state instead |
-| `DailyUnavailable`, `FirstRunCard` | exist; redesigned in BP-49 | Daily failure (with reason) and first visit |
-| `daily/DailyHeader` | exists; folded into the play header in BP-46 | Daily number, date, chips |
+| `DailyUnavailable`, `FirstRunCard` | exist; redesigned in BP-49 | Daily failure (with reason) and first visit. `FirstRunCard` is a highlight `UiCard` since BP-46 |
 | `stats/MonthCalendar` | exists; rebuilt as a list of links in BP-52 | Shape-coded day statuses |
 | `newPuzzle/*` | exist; rebuilt in BP-51 | `SizePicker` and `DifficultyPicker` become `UiChoiceGroup`s |
 | `help/*` | exist; rebuilt in BP-53 | Tutorial board, rules, credits (fixed text, PLAN §13.3) |

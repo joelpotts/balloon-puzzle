@@ -90,7 +90,7 @@ test.describe('playing the example', () => {
     await activate(page, 4, Boolean(testInfo.project.use.hasTouch));
 
     await page.getByRole('button', { name: 'Reset' }).click();
-    await page.getByRole('button', { name: 'Clear', exact: true }).click();
+    await page.getByRole('button', { name: 'Clear board' }).click();
     await expect(piece(page, 2)).toHaveAccessibleName(/undecided/);
     await page.getByRole('button', { name: 'Undo' }).click();
 
@@ -143,7 +143,7 @@ test.describe('touch input', () => {
     await page.goto(EXAMPLE5);
 
     await touchTap(piece(page, 0));
-    await page.getByRole('button', { name: 'Keep' }).click();
+    await page.getByRole('radio', { name: 'Keep' }).click();
     await touchTap(piece(page, 1));
 
     await expect(piece(page, 0)).toHaveAccessibleName(/removed|popped/);
@@ -152,7 +152,7 @@ test.describe('touch input', () => {
 
   test('with the Mark tool a long-press removes', async ({ page }) => {
     await page.goto(EXAMPLE5);
-    await page.getByRole('button', { name: 'Keep' }).click();
+    await page.getByRole('radio', { name: 'Keep' }).click();
     const target = piece(page, 3);
 
     await touchDown(target);

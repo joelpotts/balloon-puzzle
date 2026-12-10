@@ -11,32 +11,46 @@ import type { Shortcut } from '../a11y/shortcuts';
 import BoardView from '../components/board/BoardView.vue';
 import ClueList from '../components/board/ClueList.vue';
 import type { PieceAction } from '../components/board/pieceAction';
-import DailyHeader from '../components/daily/DailyHeader.vue';
 import DailyUnavailable from '../components/DailyUnavailable.vue';
 import FirstRunCard from '../components/FirstRunCard.vue';
-import GameHeader from '../components/GameHeader.vue';
 import GeneratingOverlay from '../components/GeneratingOverlay.vue';
 import HintBanner from '../components/HintBanner.vue';
 import KeyboardHelp from '../components/KeyboardHelp.vue';
+import AnalysisNote from '../components/play/AnalysisNote.vue';
+import PlayChips from '../components/play/PlayChips.vue';
+import PlayControls from '../components/play/PlayControls.vue';
+import PlayHeader from '../components/play/PlayHeader.vue';
+import StatusLine from '../components/play/StatusLine.vue';
+import { playHeading } from '../components/play/playHeading';
+import { toolStatus } from '../components/play/toolStatus';
 import ShareFallbackDialog from '../components/ShareFallbackDialog.vue';
-import Toolbar from '../components/Toolbar.vue';
+import UiButton from '../components/ui/UiButton.vue';
+import UiToast from '../components/ui/UiToast.vue';
 import WinDialog from '../components/WinDialog.vue';
 import { useAnnouncer } from '../composables/useAnnouncer';
 import { useFirstRun } from '../composables/useFirstRun';
 import { useGameTimer } from '../composables/useGameTimer';
 import { useHints } from '../composables/useHints';
+import { useRemainingHeight } from '../composables/useRemainingHeight';
 import { useShare } from '../composables/useShare';
 import { useTheme } from '../composables/useTheme';
 import { useDailyPuzzle } from '../daily/useDailyPuzzle';
+import { useDailyStore } from '../stores/dailyStore';
 import { useGameStore } from '../stores/gameStore';
 import { useSettingsStore } from '../stores/settingsStore';
+
+/** Boards up to this size must fit the screen without scrolling (BP-46). */
+const MAX_FITTED_SIZE = 10;
 
 const route = useRoute();
 const game = useGameStore();
 const { settings } = useSettingsStore();
 const { strings } = useTheme();
-const { announce } = useAnnouncer();
-const toolbar = useTemplateRef<InstanceType<typeof Toolbar>>('toolbar');
+const { announce, message } = useAnnouncer();
+const daily = useDailyStore();
+const controls = useTemplateRef<InstanceType<typeof PlayControls>>('controls');
+const screen = useTemplateRef<HTMLElement>('screen');
+const foldHeightPx = useRemainingHeight(screen);
 const hints = useHints();
 const { hint, highlight, shownMistakes, notice, canAssist } = hints;
 const { manualText, notice: shareNotice, sharePuzzle, shareDailyResult, closeManual } = useShare();
@@ -69,6 +83,28 @@ const isDailyRoute = computed(() => dailyStatus.value !== 'idle');
 const isBoardReady = computed(() =>
   isDailyRoute.value ? dailyStatus.value === 'ready' : isCodeValid.value,
 );
+
+/** Whether the puzzle for this route is loaded, so the board and controls are shown. */
+const isPlayable = computed(
+  () => isBoardReady.value && game.board !== null && game.evaluation !== null,
+);
+const heading = computed(() =>
+  playHeading(dailyDate.value, game.board?.puzzle.size ?? 0, game.analysis.grade?.tier ?? null),
+);
+const toastMessage = computed(() => notice.value ?? shareNotice.value);
+/** The visible copy of the latest announcement, kept for the current puzzle only. */
+const statusText = ref('');
+
+/** The play area is as tall as the screen below the top bar, so the controls end at the bottom. */
+const foldStyle = computed(() =>
+  foldHeightPx.value === null ? undefined : { '--play-fold-h': `${foldHeightPx.value}px` },
+);
+
+/** Up to 10×10 the board shrinks to 20 px cells to fit a small phone; bigger boards stop at 24 px. */
+const boardAreaStyle = computed(() => {
+  const size = game.board?.puzzle.size ?? 0;
+  return { '--n': size, '--min-cell': size > MAX_FITTED_SIZE ? '1.5rem' : '1.25rem' };
+});
 
 /** A non-blocking note about a puzzle the worker could not prove unique; play continues. */
 const analysisNotice = computed<string | null>(() => {
@@ -159,7 +195,7 @@ function handleRedo(): void {
 
 function handleReset(): void {
   game.reset();
-  announce('Cleared all moves.');
+  announce('Board cleared. Undo brings your moves back.');
 }
 
 function runShortcut(shortcut: Shortcut): void {
@@ -168,7 +204,7 @@ function runShortcut(shortcut: Shortcut): void {
   } else if (shortcut === 'redo') {
     handleRedo();
   } else if (shortcut === 'reset') {
-    toolbar.value?.askReset();
+    controls.value?.askReset();
   } else if (shortcut === 'help') {
     isHelpOpen.value = true;
   } else if (shortcut === 'hint') {
@@ -220,6 +256,23 @@ watch(
   { immediate: true },
 );
 
+watch(message, (text) => {
+  if (text !== '') {
+    statusText.value = text;
+  }
+});
+
+watch(
+  () => game.puzzleKey,
+  () => {
+    statusText.value = '';
+  },
+);
+
+watch(tool, (next) => {
+  announce(toolStatus(next, strings.value));
+});
+
 watch(
   () => game.locked,
   (isLocked, wasLocked) => {
@@ -230,21 +283,18 @@ watch(
 
 <template>
   <section
+    ref="screen"
+    class="play"
     :data-analysis="game.analysis.status"
     @keydown="handleKeydown"
   >
-    <h1>{{ isDailyRoute ? 'Daily puzzle' : 'Play' }}</h1>
-    <FirstRunCard
-      v-if="isDailyRoute && isFirstRun"
-      @dismiss="dismissFirstRun"
-    />
-    <p
-      v-if="analysisNotice !== null"
-      class="analysis-notice"
-      role="status"
-    >
-      {{ analysisNotice }}
-    </p>
+    <template v-if="!isPlayable">
+      <h1 class="play-title">{{ isDailyRoute ? 'Daily puzzle' : 'Play' }}</h1>
+      <FirstRunCard
+        v-if="isDailyRoute && isFirstRun"
+        @dismiss="dismissFirstRun"
+      />
+    </template>
     <template v-if="dailyStatus === 'loading'">
       <p role="status">Loading the puzzle…</p>
       <GeneratingOverlay
@@ -258,77 +308,93 @@ watch(
       :isToday="isDailyToday"
       @retry="retryDaily"
     />
-    <template v-else-if="isBoardReady && game.board !== null && game.evaluation !== null">
-      <DailyHeader
-        v-if="dailyDate !== null"
-        :date="dailyDate"
-      />
-      <GameHeader
-        :elapsedMs="game.elapsedMs"
-        :showTimer="settings.showTimer"
-      />
-      <BoardView
-        :board="game.board"
-        :marks="game.marks"
-        :evaluation="game.evaluation"
-        :locked="game.locked"
-        :highlight="highlight"
-        :mistakes="shownMistakes"
-        :touchTool="touchTool"
-        dragPaint
-        @pieceAction="handlePieceAction"
-        @strokeStart="game.strokeBegin"
-        @strokeOver="game.strokeOver"
-        @strokeEnd="handleStrokeEnd"
-        @pieceClear="handlePieceClear"
-      />
-      <HintBanner
-        v-if="hint !== null"
-        :text="hint.text"
-        :canApply="hint.step !== null"
-        :canReveal="hint.canReveal"
-        @apply="handleApplyHint"
-        @reveal="hints.revealMistake"
-        @close="handleCloseHint"
-      />
-      <ClueList :evaluation="game.evaluation" />
-      <Toolbar
-        ref="toolbar"
-        v-model:tool="tool"
-        :canUndo="game.canUndo"
-        :canRedo="game.canRedo"
-        :canReset="game.canReset"
-        :canAssist="canAssist"
-        :showToolToggle="settings.inputMode === 'tool'"
-        @undo="handleUndo"
-        @redo="handleRedo"
-        @reset="handleReset"
-        @check="hints.check"
-        @hint="hints.requestHint"
-        @sharePuzzle="sharePuzzle"
-      />
-      <p
-        v-if="notice !== null"
-        class="notice"
-        aria-hidden="true"
+    <template v-else-if="isPlayable && game.board !== null && game.evaluation !== null">
+      <div
+        :class="['play-fold', { 'play-fold--cycle': settings.inputMode !== 'tool' }]"
+        :style="foldStyle"
       >
-        {{ notice }}
-      </p>
-      <p
-        v-if="shareNotice !== null"
-        class="notice"
-        aria-hidden="true"
-      >
-        {{ shareNotice }}
-      </p>
-      <p class="help-row">
-        <button
-          type="button"
+        <PlayHeader
+          :label="heading.label"
+          :title="heading.title"
+          :elapsedMs="game.elapsedMs"
+          :showTimer="settings.showTimer"
+          @sharePuzzle="sharePuzzle"
+        />
+        <PlayChips
+          :info="heading.difficulty"
+          :streak="isDailyRoute ? daily.currentStreak : null"
+        />
+        <FirstRunCard
+          v-if="isDailyRoute && isFirstRun"
+          @dismiss="dismissFirstRun"
+        />
+        <AnalysisNote
+          v-if="analysisNotice !== null"
+          :text="analysisNotice"
+        />
+        <div
+          class="board-area"
+          :style="boardAreaStyle"
+        >
+          <BoardView
+            :board="game.board"
+            :marks="game.marks"
+            :evaluation="game.evaluation"
+            :locked="game.locked"
+            :highlight="highlight"
+            :mistakes="shownMistakes"
+            :touchTool="touchTool"
+            dragPaint
+            @pieceAction="handlePieceAction"
+            @strokeStart="game.strokeBegin"
+            @strokeOver="game.strokeOver"
+            @strokeEnd="handleStrokeEnd"
+            @pieceClear="handlePieceClear"
+          />
+          <StatusLine :text="statusText" />
+        </div>
+        <HintBanner
+          v-if="hint !== null"
+          :text="hint.text"
+          :canApply="hint.step !== null"
+          :canReveal="hint.canReveal"
+          @apply="handleApplyHint"
+          @reveal="hints.revealMistake"
+          @close="handleCloseHint"
+        />
+        <PlayControls
+          ref="controls"
+          v-model:tool="tool"
+          class="fold-controls"
+          :canUndo="game.canUndo"
+          :canRedo="game.canRedo"
+          :canReset="game.canReset"
+          :canAssist="canAssist"
+          :showToolRow="settings.inputMode === 'tool'"
+          @undo="handleUndo"
+          @redo="handleRedo"
+          @reset="handleReset"
+          @check="hints.check"
+          @hint="hints.requestHint"
+        />
+      </div>
+      <details class="clue-details">
+        <summary>All clues as text</summary>
+        <ClueList :evaluation="game.evaluation" />
+        <UiButton
+          class="help-button"
           @click="isHelpOpen = true"
         >
           Keyboard shortcuts
-        </button>
-      </p>
+        </UiButton>
+      </details>
+      <!-- The toast's text is announced already (LiveRegion), so this copy stays hidden from screen readers. -->
+      <div
+        v-if="toastMessage !== null"
+        aria-hidden="true"
+      >
+        <UiToast :message="toastMessage" />
+      </div>
       <KeyboardHelp
         v-if="isHelpOpen"
         @close="isHelpOpen = false"
@@ -354,27 +420,67 @@ watch(
 </template>
 
 <style scoped>
-.analysis-notice {
-  padding: 0.5rem 0.75rem;
-  border: 2px solid var(--page-fg);
-  border-radius: 0.5rem;
+.play {
+  max-width: 34rem;
+  margin: 0 auto;
 }
 
-.notice {
-  max-width: 32rem;
-  margin: 0.5rem auto;
-  padding: 0.5rem 0.75rem;
-  border: 2px solid var(--page-fg);
-  border-radius: 0.5rem;
-  text-align: center;
+.play-title {
+  margin: 0 0 0.75rem;
+  font-size: var(--text-page-title);
 }
 
-.help-row {
-  text-align: center;
+/*
+ * The first screen of the play page: header, chips, board and controls fill the height below the
+ * top bar (`--play-fold-h`, measured by useRemainingHeight) and the controls take the bottom. The
+ * clue list sits below it, off screen until the player scrolls.
+ */
+.play-fold {
+  --toast-bottom: 11rem;
+
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  min-height: var(--play-fold-h, calc(100dvh - var(--chrome-h)));
 }
 
-.help-row button {
+.play-fold--cycle {
+  --toast-bottom: 7.5rem;
+}
+
+/*
+ * What is left for the board and its status line. It is a size container, so its height does not
+ * depend on its content and `100cqh` is the real remaining height. BoardView reads
+ * `--board-avail-h`, which leaves room for the status line under the board.
+ */
+.board-area {
+  --board-avail-h: calc(100cqh - 3.125rem);
+
+  /* Never squeeze the cells below `--min-cell`; the page scrolls instead (set by PlayView). */
+  --board-min-h: calc((var(--n) + 0.9) * var(--min-cell) + 1.5rem + 3.125rem + 4px);
+
+  flex: 1 1 0;
+  min-height: max(15rem, var(--board-min-h));
+  container-type: size;
+}
+
+.fold-controls {
+  margin-top: auto;
+}
+
+.clue-details {
+  margin-top: 0.75rem;
+}
+
+.clue-details summary {
   min-height: 2.75rem;
-  padding: 0 1rem;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.help-button {
+  margin-top: 0.75rem;
 }
 </style>

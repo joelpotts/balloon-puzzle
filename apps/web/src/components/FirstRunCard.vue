@@ -1,16 +1,25 @@
 <script setup lang="ts">
+import UiButton from './ui/UiButton.vue';
+import UiCard from './ui/UiCard.vue';
+
 const emit = defineEmits<{
   dismiss: [];
 }>();
 </script>
 
 <template>
-  <section
+  <UiCard
     class="first-run-card"
-    aria-labelledby="first-run-title"
+    variant="highlight"
+    labelledBy="first-run-title"
   >
-    <h2 id="first-run-title">New here?</h2>
-    <p>Learn in 1 minute.</p>
+    <h2
+      id="first-run-title"
+      class="first-run-title"
+    >
+      New here?
+    </h2>
+    <p class="first-run-text">Learn in 1 minute.</p>
     <p class="first-run-actions">
       <RouterLink
         class="first-run-link"
@@ -18,46 +27,45 @@ const emit = defineEmits<{
       >
         Learn how to play
       </RouterLink>
-      <button
-        type="button"
+      <UiButton
         class="first-run-dismiss"
         @click="emit('dismiss')"
       >
         Dismiss
-      </button>
+      </UiButton>
     </p>
-  </section>
+  </UiCard>
 </template>
 
 <style scoped>
-.first-run-card {
-  padding: 0.75rem 1rem;
-  border: 3px solid var(--accent);
-  border-radius: 0.5rem;
+.first-run-title {
+  margin: 0 0 0.25rem;
+  font-size: var(--text-section);
 }
 
-h2 {
-  margin-top: 0;
+.first-run-text {
+  margin: 0 0 0.75rem;
 }
 
 .first-run-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-bottom: 0;
+  gap: 0.625rem;
+  margin: 0;
 }
 
-.first-run-link,
-.first-run-dismiss {
+/* The link looks like a button; the UI button set has no link variant yet. */
+.first-run-link {
   display: inline-flex;
   align-items: center;
-  min-height: 2.75rem;
-  padding: 0 1rem;
-  border: 2px solid var(--page-fg);
-  border-radius: 0.5rem;
-  background: var(--page-bg);
-  color: var(--page-fg);
-  font: inherit;
-  cursor: pointer;
+  min-height: 3rem;
+  padding: 0 1.125rem;
+  border: var(--border);
+  border-radius: var(--radius-control);
+  background: var(--color-ink);
+  box-shadow: 3px 3px 0 var(--color-accent);
+  color: var(--color-paper);
+  font-weight: 700;
+  text-decoration: none;
 }
 </style>

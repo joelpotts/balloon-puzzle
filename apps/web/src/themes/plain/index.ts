@@ -17,7 +17,7 @@ export const plainTheme: Theme = {
     kept: 'kept',
     appTitle: 'Balloons',
     boardInstructions:
-      'Use the arrow keys to move between pieces. Space or Enter removes a piece or puts it back. K or full stop marks a piece as kept. Backspace clears a piece. Tab leaves the board for the list of clues. Press question mark for all keyboard shortcuts.',
+      'Use the arrow keys to move between pieces. Space or Enter removes a piece or puts it back. K or full stop marks a piece as kept. Backspace clears a piece. Tab leaves the board for the controls. Press question mark for all keyboard shortcuts.',
     streakGlyph: '🔥',
   },
   tokens: {

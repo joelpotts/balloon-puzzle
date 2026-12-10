@@ -21,6 +21,29 @@ export function formatElapsed(elapsedMs: number): string {
   return `${hours}:${String(minutes).padStart(2, '0')}:${seconds}`;
 }
 
+function plural(count: number, unit: string): string {
+  return `${count} ${unit}${count === 1 ? '' : 's'}`;
+}
+
+/** The time in words for the timer's label, e.g. "4 minutes 32 seconds". */
+export function formatElapsedWords(elapsedMs: number): string {
+  const totalSeconds = Math.floor(Math.max(0, elapsedMs) / MS_PER_SECOND);
+  const hours = Math.floor(totalSeconds / SECONDS_PER_HOUR);
+  const minutes = Math.floor((totalSeconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE);
+  const seconds = totalSeconds % SECONDS_PER_MINUTE;
+  const parts: string[] = [];
+  if (hours > 0) {
+    parts.push(plural(hours, 'hour'));
+  }
+  if (minutes > 0) {
+    parts.push(plural(minutes, 'minute'));
+  }
+  if (seconds > 0 || parts.length === 0) {
+    parts.push(plural(seconds, 'second'));
+  }
+  return parts.join(' ');
+}
+
 /**
  * Counts the playing time of the loaded game (PLAN §6.7): only while the tab is visible and
  * the game is not solved. Adds `performance.now()` deltas to the store's `elapsedMs`, never

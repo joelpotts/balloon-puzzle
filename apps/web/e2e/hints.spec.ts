@@ -97,7 +97,7 @@ test.describe('Timer', () => {
   test('counts up in the header while the game is open', async ({ page }) => {
     await page.clock.install();
     await openExample(page);
-    const time = page.locator('time');
+    const time = page.locator('[role="timer"]');
     await expect(time).toHaveText('0:00');
 
     await page.clock.runFor(5000);

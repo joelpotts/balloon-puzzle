@@ -10,6 +10,12 @@ const GOLDEN_FILE = resolve(
 );
 const SAVE_KEY_PREFIX = 'bp:v1:game:daily-';
 
+/**
+ * The play page's `h1` on a daily route: the date ("Thu 10 Dec") once the board is there, or
+ * "Daily puzzle" while it is still being made. Matching both keeps the check free of timing.
+ */
+export const DAILY_HEADING = /^(Daily puzzle|[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2})$/;
+
 /** What the app must show for one daily, worked out by the engine in Node (not by the app). */
 export interface ExpectedDaily {
   code: string;

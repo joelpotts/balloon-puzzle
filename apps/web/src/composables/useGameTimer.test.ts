@@ -6,7 +6,7 @@ import type { EffectScope } from 'vue';
 import { EXAMPLE5_CODE, boardFromCode } from '../components/board/testHelpers';
 import { gameKey } from '../persistence/storage';
 import { useGameStore } from '../stores/gameStore';
-import { TIMER_TICK_MS, formatElapsed, useGameTimer } from './useGameTimer';
+import { TIMER_TICK_MS, formatElapsed, formatElapsedWords, useGameTimer } from './useGameTimer';
 
 vi.mock('../engine/useEngineWorker', () => ({
   useEngineWorker: () => ({ analyse: () => Promise.reject(new Error('no worker in this test')) }),
@@ -65,6 +65,19 @@ describe('formatElapsed', () => {
     [-5, '0:00'],
   ])('shows %i ms as %s', (elapsedMs, expected) => {
     expect(formatElapsed(elapsedMs)).toBe(expected);
+  });
+});
+
+describe('formatElapsedWords', () => {
+  it.each([
+    [0, '0 seconds'],
+    [1000, '1 second'],
+    [60_000, '1 minute'],
+    [272_000, '4 minutes 32 seconds'],
+    [3_723_000, '1 hour 2 minutes 3 seconds'],
+    [3_600_000, '1 hour'],
+  ])('says %i ms as "%s"', (elapsedMs, expected) => {
+    expect(formatElapsedWords(elapsedMs)).toBe(expected);
   });
 });
 

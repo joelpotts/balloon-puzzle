@@ -109,9 +109,10 @@ describe('PlayView on the daily routes', () => {
 
     expect(useGameStore().source).toEqual({ kind: 'daily', date: MONDAY });
     expect(playedCode()).toBe(codeOfDaily(MONDAY));
-    expect(wrapper.get('.daily-meta').text()).toContain('Mon 4 Jan');
-    expect(wrapper.get('.daily-meta').text()).toContain('#29');
-    expect(wrapper.get('.daily-meta').text()).toContain('6×6 easy');
+    expect(wrapper.get('.play-header__label').text()).toBe('Daily #29');
+    expect(wrapper.get('h1').text()).toBe('Mon 4 Jan');
+    expect(wrapper.get('.play-chips').text()).toContain('6×6 · Easy');
+    expect(wrapper.get('.play-chips').text()).toContain('0-day streak');
   });
 
   it('loads the daily with its solution, so Check and Hint work', async () => {
@@ -128,7 +129,7 @@ describe('PlayView on the daily routes', () => {
     const { wrapper } = await mountAt(`/daily/${MONDAY}`);
 
     expect(useGameStore().source).toEqual({ kind: 'daily', date: MONDAY });
-    expect(wrapper.get('.daily-meta').text()).toContain('#29');
+    expect(wrapper.get('.play-header__label').text()).toBe('Daily #29');
   });
 
   it.each([

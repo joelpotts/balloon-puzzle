@@ -22,7 +22,7 @@ export const bubblewrapTheme: Theme = {
     boardInstructions:
       'Use the arrow keys to move between bubbles. Space or Enter presses a bubble or puts it back. ' +
       'K or full stop marks a bubble as kept. Backspace clears a bubble. ' +
-      'Tab leaves the board for the list of clues. Press question mark for all keyboard shortcuts.',
+      'Tab leaves the board for the controls. Press question mark for all keyboard shortcuts.',
     streakGlyph: '🔥',
   },
   tokens: {

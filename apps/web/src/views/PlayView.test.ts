@@ -57,7 +57,7 @@ describe('PlayView', () => {
 
   it('enables Undo only after a move', async () => {
     const wrapper = await mountPlayView();
-    const undo = () => wrapper.get<HTMLButtonElement>('button[type="button"]:first-child');
+    const undo = () => wrapper.get<HTMLButtonElement>('.action-row button:first-child');
     expect(undo().element.disabled).toBe(true);
 
     await wrapper.get('[data-piece-id="2"]').trigger('click');
@@ -140,7 +140,7 @@ describe('PlayView', () => {
 
       await press(wrapper, '[data-piece-id="2"]', { key: 'r' });
 
-      expect(document.querySelector('dialog')?.textContent).toMatch(/Clear all your moves/);
+      expect(document.querySelector('dialog')?.textContent).toMatch(/Start over\?/);
     });
 
     it('does not open the reset dialog when there is nothing to reset', async () => {

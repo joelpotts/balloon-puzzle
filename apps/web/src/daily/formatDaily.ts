@@ -1,3 +1,5 @@
+import type { Tier } from '@game/engine';
+
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
   weekday: 'short',
   day: 'numeric',
@@ -30,6 +32,46 @@ function utcMidday(isoDate: string): Date {
 /** A daily's date for people, e.g. "Wed 9 Dec". Takes `YYYY-MM-DD`. */
 export function formatDailyDate(isoDate: string): string {
   return dateFormat.format(utcMidday(isoDate));
+}
+
+/** What `difficultyLabel` needs: a puzzle's size, its tier when known, and a daily's score band. */
+export interface DifficultyInfo {
+  size: number;
+  /** Absent or `unrated` when the difficulty is not known (yet). */
+  tier?: Tier | 'unrated' | null;
+  /** Set on the harder-half daily days (Tue, Thu, Sat, Sun); the label gets a trailing "+". */
+  minScore?: number;
+}
+
+function capitalise(word: string): string {
+  return word.charAt(0).toUpperCase() + word.slice(1);
+}
+
+function knownTier({ tier }: DifficultyInfo): Tier | null {
+  return tier === undefined || tier === null || tier === 'unrated' ? null : tier;
+}
+
+/** The size and difficulty chip text, e.g. "8×8 · Medium+" ("+" marks the harder half) or "8×8". */
+export function difficultyLabel(info: DifficultyInfo): string {
+  const sizeText = `${info.size}×${info.size}`;
+  const tier = knownTier(info);
+  if (tier === null) {
+    return sizeText;
+  }
+  return `${sizeText} · ${capitalise(tier)}${info.minScore === undefined ? '' : '+'}`;
+}
+
+/** The chip's spoken label, e.g. "8 by 8, medium, harder half". */
+export function difficultyDescription(info: DifficultyInfo): string {
+  const parts = [`${info.size} by ${info.size}`];
+  const tier = knownTier(info);
+  if (tier !== null) {
+    parts.push(tier);
+    if (info.minScore !== undefined) {
+      parts.push('harder half');
+    }
+  }
+  return parts.join(', ');
 }
 
 /** A month for people, e.g. "December 2026". */

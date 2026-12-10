@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+import { DAILY_HEADING } from './support/dailyExpectations';
+
 const TODAY_LINK_NAME = "Balloons, today's daily";
 const PHONE_VIEWPORT = { width: 390, height: 844 };
 const DESKTOP_VIEWPORT = { width: 1280, height: 820 };
@@ -20,7 +22,7 @@ for (const [sizeName, viewport] of [
     test('the navigation reaches all five pages', async ({ page }) => {
       await page.goto('/');
       const mainNav = page.getByRole('navigation', { name: 'Main' });
-      await expect(page.getByRole('heading', { name: 'Daily puzzle', level: 1 })).toBeVisible();
+      await expect(page.getByRole('heading', { name: DAILY_HEADING, level: 1 })).toBeVisible();
 
       for (const { linkName, heading } of NAV_PAGES) {
         await mainNav.getByRole('link', { name: linkName, exact: true }).click();
@@ -32,7 +34,7 @@ for (const [sizeName, viewport] of [
       }
 
       await page.getByRole('link', { name: TODAY_LINK_NAME }).click();
-      await expect(page.getByRole('heading', { name: 'Daily puzzle', level: 1 })).toBeVisible();
+      await expect(page.getByRole('heading', { name: DAILY_HEADING, level: 1 })).toBeVisible();
       await expect(page.getByRole('link', { name: TODAY_LINK_NAME })).toHaveAttribute(
         'aria-current',
         'page',
