@@ -68,11 +68,11 @@ test('a 12x12 board at 360 px wide fits with cells of at least 24 px', async ({ 
   expect(Math.min(...cellSizes) + 4).toBeGreaterThanOrEqual(MIN_CELL_PX);
 });
 
-test('an invalid code shows a friendly message with a link home', async ({ page }) => {
+test('an invalid code shows a friendly message with a link to the generator', async ({ page }) => {
   await page.goto('/#/p/AQUFEBEAGACANCFCNDIu');
 
   await expect(page.getByText("This puzzle code isn't valid")).toBeVisible();
-  await page.getByRole('link', { name: /home/i }).last().click();
+  await page.getByRole('link', { name: 'Make a new puzzle' }).click();
 
-  await expect(page).toHaveURL(/#\/$/);
+  await expect(page).toHaveURL(/#\/new$/);
 });

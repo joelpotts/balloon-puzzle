@@ -23,6 +23,8 @@ Make any accidental change to generator output fail CI loudly, and prove that th
 Already in BP-03. Reference them here; there's no need to duplicate.
 
 ### 3. Daily goldens (`test/golden/daily.test.ts`)
+> **Superseded by BP-40 (2026-12-10).** There are no daily files any more. `test/golden/daily.json` pins the share code and grade score of 14 consecutive dates from 2027-01-04 (`golden:update daily` rewrites it), `daily.test.ts` also runs in the three browsers, and a NIGHTLY test generates the first 400 dailies. The text below is history.
+
 - For every file under `apps/web/public/daily/**.json` whose `meta.generatorVersion === GENERATOR_VERSION`: regenerate with `generate(dailySeed(date), dailyParams(date))` and compare the code and solution.
 - Skip gracefully while no daily files exist (BP-22 creates them).
 - Cap runtime: sample at most 60 files in CI (deterministic sample: every k-th) and all files nightly.

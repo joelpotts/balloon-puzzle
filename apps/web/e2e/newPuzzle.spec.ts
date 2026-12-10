@@ -5,7 +5,7 @@ const PUZZLE_URL = /#\/p\/[A-Za-z0-9_-]+$/;
 const SAVE_DEBOUNCE_WAIT_MS = 500;
 
 async function startSmallPuzzle(page: Page): Promise<void> {
-  await page.goto('/#/');
+  await page.goto('/#/new');
   await page.getByRole('radio', { name: '6×6' }).check();
   await page.getByRole('radio', { name: 'easy' }).check();
   await page.getByRole('button', { name: 'Start' }).click();
@@ -13,7 +13,7 @@ async function startSmallPuzzle(page: Page): Promise<void> {
   await expect(page.locator('[data-analysis="unique"]')).toBeVisible();
 }
 
-test.describe('new puzzle', () => {
+test.describe('new puzzle page', () => {
   test('6×6 easy opens a puzzle at #/p/<code>', async ({ page }) => {
     await startSmallPuzzle(page);
 
@@ -27,7 +27,10 @@ test.describe('new puzzle', () => {
     // Saves are debounced by 300 ms.
     await page.waitForTimeout(SAVE_DEBOUNCE_WAIT_MS);
 
-    await page.getByRole('link', { name: 'Home' }).click();
+    await page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('link', { name: 'New puzzle' })
+      .click();
     await page.getByRole('link', { name: 'Continue', exact: true }).click();
 
     await expect(page).toHaveURL(PUZZLE_URL);
@@ -35,7 +38,7 @@ test.describe('new puzzle', () => {
   });
 
   test('opens a puzzle from a pasted link', async ({ page }) => {
-    await page.goto('/#/');
+    await page.goto('/#/new');
     await page
       .getByLabel('Puzzle code or link')
       .fill('https://example.com/#/p/AQUFEBEAGACANCFCNDIt');
@@ -45,7 +48,7 @@ test.describe('new puzzle', () => {
   });
 
   test('shows an inline error for a code that is not valid', async ({ page }) => {
-    await page.goto('/#/');
+    await page.goto('/#/new');
     await page.getByLabel('Puzzle code or link').fill('nonsense!');
     await page.getByRole('button', { name: 'Open' }).click();
 
@@ -66,7 +69,7 @@ test.describe('settings', () => {
   });
 
   test('the last-used size and difficulty survive a reload', async ({ page }) => {
-    await page.goto('/#/');
+    await page.goto('/#/new');
     await page.getByRole('radio', { name: '9×9' }).check();
     await page.getByRole('radio', { name: 'hard' }).check();
 
@@ -80,7 +83,10 @@ test.describe('settings', () => {
     await startSmallPuzzle(page);
     await page.locator('[data-piece-id="0"]').click();
     await page.waitForTimeout(SAVE_DEBOUNCE_WAIT_MS);
-    await page.getByRole('link', { name: 'Home' }).click();
+    await page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('link', { name: 'New puzzle' })
+      .click();
     await expect(page.getByRole('link', { name: 'Continue', exact: true })).toBeVisible();
 
     await page.getByRole('link', { name: 'Settings' }).click();
@@ -92,7 +98,7 @@ test.describe('settings', () => {
       Object.keys(localStorage).filter((key) => key.startsWith('bp:')),
     );
     expect(appKeys).toEqual([]);
-    await page.goto('/#/');
+    await page.goto('/#/new');
     await expect(page.getByRole('link', { name: 'Continue', exact: true })).toHaveCount(0);
   });
 });

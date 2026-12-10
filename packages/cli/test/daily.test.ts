@@ -11,8 +11,6 @@ import { runCli } from './helpers/runCli.js';
 /** Monday, Tuesday and Wednesday: the fastest weekdays (6x6 easy, 7x7 easy, 7x7 medium). */
 const MONDAY = '2027-01-04';
 const WEDNESDAY = '2027-01-06';
-// The tests need dates after DAILY_EPOCH (OPEN-QUESTION Q9): move them if the launch date moves.
-const EARLY_TODAY = '2026-12-09';
 
 interface DailyFileJson {
   size: number;
@@ -116,102 +114,31 @@ describe('balloons daily', () => {
     expect(run.stderr).toContain('wrote 1 files, skipped 1 existing');
   });
 
-  it('overwrites with --force when every date is after today', async () => {
+  it('overwrites an existing file with --force', async () => {
     const outDir = await makeOutDir();
     await runCli(['daily', '--date', MONDAY, '--out', outDir]);
     await writeFile(dailyPath(outDir, MONDAY), 'edited by hand\n');
 
-    const run = await runCli([
-      'daily',
-      '--date',
-      MONDAY,
-      '--out',
-      outDir,
-      '--force',
-      '--today',
-      EARLY_TODAY,
-    ]);
+    const run = await runCli(['daily', '--date', MONDAY, '--out', outDir, '--force']);
 
     expect(run.exitCode).toBe(0);
     const file = JSON.parse(await readFile(dailyPath(outDir, MONDAY), 'utf8')) as DailyFileJson;
     expect(file.meta.daily.date).toBe(MONDAY);
   });
 
-  it.each([
-    ['today is the date', MONDAY],
-    ['today is after the date', '2027-01-20'],
-  ])('refuses --force when %s, and writes nothing', async (_name, today) => {
-    const outDir = await makeOutDir();
-    await runCli(['daily', '--date', MONDAY, '--out', outDir]);
-    await writeFile(dailyPath(outDir, MONDAY), 'edited by hand\n');
-
-    const run = await runCli([
-      'daily',
-      '--date',
-      MONDAY,
-      '--out',
-      outDir,
-      '--force',
-      '--today',
-      today,
-    ]);
-
-    expect(run.exitCode).toBe(2);
-    expect(await readFile(dailyPath(outDir, MONDAY), 'utf8')).toBe('edited by hand\n');
-  });
-
-  it('refuses --force for a range that starts in the past, before generating anything', async () => {
+  it('writes no manifest', async () => {
     const outDir = await makeOutDir();
 
-    const run = await runCli([
-      'daily',
-      '--from',
-      MONDAY,
-      '--to',
-      WEDNESDAY,
-      '--out',
-      outDir,
-      '--force',
-      '--today',
-      '2027-01-05',
-    ]);
-
-    expect(run.exitCode).toBe(2);
-    expect(run.stderr).not.toContain(' ok (');
-  });
-
-  it('builds the manifest by scanning the directory, not from this run alone', async () => {
-    const outDir = await makeOutDir();
     await runCli(['daily', '--date', MONDAY, '--out', outDir]);
 
-    await runCli(['daily', '--date', WEDNESDAY, '--out', outDir]);
-    const manifest: unknown = JSON.parse(await readFile(join(outDir, 'manifest.json'), 'utf8'));
-
-    expect(manifest).toEqual({
-      first: MONDAY,
-      last: WEDNESDAY,
-      files: 2,
-      generatorVersions: { [String(GENERATOR_VERSION)]: [MONDAY, WEDNESDAY] },
-    });
+    await expect(readFile(join(outDir, 'manifest.json'), 'utf8')).rejects.toThrow();
   });
 
-  it('counts files of older generator versions under their own version', async () => {
-    const outDir = await makeOutDir();
-    await runCli(['daily', '--from', MONDAY, '--to', WEDNESDAY, '--out', outDir]);
-    const middlePath = dailyPath(outDir, '2027-01-05');
-    const middle = JSON.parse(await readFile(middlePath, 'utf8')) as DailyFileJson;
-    middle.meta.generatorVersion = 1;
-    await writeFile(middlePath, JSON.stringify(middle));
+  it('numbers DAILY_EPOCH as 1', async () => {
+    const run = await runCli(['daily', '--date', DAILY_EPOCH]);
+    const file = JSON.parse(run.stdout) as DailyFileJson;
 
-    await runCli(['daily', '--date', '2027-01-07', '--out', outDir]);
-    const manifest = JSON.parse(await readFile(join(outDir, 'manifest.json'), 'utf8')) as {
-      generatorVersions: Record<string, string[]>;
-    };
-
-    expect(manifest.generatorVersions).toEqual({
-      '1': ['2027-01-05', '2027-01-05'],
-      [String(GENERATOR_VERSION)]: [MONDAY, '2027-01-07'],
-    });
+    expect(file.meta.daily.number).toBe(1);
   });
 
   it('prints the ascii format with a daily title, the board and the code', async () => {
@@ -234,7 +161,6 @@ describe('balloons daily', () => {
     ['a date in the wrong format', ['--date', '4-1-2027']],
     ['a date before the first daily', ['--date', addDays(DAILY_EPOCH, -1)]],
     ['an unknown format', ['--date', MONDAY, '--format', 'code']],
-    ['a bad --today', ['--date', MONDAY, '--today', 'tomorrow']],
     ['a stray file argument', ['--date', MONDAY, 'puzzle.json']],
   ])('exits 2 for %s', async (_name, flags) => {
     const run = await runCli(['daily', ...flags]);

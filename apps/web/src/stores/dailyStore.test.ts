@@ -58,7 +58,7 @@ describe('useDailyStore', () => {
       hintsUsed: 1,
       checksUsed: 2,
       completedOnDay: true,
-      number: 5,
+      number: 30, // 2027-01-05 counted from DAILY_EPOCH, 2026-12-07
     });
     expect(daily.currentStreak).toBe(1);
   });

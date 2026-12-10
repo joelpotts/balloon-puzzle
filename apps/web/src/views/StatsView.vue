@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 
 import { DAILY_EPOCH } from '@game/engine';
 
@@ -21,7 +21,6 @@ function monthIndexOf(isoDate: string): number {
   return Number(isoDate.slice(0, 4)) * MONTHS_PER_YEAR + Number(isoDate.slice(5, 7)) - 1;
 }
 
-const firstDate = computed(() => daily.manifest?.first ?? DAILY_EPOCH);
 const shownMonth = ref(monthIndexOf(daily.today));
 const latestMonth = computed(() => monthIndexOf(daily.today));
 
@@ -34,7 +33,7 @@ const weeks = computed(() =>
     month: shownMonthNumber.value,
     results: daily.results,
     today: daily.today,
-    first: firstDate.value,
+    first: DAILY_EPOCH,
   }),
 );
 const weekdayRows = computed(() =>
@@ -43,7 +42,7 @@ const weekdayRows = computed(() =>
     average: timeMs === null ? '–' : formatElapsed(timeMs),
   })),
 );
-const canGoBack = computed(() => shownMonth.value > monthIndexOf(firstDate.value));
+const canGoBack = computed(() => shownMonth.value > monthIndexOf(DAILY_EPOCH));
 const canGoForward = computed(() => shownMonth.value < latestMonth.value);
 
 function handlePreviousMonth(): void {
@@ -53,12 +52,6 @@ function handlePreviousMonth(): void {
 function handleNextMonth(): void {
   shownMonth.value += 1;
 }
-
-onMounted(() => {
-  if (daily.manifest === null) {
-    void daily.loadManifest();
-  }
-});
 </script>
 
 <template>

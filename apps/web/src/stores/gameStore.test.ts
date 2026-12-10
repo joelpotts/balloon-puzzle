@@ -307,16 +307,59 @@ describe('useGameStore analysis', () => {
     expect(analyse).toHaveBeenCalledOnce();
   });
 
-  it('needs no analysis for a daily puzzle', () => {
+  it('needs no analysis for a daily whose solution is supplied', () => {
+    const game = useGameStore();
+    const solution = [...'01101001001011'].map((digit) => digit === '1');
+
+    game.load({ kind: 'daily', date: '2026-12-09' }, board, { solution });
+
+    expect(game.analysis.status).toBe('idle');
+    expect(game.solution).toEqual(solution);
+  });
+
+  it('analyses a daily resumed from its save, where only the share code is known', async () => {
     const game = useGameStore();
 
     game.load({ kind: 'daily', date: '2026-12-09' }, board);
+    await settle();
 
-    expect(game.analysis.status).toBe('idle');
+    expect(game.analysis.status).toBe('unique');
+    expect(game.solution).toEqual([...'01101001001011'].map((digit) => digit === '1'));
   });
 });
 
 describe('useGameStore autosave', () => {
+  it("stores a daily's share code in its save, and no code for free play", () => {
+    const daily = useGameStore();
+    daily.load({ kind: 'daily', date: '2026-12-09' }, board);
+    daily.act(0, 'primary');
+    vi.advanceTimersByTime(SAVE_DEBOUNCE_MS);
+    const savedDaily: unknown = JSON.parse(localStorage.getItem(gameKey('daily-2026-12-09')) ?? '');
+    const free = newGame();
+    free.act(0, 'primary');
+    vi.advanceTimersByTime(SAVE_DEBOUNCE_MS);
+
+    expect(savedDaily).toMatchObject({ code: EXAMPLE5_CODE });
+    expect(storedGame()).not.toHaveProperty('code');
+  });
+
+  it('still restores a daily save that has no share code (saved before BP-40)', () => {
+    const before = useGameStore();
+    before.load({ kind: 'daily', date: '2026-12-09' }, board);
+    before.act(0, 'primary');
+    vi.advanceTimersByTime(SAVE_DEBOUNCE_MS);
+    const key = gameKey('daily-2026-12-09');
+    const saved = JSON.parse(localStorage.getItem(key) ?? '') as Record<string, unknown>;
+    Reflect.deleteProperty(saved, 'code');
+    localStorage.setItem(key, JSON.stringify(saved));
+    setActivePinia(createPinia());
+
+    const after = useGameStore();
+    after.load({ kind: 'daily', date: '2026-12-09' }, board);
+
+    expect(after.marks[0]).toBe(Mark.REMOVED);
+  });
+
   it('writes the game 300 ms after the last change and not before', () => {
     const game = newGame();
 

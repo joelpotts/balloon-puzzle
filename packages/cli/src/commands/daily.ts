@@ -19,7 +19,6 @@ import type { GenerateParams, Result } from '@game/engine';
 import { chooseFormat } from '../args.js';
 import type { CommandArgs } from '../args.js';
 import type { Command } from '../command.js';
-import { MANIFEST_FILE_NAME, dailyFilePath, manifestText, scanManifest } from '../dailyManifest.js';
 import { ExitCode, USAGE_ERROR_CODE, exitCodeForGenerateError } from '../exitCodes.js';
 import { clearProgress, writeError, writeLog, writeProgress, writeText } from '../io.js';
 import { asciiBlock, produce } from '../produce.js';
@@ -30,7 +29,7 @@ const FORMATS = ['json', 'ascii'] as const;
 type Format = (typeof FORMATS)[number];
 const JSON_INDENT = 2;
 const WEEKDAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
-const ISO_DATE_LENGTH = 10;
+const YEAR_LENGTH = 4;
 /** Width of the longest size text, `10x10`, so the progress columns line up. */
 const SIZE_TEXT_WIDTH = 5;
 const TIER_TEXT_WIDTH = 6;
@@ -44,31 +43,30 @@ interface DailyRequest {
 }
 
 /**
- * `balloons daily`: generates the daily puzzle files (PLAN.md §7.2). Prints them to stdout, or
- * with `--out` writes `<dir>/YYYY/YYYY-MM-DD.json` and rewrites `<dir>/manifest.json` from a
- * scan of the directory. Never overwrites a file without `--force`, and `--force` refuses any
- * date up to today. Exit 5 when a day fails to generate.
+ * `balloons daily`: generates the daily puzzle for a date, the same one the app makes on the
+ * device (PLAN.md §7.2: for support and testing). Prints it to stdout, or with `--out` writes
+ * `<dir>/YYYY/YYYY-MM-DD.json` and never overwrites a file without `--force`. Exit 5 when a
+ * day fails to generate.
  */
 export const dailyCommand: Command = {
   name: 'daily',
   summary: 'Generate the daily puzzle for a date or a range of dates.',
   usage: [
     'daily --date <YYYY-MM-DD> | --from <YYYY-MM-DD> --to <YYYY-MM-DD>',
-    '      [--out <dir>] [--force] [--format json|ascii] [--today <YYYY-MM-DD>]',
+    '      [--out <dir>] [--force] [--format json|ascii]',
   ],
   details: [
     '  --date <d>         One date.',
     '  --from <d> --to <d>  Every date from <d> to <d>, both included.',
-    '  --out <dir>        Write <dir>/YYYY/YYYY-MM-DD.json and <dir>/manifest.json.',
+    '  --out <dir>        Write <dir>/YYYY/YYYY-MM-DD.json.',
     '                     Without it the files go to stdout (a JSON array for a range).',
-    '  --force            Overwrite existing files. Refused for any date up to today.',
+    '  --force            Overwrite existing files.',
     '  --format json      Puzzle file(s) on stdout. Default. Ignored with --out.',
     '  --format ascii     Header, drawn board and code for each date.',
-    "  --today <d>        Use <d> instead of the machine's UTC date (for tests).",
     '',
     `  Dates run from ${DAILY_EPOCH} (the first daily number) to 2199-12-31.`,
   ],
-  allowedFlags: ['date', 'from', 'to', 'out', 'force', 'format', 'today'],
+  allowedFlags: ['date', 'from', 'to', 'out', 'force', 'format'],
   async run(args) {
     const request = readRequest(args);
     if (!request.ok) {
@@ -88,29 +86,12 @@ function readRequest(args: CommandArgs): Result<DailyRequest> {
   if (!dates.ok) {
     return dates;
   }
-  const today = readToday(args.today);
-  if (!today.ok) {
-    return today;
-  }
-  if (args.hasForce && dates.value.some((date) => date <= today.value)) {
-    return fail(
-      USAGE_ERROR_CODE,
-      `--force refuses dates up to today (${today.value}): published dailies never change.`,
-    );
-  }
   return ok({
     dates: dates.value,
     outDir: args.out,
     hasForce: args.hasForce,
     format: format.value,
   });
-}
-
-function readToday(text: string | undefined): Result<string> {
-  if (text === undefined) {
-    return ok(new Date().toISOString().slice(0, ISO_DATE_LENGTH));
-  }
-  return readDate('--today', text);
 }
 
 function readDate(flag: string, text: string): Result<string> {
@@ -223,6 +204,11 @@ function asciiBlockWithDate(produced: Produced): string {
   return `${title}${asciiBlock(produced)}`;
 }
 
+/** Path of the daily file for `date` inside `outDir`: `<dir>/YYYY/YYYY-MM-DD.json`. */
+function dailyFilePath(outDir: string, date: string): string {
+  return join(outDir, date.slice(0, YEAR_LENGTH), `${date}.json`);
+}
+
 async function writeDailies(outDir: string, request: DailyRequest): Promise<ExitCode> {
   let writtenCount = 0;
   let skippedCount = 0;
@@ -243,17 +229,8 @@ async function writeDailies(outDir: string, request: DailyRequest): Promise<Exit
     await writeFile(path, `${JSON.stringify(result.value.file, null, JSON_INDENT)}\n`);
     writtenCount += 1;
   }
-  await writeManifest(outDir);
   writeLog(
     `wrote ${String(writtenCount)} files, skipped ${String(skippedCount)} existing, generatorVersion ${String(GENERATOR_VERSION)}`,
   );
   return exitCode;
-}
-
-/** Rewrites `manifest.json` from a scan of every file in the directory. */
-async function writeManifest(outDir: string): Promise<void> {
-  const manifest = await scanManifest(outDir);
-  if (manifest) {
-    await writeFile(join(outDir, MANIFEST_FILE_NAME), manifestText(manifest));
-  }
 }

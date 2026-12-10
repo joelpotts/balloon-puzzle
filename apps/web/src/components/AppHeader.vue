@@ -6,10 +6,12 @@ const { strings } = useTheme();
 
 <template>
   <header class="app-header">
-    <p class="app-title">{{ strings.appTitle }}</p>
+    <p class="app-title">
+      <RouterLink to="/">{{ strings.appTitle }}</RouterLink>
+    </p>
     <nav aria-label="Main">
-      <RouterLink to="/">Home</RouterLink>
-      <RouterLink to="/daily">Daily</RouterLink>
+      <RouterLink to="/">Daily</RouterLink>
+      <RouterLink to="/new">New puzzle</RouterLink>
       <RouterLink to="/stats">Stats</RouterLink>
       <RouterLink to="/help">Help</RouterLink>
       <RouterLink to="/settings">Settings</RouterLink>
@@ -32,6 +34,11 @@ const { strings } = useTheme();
   margin: 0;
   font-size: 1.25rem;
   font-weight: 700;
+}
+
+.app-title a {
+  color: inherit;
+  text-decoration: none;
 }
 
 nav {

@@ -1,13 +1,13 @@
 ---
 name: generator-version-bump
-description: Use when a change can alter the engine's generate(seed, params) output, or when engine golden tests fail with "Generator output changed". Covers changes to the RNG, tiling, size profiles, keep ratio, repair, solver technique set or order, grading weights or thresholds, OFFERED combinations, or the daily schedule and score bands. Walks through deciding whether a bump is really needed, bumping GENERATOR_VERSION, regenerating goldens, protecting committed daily files, the CHANGELOG entry and the PR notes.
+description: Use when a change can alter the engine's generate(seed, params) output, or when engine golden tests fail with "Generator output changed". Covers changes to the RNG, tiling, size profiles, keep ratio, repair, solver technique set or order, grading weights or thresholds, OFFERED combinations, or the daily schedule and score bands. Walks through deciding whether a bump is really needed, bumping GENERATOR_VERSION, regenerating goldens, saying that every daily changes, the CHANGELOG entry and the PR notes.
 ---
 
 # Generator version bump
 
-`GENERATOR_VERSION` (in `packages/engine/src/version.ts`) promises players and other platforms that **the same seed + params + generator version always produce the same puzzle**. Shared seeds, golden tests, future ports and daily files all rely on it. This skill makes sure an output change is **intended**, **versioned** and **recorded**, and that published dailies are never touched.
+`GENERATOR_VERSION` (in `packages/engine/src/version.ts`) promises players and other platforms that **the same seed + params + generator version always produce the same puzzle**. Shared seeds, golden tests, future ports and the daily puzzles all rely on it. The app generates each daily from its date (PLAN §7), so any output change re-rolls **every daily, past and future**, for each player as soon as they update. This skill makes sure an output change is **intended**, **versioned** and **recorded**, and that the daily impact is said out loud.
 
-Background: PLAN.md §3.5 (determinism rules), §7.5 (versioning) and §8 (golden tests); stories BP-16 (goldens) and BP-22 (daily files).
+Background: PLAN.md §3.5 (determinism rules), §7.5 (versioning) and §8 (golden tests); stories BP-16 (goldens) and BP-40 (dailies generated on the device).
 
 **Comparing with main.** The repo may have no remote, so every git check below compares against the point where this branch left `main`. Set it once per shell:
 ```sh
@@ -74,21 +74,13 @@ Review the diff:
 - No entry shows a tier different from what its params asked for.
 - RNG goldens (`rng.test.ts`) should change **only** if the RNG itself changed. If the RNG changed, check the new values against the independent reference implementation in that test.
 
-## 5. Protect the daily files
+## 5. Say what happens to the dailies
 
-Committed daily files are **immutable**, whatever their `generatorVersion`.
-```sh
-git diff --name-status "$BASE" -- apps/web/public/daily
-```
-- Allowed: `A` (new files) and `M apps/web/public/daily/manifest.json`.
-- **Not allowed:** any `M` or `D` on `*/YYYY-MM-DD.json`. If you see one, restore it with `git checkout "$BASE" -- <file>`, and find what rewrote it (`balloons daily --force`?).
-
-What happens next, which you should explain in the PR:
-- Already-committed future dailies **keep the old generator version**. That's intended; nobody re-rolls a published puzzle.
-- Dates generated from now on (`pnpm daily:build`) use the new version. `manifest.json` records the version ranges.
-- The daily golden test (BP-16) only regenerates files whose `generatorVersion` matches the current one, so old-version files are skipped automatically. Don't change that test to "fix" them.
-
-Don't run `pnpm daily:build` in this PR unless the user asks. Topping up dailies is a separate PR.
+There are no daily files: the app generates `generate(dailySeed(date), dailyParams(date))` on each device (PLAN §7). So a bump (and a change to `DAILY_SCHEDULE` or the score bands) changes **every daily, past and future**, once a player updates, and two players can briefly see different puzzles on one date during a rollout.
+- `golden:update` also rewrites `test/golden/daily.json` (the 14 pinned dailies); `golden:update daily` rewrites only that file. Review its diff like the other goldens.
+- After launch, do this only when it is worth it, release it on purpose (release note, ideally on a Monday), and say so in the PR and the CHANGELOG.
+- Results already recorded keep their time and number, and an in-progress daily keeps its saved puzzle (its save stores the share code, PLAN §6.7), so nobody's game is swapped.
+- The NIGHTLY test (`NIGHTLY=1 pnpm test`) generates the first 400 dailies and checks each is unique and in its weekday band. Run it, because it is the quality control for the new generator.
 
 ## 6. Check calibration still holds (only for profiles, grading, OFFERED or schedule changes)
 
@@ -110,7 +102,7 @@ Add an entry under **"Generator versions"** in the root `CHANGELOG.md`, newest f
 - **What changed:** <one or two lines, e.g. "hard profile: 1×1 weight 2 → 1, 2×3 weight 3 → 4">
 - **Why:** <e.g. "hard 10×10 p95 generation time 2.3 s → 1.1 s; playtest said hard felt too easy">
 - **Affects:** <sizes/tiers/dailies affected>
-- **Dailies:** committed files up to <last date in manifest> stay on v<N-1>; new dates use v<N>.
+- **Dailies:** every daily, past and future, changes for players on v<N> (PLAN §7.5).
 ```
 
 ## 8. Run every check
@@ -128,14 +120,13 @@ Add this section:
 ## Generator version bump: v<N-1> → v<N>
 - Reason: <why output changes>
 - Goldens regenerated with `golden:update`; diff reviewed: <summary, e.g. "18/40 entries changed, all hard/expert">
-- Daily files: no existing file modified or deleted (checked `git diff --name-status`); committed dailies stay on v<N-1>
+- Dailies: every daily changes once players update (PLAN §7.5); `daily.json` goldens regenerated and reviewed; NIGHTLY 400-day test passed
 - Calibration: <"not affected" | stats summary + docs/calibration.md updated>
 - CHANGELOG: updated
 ```
 
 ## Never
-- Hand-edit golden files or daily puzzle files.
+- Hand-edit golden files.
 - Bump twice in one PR, or bump by more than 1.
 - Bump to silence an **unintended** golden failure. That's a determinism bug.
-- Regenerate or `--force` committed dailies.
 - Change `FORMAT_VERSION` or `ENGINE_VERSION` as part of this skill.

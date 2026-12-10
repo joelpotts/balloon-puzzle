@@ -85,3 +85,5 @@ Players get one shared puzzle a day from the static files, with results, streaks
 - `ThemeStrings.streakGlyph` is new, in every theme. `WinDialog` shows the daily streak after a daily win.
 - Time-zone tests are `*.tz.test.ts`, run only by the `web-tz` Vitest project (`apps/web/vitest.tz.config.ts`, `TZ=Europe/Amsterdam`; the `todayLocal` tests set `Etc/GMT-1` and `Etc/GMT+8` themselves).
 - Before `DAILY_EPOCH` (Q9) the Home card says "Today's puzzle isn't available yet" and shows no number.
+
+> **Superseded by BP-40 (2026-12-10): the fetch path.** `dailyRepository.ts`, the manifest (`useDailyStore().manifest`, `loadManifest`) and fetching files are gone: `useDailyPuzzle` generates the daily in the worker (`daily/dailyPuzzles.ts`), or resumes the share code stored in the daily save (`daily/savedDaily.ts`). `resolveDailyRoute(dateParam, today)` has no manifest argument and returns `notStarted` before `DAILY_EPOCH`. `DailyCard` and the Home screen are replaced by `DailyHeader` on the play view; `DailyUnavailable` now offers Retry. `#/daily` redirects to `#/`.

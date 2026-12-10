@@ -2,8 +2,6 @@ import { dailyNumber } from '@game/engine';
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 
-import { fetchManifest } from '../daily/dailyRepository';
-import type { DailyManifest } from '../daily/dailyRepository';
 import { currentStreak, isDailyResults, maxStreak, solvedCount } from '../daily/dailyResults';
 import type { DailyResult, DailyResults } from '../daily/dailyResults';
 import { localDateOf, useToday } from '../daily/localDate';
@@ -22,20 +20,12 @@ export interface DailyWin {
 
 export const useDailyStore = defineStore('daily', () => {
   const results = ref<DailyResults>(load<DailyResults>(DAILY_KEY, {}, isDailyResults));
-  /** `null` until the manifest has loaded, or when it could not be read. */
-  const manifest = ref<DailyManifest | null>(null);
   const today = useToday();
 
   const todayResult = computed<DailyResult | null>(() => results.value[today.value] ?? null);
   const currentStreakDays = computed(() => currentStreak(results.value, today.value));
   const maxStreakDays = computed(() => maxStreak(results.value));
   const solvedTotal = computed(() => solvedCount(results.value));
-
-  /** Reads the manifest; on failure it stays `null` and callers fall back to the file itself. */
-  async function loadManifest(): Promise<void> {
-    const loaded = await fetchManifest();
-    manifest.value = loaded.ok ? loaded.value : null;
-  }
 
   /**
    * Records the win of a daily. The first solved result stays: replaying or reloading a won
@@ -62,13 +52,11 @@ export const useDailyStore = defineStore('daily', () => {
 
   return {
     results,
-    manifest,
     today,
     todayResult,
     currentStreak: currentStreakDays,
     maxStreak: maxStreakDays,
     solvedCount: solvedTotal,
-    loadManifest,
     recordWin,
   };
 });

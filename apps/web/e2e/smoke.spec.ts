@@ -2,16 +2,20 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 const ROUTES = [
-  { path: '#/', heading: 'Home' },
-  { path: '#/daily', heading: 'Play' },
-  { path: '#/daily/2026-01-01', heading: 'Play' },
+  { path: '#/', heading: 'Daily puzzle' },
+  { path: '#/daily', heading: 'Daily puzzle' },
+  { path: '#/daily/2026-01-01', heading: 'Daily puzzle' },
+  { path: '#/new', heading: 'New puzzle' },
   { path: '#/p/AQUFEBEAGACANCFCNDIt', heading: 'Play' },
   { path: '#/stats', heading: 'Stats' },
   { path: '#/help', heading: 'Help' },
   { path: '#/settings', heading: 'Settings' },
 ];
 
-test('home loads with no console errors and no external requests', async ({ page, baseURL }) => {
+test('the daily page loads with no console errors and no external requests', async ({
+  page,
+  baseURL,
+}) => {
   const consoleErrors: string[] = [];
   const externalRequests: string[] = [];
   page.on('console', (message) => {
@@ -28,7 +32,7 @@ test('home loads with no console errors and no external requests', async ({ page
 
   await page.goto('/');
 
-  await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Daily puzzle' })).toBeVisible();
   await expect(page.getByText('Balloons', { exact: true })).toBeVisible();
   expect(consoleErrors).toEqual([]);
   expect(externalRequests).toEqual([]);
@@ -38,20 +42,20 @@ for (const route of ROUTES) {
   test(`route ${route.path} renders its placeholder`, async ({ page }) => {
     await page.goto(`/${route.path}`);
 
-    await expect(page.getByRole('heading', { name: route.heading })).toBeVisible();
+    await expect(page.getByRole('heading', { name: route.heading, level: 1 })).toBeVisible();
   });
 }
 
-test('an unknown route redirects to home', async ({ page }) => {
+test('an unknown route redirects to the daily', async ({ page }) => {
   await page.goto('/#/no/such/page');
 
   await expect(page).toHaveURL(/#\/$/);
-  await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Daily puzzle' })).toBeVisible();
 });
 
-test('home has no serious accessibility violations', async ({ page }) => {
+test('the daily page has no serious accessibility violations', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Daily puzzle' })).toBeVisible();
 
   const results = await new AxeBuilder({ page }).analyze();
 

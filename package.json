@@ -15,8 +15,6 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check:engine-deps": "node scripts/checkEngineDeps.mjs",
-    "daily:build": "pnpm build && node --import ./scripts/tsResolveHook.mjs scripts/dailyBuild.ts",
-    "daily:check": "node --import ./scripts/tsResolveHook.mjs scripts/checkDailies.ts",
     "playtest:pack": "node --import ./scripts/tsResolveHook.mjs scripts/playtestPack.ts"
   },
   "devDependencies": {

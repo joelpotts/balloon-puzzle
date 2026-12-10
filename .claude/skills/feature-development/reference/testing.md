@@ -35,7 +35,7 @@ Tools: **Vitest** (all packages), **fast-check** (property tests), **@vue/test-u
   ```
   When a property test fails, keep the counterexample as a regular unit test.
 - No real time: `vi.useFakeTimers()`, `vi.setSystemTime(...)`, and Playwright `page.clock`. Time-zone-sensitive tests set `TZ` in their Vitest project.
-- No network: daily files come from fixtures served by the dev server in E2E, never from a real host.
+- No network: the app makes no requests of its own in tests. Dailies are generated on the device, so E2E fixes the date with `page.clock` and compares with what the engine makes in Node (`e2e/support/dailyExpectations.ts`).
 
 ## What to cover
 

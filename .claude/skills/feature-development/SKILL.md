@@ -79,7 +79,7 @@ Rules while implementing:
   - in `apps/web`, only if the story names them, or with a one-line justification in your report
   - pin exact versions
 - **Generation output:** if your change could alter what `generate(seed, params)` returns, use the **`generator-version-bump`** skill before finishing.
-- **Never** hand-edit golden files or files in `apps/web/public/daily/`. Never weaken, skip or delete a test to make it pass.
+- **Never** hand-edit golden files. Never weaken, skip or delete a test to make it pass.
 - No `console.log` left behind, no commented-out code, no `TODO` without a story id or `OPEN-QUESTION`.
 
 ## Step 5: Verify

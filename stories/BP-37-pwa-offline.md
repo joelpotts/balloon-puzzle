@@ -34,6 +34,8 @@ Q10 is answered "yes, PWA for v1" (PLAN §11 item 10); only the host and domain 
 - `src/daily/dailyRepository.ts` builds URLs from `import.meta.env.BASE_URL`. `manifest.json` is fetched with `cache: 'no-cache'`: the service worker must revalidate it (network first), while `daily/YYYY/*.json` files are immutable and can be cache-first.
 
 ## Acceptance criteria
-- [ ] E2E (chromium): load the app, then go offline (`context.setOffline(true)`) and reload. Home loads, a 6×6 puzzle generates and plays, and today's daily (fetched before) opens.
+- [ ] E2E (chromium): load the app, then go offline (`context.setOffline(true)`) and reload. today's daily loads, an archive daily that was never opened opens, and a 6×6 puzzle generates and plays (BP-40).
 - [ ] Installable: Chromium's `Page.getInstallabilityErrors` (CDP) returns no errors in an E2E test (Lighthouse no longer has a PWA category).
 - [ ] The update banner appears when a new service worker is waiting (E2E: a second `sw.js` is served; unit tests cover the banner logic).
+
+> **Superseded by BP-40 (2026-12-10): daily caching.** The service worker no longer has the daily manifest or daily file rules (the app generates dailies on the device, so every daily works offline). It deletes the old `bp-daily` and `bp-daily-manifest` caches when it activates. `copyDailyFixtures.mjs` and the "Deploy a fresh build only" note are gone.

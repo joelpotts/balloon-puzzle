@@ -1,9 +1,5 @@
-/// <reference types="node" />
-// The engine test tsconfig has no Node types; this file needs them to read the committed daily
-// files and the NIGHTLY flag.
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-
+// Also runs in Chromium, WebKit and Firefox (`pnpm --filter @game/engine test:browser`), so it
+// must not use Node APIs.
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -13,89 +9,43 @@ import {
   encodeCode,
   generate,
 } from '../../src/index.js';
+import goldenJson from './daily.json' with { type: 'json' };
+import { DAILY_GOLDEN_DAY_COUNT, DAILY_GOLDEN_FIRST_DATE, dailyGoldenDates } from './dailyCases.js';
+import type { DailyGoldenEntry } from './dailyCases.js';
 
-const DAILY_DIR = fileURLToPath(new URL('../../../../apps/web/public/daily', import.meta.url));
-const MAX_SAMPLED_FILES = 60;
-const TEST_TIMEOUT_MS = process.env.NIGHTLY ? 3_600_000 : 120_000;
-const DAILY_FILE_NAME = /^(\d{4}-\d{2}-\d{2})\.json$/;
+const goldens = goldenJson as DailyGoldenEntry[];
 
-interface DailyFile {
-  date: string;
-  code: string;
-  solution: string;
-}
-
-/** Keeps at most `limit` items, evenly spread (every k-th), always the same ones for the same input. */
-function sampleEvery<T>(items: readonly T[], limit: number): T[] {
-  if (items.length <= limit) {
-    return [...items];
-  }
-  const step = items.length / limit;
-  return Array.from({ length: limit }, (_, index) => items[Math.floor(index * step)] as T);
-}
-
-/** Daily files written by the current generator version, oldest first. Files of older versions are skipped. */
-function readCurrentVersionDailies(): DailyFile[] {
-  if (!existsSync(DAILY_DIR)) {
-    return [];
-  }
-  const files: DailyFile[] = [];
-  for (const year of readdirSync(DAILY_DIR).sort()) {
-    const yearDir = `${DAILY_DIR}/${year}`;
-    if (!/^\d{4}$/.test(year) || !existsSync(yearDir)) {
-      continue;
-    }
-    for (const name of readdirSync(yearDir).sort()) {
-      const date = DAILY_FILE_NAME.exec(name)?.[1];
-      if (date === undefined) {
-        continue;
-      }
-      const json: unknown = JSON.parse(readFileSync(`${yearDir}/${name}`, 'utf8'));
-      const { meta, solution } = json as {
-        meta: { id: string; generatorVersion: number };
-        solution: string;
-      };
-      if (meta.generatorVersion === GENERATOR_VERSION) {
-        files.push({ date, code: meta.id, solution });
-      }
-    }
-  }
-  return files;
-}
-
-describe('sampleEvery', () => {
-  it('keeps everything up to the limit', () => {
-    expect(sampleEvery([1, 2, 3], 3)).toEqual([1, 2, 3]);
-  });
-
-  it('spreads the sample over the whole list, starting at the first item', () => {
-    const items = Array.from({ length: 10 }, (_, index) => index);
-
-    expect(sampleEvery(items, 5)).toEqual([0, 2, 4, 6, 8]);
-  });
-});
+const CHANGED_MESSAGE =
+  'A daily changed. Every player would see a different puzzle on that date. If intentional, follow ' +
+  'the generator-version-bump skill (PLAN §7.5): bump GENERATOR_VERSION, run golden:update, ' +
+  'and announce it in CHANGELOG.md.';
+const TEST_TIMEOUT_MS = 60_000;
 
 describe('daily goldens', () => {
-  const dailies = readCurrentVersionDailies();
-  const checked = process.env.NIGHTLY ? dailies : sampleEvery(dailies, MAX_SAMPLED_FILES);
+  it('pins two full weeks, starting on a Monday', () => {
+    expect(goldens.map((entry) => entry.date)).toEqual(dailyGoldenDates());
+    expect(goldens).toHaveLength(DAILY_GOLDEN_DAY_COUNT);
+    expect(dailyParams(DAILY_GOLDEN_FIRST_DATE).weekday).toBe(1);
+  });
 
-  // BP-22 creates the files; until then there is nothing to compare.
-  it.skipIf(checked.length === 0)(
-    'regenerates every committed daily of the current version',
-    () => {
-      for (const daily of checked) {
-        const result = generate(dailySeed(daily.date), dailyParams(daily.date));
+  it('was written by the current GENERATOR_VERSION', () => {
+    expect(goldens.map((entry) => entry.generatorVersion)).toEqual(
+      goldens.map(() => GENERATOR_VERSION),
+    );
+  });
 
-        expect(result.ok, daily.date).toBe(true);
-        if (!result.ok) {
-          return;
-        }
-        expect(encodeCode(result.value.puzzle), `code of ${daily.date}`).toBe(daily.code);
-        expect(
-          result.value.solution.map((kept) => (kept ? '1' : '0')).join(''),
-          `solution of ${daily.date}`,
-        ).toBe(daily.solution);
+  it.each(goldens.map((entry) => [entry.date, entry] as const))(
+    'reproduces the daily of %s',
+    (date, entry) => {
+      const result = generate(dailySeed(date), dailyParams(date));
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) {
+        return;
       }
+      const actual = { code: encodeCode(result.value.puzzle), score: result.value.grade.score };
+
+      expect(actual, CHANGED_MESSAGE).toEqual({ code: entry.code, score: entry.score });
     },
     TEST_TIMEOUT_MS,
   );

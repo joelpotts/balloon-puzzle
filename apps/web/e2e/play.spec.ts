@@ -53,7 +53,7 @@ test.describe('playing the example', () => {
     const dialog = page.getByRole('dialog', { name: /solved/i });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'New puzzle' })).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Home' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: "Today's daily" })).toBeVisible();
   });
 
   test('the board is locked and undo is disabled after the win', async ({ page }, testInfo) => {

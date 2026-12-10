@@ -1,48 +1,18 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-// The real daily files wait for OPEN-QUESTION Q9; E2E serves the CLI's week of fixtures instead.
-const FIXTURE_DIR = resolve(import.meta.dirname, '../../../packages/cli/test/fixtures/daily');
-const DAILY_REQUEST = /\/daily\/(manifest\.json|\d{4}\/(\d{4}-\d{2}-\d{2})\.json)$/;
+import { expectedDaily, goldenCode, savedDailyCode } from './support/dailyExpectations';
 
-function readFixture(path: string): string | null {
-  try {
-    return readFileSync(`${FIXTURE_DIR}/${path}`, 'utf8');
-  } catch {
-    return null;
-  }
-}
-
-/** Answers `/daily/*` requests from the fixtures; a date without a fixture is a 404. */
-async function serveDailyFixtures(page: Page): Promise<void> {
-  await page.route(DAILY_REQUEST, async (route) => {
-    const match = DAILY_REQUEST.exec(route.request().url());
-    const date = match?.[2];
-    const body = readFixture(
-      date === undefined ? 'manifest.json' : `${date.slice(0, 4)}/${date}.json`,
-    );
-    if (body === null) {
-      await route.fulfill({ status: 404, body: 'not found' });
-      return;
-    }
-    await route.fulfill({ status: 200, contentType: 'application/json', body });
-  });
-}
-
-/** The pieces a daily's solution removes ('0' = removed). */
-function removedPieces(date: string): number[] {
-  const file = JSON.parse(readFixture(`${date.slice(0, 4)}/${date}.json`) ?? '{}') as {
-    solution: string;
-  };
-  return [...file.solution].flatMap((digit, index) => (digit === '0' ? [index] : []));
-}
+// PLAN §7: the app generates each daily on the device. These tests fix the clock and compare
+// what the app shows with what the engine makes in Node for the same date.
+const MONDAY = '2027-01-04';
+const TUESDAY = '2027-01-05';
+const MONDAY_NUMBER = 29;
+const EXAMPLE5_CODE = 'AQUFEBEAGACANCFCNDIt';
 
 async function solveDaily(page: Page, date: string, hasTouch: boolean): Promise<void> {
-  for (const pieceId of removedPieces(date)) {
+  for (const pieceId of expectedDaily(date).removedPieces) {
     const piece = page.locator(`[data-piece-id="${pieceId}"]`);
     if (hasTouch) {
       await piece.tap();
@@ -57,50 +27,67 @@ async function setClock(page: Page, localTime: string): Promise<void> {
   await page.clock.install({ time: new Date(localTime) });
 }
 
-test.beforeEach(async ({ page }) => {
-  await serveDailyFixtures(page);
-});
+async function openDailyBoard(page: Page, path: string): Promise<void> {
+  await page.goto(path);
+  await expect(page.locator('[data-piece-id="0"]')).toBeVisible();
+}
+
+/** Makes one move so the app saves the game, and waits for the share code in that save. */
+async function readCodeAfterAMove(page: Page, date: string): Promise<string | undefined> {
+  await page.locator('[data-piece-id="0"]').click();
+  await expect.poll(() => savedDailyCode(page, date)).toBeDefined();
+  return savedDailyCode(page, date);
+}
 
 test.describe('daily puzzle', () => {
-  test('solving today records the result and the streak shows 1', async ({ page }, testInfo) => {
-    await setClock(page, '2027-01-04T12:00:00');
-    await page.goto('/#/');
-    const card = page.getByRole('region', { name: 'Daily puzzle' });
-    await expect(card).toContainText('#4');
-    await expect(card).toContainText('Streak: 0 days');
+  test('#/ shows the daily of today, generated on the device', async ({ page }) => {
+    await setClock(page, `${MONDAY}T12:00:00`);
+    await openDailyBoard(page, '/#/');
 
-    await card.getByRole('link', { name: 'Play' }).click();
-    await expect(page.locator('[data-piece-id="0"]')).toBeVisible();
-    await solveDaily(page, '2027-01-04', Boolean(testInfo.project.use.hasTouch));
-
-    await expect(page.getByRole('dialog', { name: /solved/i })).toContainText('Daily streak: 1');
-    await page.getByRole('button', { name: 'Home' }).click();
-    await expect(card).toContainText('Solved ✓');
-    await expect(card).toContainText('Streak: 1 day');
+    await expect(page.getByRole('heading', { name: 'Daily puzzle' })).toBeVisible();
+    await expect(page.getByText(`#${MONDAY_NUMBER}`)).toBeVisible();
+    await expect(page.getByText('Mon 4 Jan')).toBeVisible();
+    await expect(page.getByText('6×6 easy')).toBeVisible();
+    await expect(page.getByText('Streak: 0 days')).toBeVisible();
+    expect(await readCodeAfterAMove(page, MONDAY)).toBe(goldenCode(MONDAY));
   });
 
-  test('the next day shows the new puzzle and keeps the streak', async ({ page }, testInfo) => {
-    await setClock(page, '2027-01-04T12:00:00');
-    await page.goto('/#/daily');
-    await expect(page.locator('[data-piece-id="0"]')).toBeVisible();
-    await solveDaily(page, '2027-01-04', Boolean(testInfo.project.use.hasTouch));
-    await page.getByRole('button', { name: 'Home' }).click();
-    const card = page.getByRole('region', { name: 'Daily puzzle' });
-    await expect(card).toContainText('#4');
+  test('solving today records the result and the streak shows 1', async ({ page }, testInfo) => {
+    await setClock(page, `${MONDAY}T12:00:00`);
+    await openDailyBoard(page, '/#/');
+    await solveDaily(page, MONDAY, Boolean(testInfo.project.use.hasTouch));
+
+    const dialog = page.getByRole('dialog', { name: /solved/i });
+    await expect(dialog).toContainText('Daily streak: 1');
+    await expect(dialog.getByRole('button', { name: "Today's daily" })).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'View board' }).click();
+
+    await expect(page.getByText('Streak: 1 day')).toBeVisible();
+  });
+
+  test('the next day shows the next daily and keeps the streak', async ({ page }, testInfo) => {
+    await setClock(page, `${MONDAY}T12:00:00`);
+    await openDailyBoard(page, '/#/');
+    await solveDaily(page, MONDAY, Boolean(testInfo.project.use.hasTouch));
+    await page.getByRole('button', { name: 'View board' }).click();
+    await expect(page.getByText(`#${MONDAY_NUMBER}`)).toBeVisible();
 
     await page.clock.fastForward('24:00:00');
 
-    await expect(card).toContainText('#5');
-    await expect(card).toContainText('Not played yet');
-    await expect(card).toContainText('Streak: 1 day');
+    await expect(page.getByText(`#${MONDAY_NUMBER + 1}`)).toBeVisible();
+    await expect(page.getByText('Tue 5 Jan')).toBeVisible();
+    await expect(page.getByText('Streak: 1 day')).toBeVisible();
+    await expect(page.locator('[data-piece-id="0"]')).toBeVisible();
+    const tuesdayCode = await readCodeAfterAMove(page, TUESDAY);
+    expect(tuesdayCode).toBe(expectedDaily(TUESDAY).code);
+    expect(tuesdayCode).not.toBe(expectedDaily(MONDAY).code);
   });
 
   test('an archive solve is recorded but does not count for the streak', async ({
     page,
   }, testInfo) => {
-    await setClock(page, '2027-01-04T12:00:00');
-    await page.goto('/#/daily/2027-01-02');
-    await expect(page.locator('[data-piece-id="0"]')).toBeVisible();
+    await setClock(page, `${MONDAY}T12:00:00`);
+    await openDailyBoard(page, '/#/daily/2027-01-02');
     await solveDaily(page, '2027-01-02', Boolean(testInfo.project.use.hasTouch));
 
     await page.goto('/#/stats');
@@ -111,35 +98,55 @@ test.describe('daily puzzle', () => {
     await expect(page.getByRole('link', { name: /2027-01-02, solved later/ })).toBeVisible();
   });
 
-  test('a missing file says so and offers a random puzzle', async ({ page }) => {
-    await setClock(page, '2027-01-10T12:00:00');
-    await page.goto('/#/daily');
+  test('#/daily, a future date and a date before the first daily all lead to #/', async ({
+    page,
+  }) => {
+    await setClock(page, `${MONDAY}T12:00:00`);
 
-    await expect(page.getByText("Today's puzzle isn't available yet")).toBeVisible();
-    await page.getByRole('button', { name: 'Play a random puzzle' }).click();
-
-    await expect(page).toHaveURL(/#\/p\/[A-Za-z0-9_-]+$/);
+    for (const path of ['/#/daily', '/#/daily/2027-01-06', '/#/daily/2026-12-06']) {
+      await openDailyBoard(page, path);
+      await expect(page).toHaveURL(/#\/$/);
+      await expect(page.getByText(`#${MONDAY_NUMBER}`)).toBeVisible();
+    }
   });
 
-  test('a future date redirects to today', async ({ page }) => {
-    await setClock(page, '2027-01-04T12:00:00');
-    await page.goto('/#/daily/2027-01-06');
+  test('a daily saved under one puzzle code resumes that code', async ({ page }) => {
+    await setClock(page, `${MONDAY}T12:00:00`);
+    await page.goto('/#/new');
+    // A save from an earlier generator version: the example puzzle, one piece already removed.
+    await page.evaluate((code) => {
+      localStorage.setItem(
+        'bp:v1:game:daily-2027-01-04',
+        JSON.stringify({
+          marks: '10000000000000',
+          history: { past: [[{ piece: 0, from: 0, to: 1 }]], future: [] },
+          elapsedMs: 5000,
+          hintsUsed: 0,
+          checksUsed: 0,
+          savedAt: 1,
+          code,
+        }),
+      );
+    }, EXAMPLE5_CODE);
 
-    await expect(page).toHaveURL(/#\/daily$/);
-    await expect(page.locator('[data-piece-id="0"]')).toBeVisible();
+    await openDailyBoard(page, '/#/');
+
+    await expect(page.locator('[data-piece-id="13"]')).toBeVisible();
+    await expect(page.locator('[data-piece-id="14"]')).toHaveCount(0);
+    await expect(page.locator('[data-piece-id="0"]')).toHaveAttribute('aria-label', /popped/);
+    expect(expectedDaily(MONDAY).code).not.toBe(EXAMPLE5_CODE);
   });
 
-  test('the home card and the stats screen have no accessibility violations', async ({ page }) => {
-    await setClock(page, '2027-01-04T12:00:00');
-    await page.goto('/#/');
-    await expect(page.getByRole('region', { name: 'Daily puzzle' })).toContainText('#4');
-    const home = await new AxeBuilder({ page }).analyze();
+  test('the daily page and the stats screen have no accessibility violations', async ({ page }) => {
+    await setClock(page, `${MONDAY}T12:00:00`);
+    await openDailyBoard(page, '/#/');
+    const daily = await new AxeBuilder({ page }).analyze();
 
     await page.goto('/#/stats');
     await expect(page.getByRole('table', { name: /January 2027/ })).toBeVisible();
     const stats = await new AxeBuilder({ page }).analyze();
 
-    expect(home.violations).toEqual([]);
+    expect(daily.violations).toEqual([]);
     expect(stats.violations).toEqual([]);
   });
 });
@@ -158,10 +165,9 @@ test.describe('sharing a daily result', () => {
   });
 
   test('Share result copies the spoiler-free text for the solved daily', async ({ page }) => {
-    await setClock(page, '2027-01-04T12:00:00');
-    await page.goto('/#/daily');
-    await expect(page.locator('[data-piece-id="0"]')).toBeVisible();
-    await solveDaily(page, '2027-01-04', false);
+    await setClock(page, `${MONDAY}T12:00:00`);
+    await openDailyBoard(page, '/#/');
+    await solveDaily(page, MONDAY, false);
 
     await page.getByRole('button', { name: 'Share result' }).click();
 
@@ -170,32 +176,30 @@ test.describe('sharing a daily result', () => {
     await expect(page.getByRole('dialog').getByRole('status')).toHaveText('Copied!');
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     expect(copied).toMatch(
-      /^Balloons #4 · Mon 4 Jan 2027\nEasy 6×6 🎈 \d+:\d{2}\x20\x20💡0\nWeek: 🎈⬜⬜⬜⬜⬜⬜\nhttps?:\/\/[^\n]+\/#\/daily$/,
+      /^Balloons #29 · Mon 4 Jan 2027\nEasy 6×6 🎈 \d+:\d{2}\x20\x20💡0\nWeek: 🎈⬜⬜⬜⬜⬜⬜\nhttps?:\/\/[^\n]+\/#\/daily$/,
     );
   });
 
   test('the bubble wrap theme shares its own glyphs', async ({ page }) => {
-    await setClock(page, '2027-01-04T12:00:00');
+    await setClock(page, `${MONDAY}T12:00:00`);
     await page.goto('/#/settings');
     await page.getByLabel('Theme').selectOption('bubblewrap');
-    await page.goto('/#/daily');
-    await expect(page.locator('[data-piece-id="0"]')).toBeVisible();
-    await solveDaily(page, '2027-01-04', false);
+    await openDailyBoard(page, '/#/');
+    await solveDaily(page, MONDAY, false);
 
     await page.getByRole('button', { name: 'Share result' }).click();
 
     await expect(page.locator('[aria-live="polite"]')).toHaveText('Copied!');
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     expect(copied).toMatch(
-      /^Balloons #4 · Mon 4 Jan 2027\nEasy 6×6 🫧 \d+:\d{2}\x20\x20💡0\nWeek: 🫧⬜⬜⬜⬜⬜⬜\n/,
+      /^Balloons #29 · Mon 4 Jan 2027\nEasy 6×6 🫧 \d+:\d{2}\x20\x20💡0\nWeek: 🫧⬜⬜⬜⬜⬜⬜\n/,
     );
     expect(copied).not.toMatch(/🎈/);
   });
 
   test('Share puzzle copies the daily link from the toolbar', async ({ page }) => {
-    await setClock(page, '2027-01-04T12:00:00');
-    await page.goto('/#/daily');
-    await expect(page.locator('[data-piece-id="0"]')).toBeVisible();
+    await setClock(page, `${MONDAY}T12:00:00`);
+    await openDailyBoard(page, '/#/');
 
     await page.getByRole('button', { name: 'Share puzzle' }).click();
 
@@ -207,10 +211,9 @@ test.describe('sharing a daily result', () => {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
     });
-    await setClock(page, '2027-01-04T12:00:00');
-    await page.goto('/#/daily');
-    await expect(page.locator('[data-piece-id="0"]')).toBeVisible();
-    await solveDaily(page, '2027-01-04', false);
+    await setClock(page, `${MONDAY}T12:00:00`);
+    await openDailyBoard(page, '/#/');
+    await solveDaily(page, MONDAY, false);
 
     await page.getByRole('button', { name: 'Share result' }).click();
 
@@ -218,6 +221,6 @@ test.describe('sharing a daily result', () => {
     await expect(dialog).toBeVisible();
     const field = dialog.getByRole('textbox');
     await expect(field).toHaveAttribute('readonly', '');
-    await expect(field).toHaveValue(/^Balloons #4 · Mon 4 Jan 2027\n/);
+    await expect(field).toHaveValue(/^Balloons #29 · Mon 4 Jan 2027\n/);
   });
 });
