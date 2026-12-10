@@ -372,7 +372,7 @@ Daily results only. Free play isn't tracked here.
 ### 8.4 About this app: AI-assistance disclosure (BP-41)
 - A section of its own, separate from Credits, saying that the app was designed and built with the help of an AI assistant (a large language model), and that people reviewed it.
 - It also says that the puzzles come from the app's own generator, not from AI.
-- The wording is fixed in PLAN §13.4 once BP-41 lands. Until then it is open question Q23.
+- The wording is fixed in PLAN §13.4 once BP-41 lands. Voluntary, not a legal requirement.
 - It must be findable by screen-reader heading navigation.
 
 ---

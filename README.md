@@ -40,3 +40,9 @@ Requires Node 22 or newer and pnpm.
 
 > Balloons is based on **Tilepaint**, a logic puzzle published by Nikoli Co., Ltd., with original puzzles and presentation. Learn the original: https://www.nikoli.co.jp/en/puzzles/tilepaint/.
 > Balloons is not affiliated with or endorsed by Nikoli.
+
+## About / AI assistance
+
+> Balloons was designed and built with the assistance of an AI assistant (a large language model). People reviewed and edited the design, the code and the text before release.
+>
+> The puzzles are not made by AI: every puzzle comes from the app's own puzzle generator, which builds it from a seed and checks it has exactly one solution.

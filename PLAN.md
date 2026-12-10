@@ -1036,3 +1036,17 @@ Rules for the build:
 - Never use "Tilepaint", "Nikoli" or Nikoli artwork as our product name or branding.
 - Don't copy Nikoli's rules text, sample puzzles or images. The tutorial and all puzzles are our own.
 - The credit link is a plain `<a href>` with `rel="noopener"`. Load nothing from nikoli.co.jp at runtime, in line with the "no third-party calls" rule in §6.11.
+
+### 13.4 AI-assistance disclosure
+Voluntary transparency about how the app was made (BP-41), for players who would rather not use AI-assisted software. This is an ethical choice, not a legal requirement. Shown in **Help → About this app** (a section of its own, next to Credits; see brief §8.4) and under the heading "About / AI assistance" in the repository **README.md**. Nowhere else: not in share text, the board, the win moment or the first-run invitation.
+
+The text below is fixed in the same way as §13.3: change it here only, then copy it word for word. `{appTitle}` is the active theme's `appTitle` string (Q15); the README uses the name "Balloons".
+
+> {appTitle} was designed and built with the assistance of an AI assistant (a large language model). People reviewed and edited the design, the code and the text before release.
+>
+> The puzzles are not made by AI: every puzzle comes from the app's own puzzle generator, which builds it from a seed and checks it has exactly one solution.
+
+Rules for the build:
+- Say "with the assistance of", never "made by AI". Human-reviewed and edited work is not AI-generated under the MakerStreet AI policy.
+- Don't name a vendor or model in the text.
+- No links, no third-party loads and no `v-html` in the section.

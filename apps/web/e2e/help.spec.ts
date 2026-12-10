@@ -69,6 +69,8 @@ test.describe('Help', () => {
 
     await expect(page.getByRole('heading', { name: 'Rules' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Credits' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'About this app' })).toBeVisible();
+    await expect(page.getByText('The puzzles are not made by AI')).toBeVisible();
     await expect(page.getByText('how many of its squares must still be covered')).toBeVisible();
     await expect(
       page.getByText('Balloons is not affiliated with or endorsed by Nikoli.'),
