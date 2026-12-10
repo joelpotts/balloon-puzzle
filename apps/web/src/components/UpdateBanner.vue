@@ -43,23 +43,19 @@ watch(isUpdateReady, (isReady) => {
   justify-content: center;
   gap: 0.75rem;
   padding: 0.5rem 1rem;
-  background: var(--accent);
-  color: #fff;
+  background: var(--color-accent);
+  color: var(--color-ink);
 }
 
 button {
   min-height: 2.75rem;
   padding: 0 1rem;
-  border: 2px solid #fff;
+  border: var(--border);
   border-radius: 0.375rem;
   background: transparent;
   color: inherit;
   font: inherit;
   font-weight: 700;
   cursor: pointer;
-}
-
-button:focus-visible {
-  outline-color: #fff;
 }
 </style>

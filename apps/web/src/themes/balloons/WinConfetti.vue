@@ -3,7 +3,7 @@ import { onMounted } from 'vue';
 
 import { BALLOONS_PALETTE } from './palette';
 import { useSound } from './sound';
-import { useMotionReduced } from './useMotionReduced';
+import { useMotionReduced } from '../../composables/useMotionReduced';
 
 const CONFETTI_COUNT = 14;
 

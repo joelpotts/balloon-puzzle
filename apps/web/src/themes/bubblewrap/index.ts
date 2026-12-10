@@ -25,10 +25,8 @@ export const bubblewrapTheme: Theme = {
     streakGlyph: '🔥',
   },
   tokens: {
-    '--page-bg': '#f0fdfa',
-    '--page-fg': '#134e4a',
-    '--accent': '#0f766e',
-    '--board-bg': '#cffafe',
+    '--color-accent': '#7c83ff',
+    '--board-bg': 'var(--color-paper)',
     '--piece-stroke': '#134e4a',
     '--clue-ok': '#166534',
     '--clue-bad': '#b91c1c',

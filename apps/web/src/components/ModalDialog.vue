@@ -52,13 +52,14 @@ function handleCancel(event: Event): void {
 .modal-dialog {
   max-width: min(24rem, calc(100vw - 2rem));
   padding: 1.5rem;
-  border: 2px solid var(--page-fg);
-  border-radius: 0.75rem;
-  background: var(--page-bg);
-  color: var(--page-fg);
+  border: var(--border);
+  border-radius: var(--radius-dialog);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-dialog);
+  color: var(--color-ink);
 }
 
 .modal-dialog::backdrop {
-  background: rgb(0 0 0 / 50%);
+  background: var(--scrim);
 }
 </style>

@@ -20,10 +20,8 @@ export const plainTheme: Theme = {
     streakGlyph: '🔥',
   },
   tokens: {
-    '--page-bg': '#fafafa',
-    '--page-fg': '#1a1a1a',
-    '--accent': '#1d4ed8',
-    '--board-bg': '#e5e7eb',
+    '--color-accent': '#858585',
+    '--board-bg': 'var(--color-paper)',
     '--piece-stroke': '#1a1a1a',
     '--clue-ok': '#166534',
     '--clue-bad': '#b91c1c',
