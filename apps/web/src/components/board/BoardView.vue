@@ -294,9 +294,9 @@ watch(
 </template>
 
 <style scoped>
-/* The card is 8 px padded on phones and 14 px on desktop; `--board-pad` feeds the cell maths. */
+/* The card is 6 px padded on phones and 14 px on desktop; `--board-pad` feeds the cell maths. */
 .board-frame.ui-card {
-  --board-pad: 8px;
+  --board-pad: 6px;
 
   width: fit-content;
   max-width: 100%;
@@ -311,24 +311,27 @@ watch(
 }
 
 /*
- * Cell size (PLAN §6.9): the smaller of what fits across and down, and 58 px. A clue lane is
- * 0.9 of a cell but never under `--lane-min`, which fits a stacked target (11 px) and tag (10 px)
- * inside the clue box's 2 px margin and border. So the lane is max(0.9 cell, L) and the board is
- * N cells plus a lane: cell <= (space - L) / N as well as space / (N + 0.9). The play screen sets
- * `--board-avail-h` (the height left for the board) on an ancestor; until then the board leaves
- * `--chrome-h`. The extra 4 px is the card's border.
+ * Cell size (PLAN §6.9): the smaller of what fits across and down, and 58 px, but never under
+ * 24 px (WCAG 2.2 target size, 2.5.8): a board that does not fit keeps 24 px cells and the page
+ * scrolls. A clue lane is 0.9 of a cell, so there are N + 0.9 cells each way; `--lane-min` keeps
+ * the lane wide enough for a compact clue box and enters the fit as (space - L) / N. The play
+ * screen sets `--board-avail-h` (the height left for the board) on an ancestor; until then the
+ * board leaves `--chrome-h`. The extra 4 px is the card's border.
  */
 .board-view {
-  --lane-min: 32px;
+  --lane-min: 20px;
   --fit-w: calc(100vw - 2rem - 2 * var(--board-pad) - 4px);
   --fit-h: calc(var(--board-avail-h, 100dvh - var(--chrome-h)) - 2 * var(--board-pad) - 4px);
   --lane: max(calc(var(--cell) * 0.9), var(--lane-min));
-  --cell: min(
-    var(--fit-w) / (var(--n) + 0.9),
-    (var(--fit-w) - var(--lane-min)) / var(--n),
-    var(--fit-h) / (var(--n) + 0.9),
-    (var(--fit-h) - var(--lane-min)) / var(--n),
-    58px
+  --cell: max(
+    24px,
+    min(
+      var(--fit-w) / (var(--n) + 0.9),
+      (var(--fit-w) - var(--lane-min)) / var(--n),
+      var(--fit-h) / (var(--n) + 0.9),
+      (var(--fit-h) - var(--lane-min)) / var(--n),
+      58px
+    )
   );
 
   position: relative;

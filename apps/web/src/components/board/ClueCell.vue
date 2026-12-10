@@ -29,7 +29,7 @@ const badge = computed(() => clueBadge(display.value));
     :class="['clue-cell', `clue-cell--${display.kind}`, { 'clue-cell--highlighted': highlighted }]"
     :aria-label="label"
   >
-    <span class="clue-body">
+    <span class="clue-box">
       <span class="clue-target">{{ line.target }}</span>
       <span class="clue-badge">{{ badge }}</span>
     </span>
@@ -37,15 +37,25 @@ const badge = computed(() => clueBadge(display.value));
 </template>
 
 <style scoped>
-/* A small box with the target and, under it, the status tag; when the box is too short for both
-   stacked (a row clue on a small board) they sit side by side. The status never rests on colour:
-   exact is inverted (ink fill), under and kept-too-many are hatched, and each has its own tag. */
+/*
+ * The cell fills its grid track and is a size container; the box inside holds the border, the
+ * target and, under it, the status tag. The status never rests on colour: exact is inverted
+ * (ink fill), under and kept-too-many are hatched, and each has its own tag.
+ *
+ * Compact box: when the track is under 32 px in either direction (cells are never under 24 px,
+ * the lane is about 22 px there), the margin is 1 px, the border 1 px, the target 10 px and the
+ * tag 9 px with a tighter line height. A 22 px lane then leaves 18 px for a 15 px stacked pair.
+ */
 .clue-cell {
-  position: relative;
   display: grid;
-  place-items: center;
-  /* A size container, so the body can ask how tall the box is. Its size comes from the grid. */
   container-type: size;
+}
+
+.clue-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   margin: 2px;
   border: var(--border);
   border-radius: 6px;
@@ -54,29 +64,6 @@ const badge = computed(() => clueBadge(display.value));
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-}
-
-.clue-body {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-/* The content box is shorter than a stacked target (11 px) and tag (10 px). */
-@container (height < 22px) {
-  .clue-body {
-    flex-direction: row;
-    align-items: baseline;
-    gap: 1px;
-  }
-}
-
-/* A narrow column clue (a 12×12 board on a phone) cannot hold "−11" at full size. */
-@container (width < 18px) {
-  .clue-badge {
-    font-size: 0.5625rem;
-    font-variant-numeric: proportional-nums;
-  }
 }
 
 .clue-target {
@@ -88,19 +75,39 @@ const badge = computed(() => clueBadge(display.value));
   white-space: nowrap;
 }
 
-.clue-cell--exact {
+@container (height < 32px) or (width < 32px) {
+  .clue-box {
+    margin: 1px;
+    border-width: 1px;
+    border-radius: 4px;
+    line-height: 0.8;
+  }
+
+  .clue-target {
+    font-size: 0.625rem;
+  }
+
+  .clue-badge {
+    font-size: 0.5625rem;
+  }
+}
+
+.clue-cell--exact .clue-box {
   background: var(--color-ink);
   color: var(--color-paper);
 }
 
-.clue-cell--under,
-.clue-cell--brokenKept {
+.clue-cell--under .clue-box,
+.clue-cell--brokenKept .clue-box {
   background: var(--hatch-warning);
 }
 
 /* Part of the hint: a highlight ring and an ink ring round the box, above its neighbours. */
 .clue-cell--highlighted {
   z-index: 2;
+}
+
+.clue-cell--highlighted .clue-box {
   box-shadow:
     0 0 0 3px var(--color-highlight),
     0 0 0 5px var(--color-ink);

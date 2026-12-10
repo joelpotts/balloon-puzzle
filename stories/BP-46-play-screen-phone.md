@@ -30,7 +30,7 @@ Rebuild `PlayView` to the phone design. The game logic stays the same; only the 
 - Add a helper `difficultyLabel(params)` in `src/daily/formatDaily.ts`, with unit tests.
 
 ### 2. Board
-- `BoardView` (BP-44) in its card. Tell it the height left after the header and the controls, so the board never pushes the controls off screen. On a 360×640 phone, every size up to 10×10 must fit without scrolling.
+- `BoardView` (BP-44) in its card. Tell it the height left after the header and the controls, so the board never pushes the controls off screen. Cells are never under 24 px (WCAG 2.2 target size). **User decision, replaces the old "every size up to 10×10 fits a 360×640 phone without scrolling":** a board that does not fit keeps 24 px cells and the page scrolls vertically, never sideways. An 8×8 at 390×844 still fits without scrolling.
 
 ### 3. Status line under the board
 - One line, at least 40 px tall, showing the **latest move announcement** (the same text `useAnnouncer` speaks), e.g. "Popped. Row 1: satisfied. Column 2: 1 square too many."
@@ -82,7 +82,8 @@ Rebuild `PlayView` to the phone design. The game logic stays the same; only the 
 
 ### As built in BP-46 (read before BP-47 to BP-50)
 - **Files:** `components/play/` holds `PlayHeader`, `PlayChips`, `StatusLine`, `PlayControls` (tool row, action row, "Start over?" dialog), `AnalysisNote`, `PlayIcon` (+ `playIcons.ts`), `playHeading.ts` and `toolStatus.ts`. `Toolbar`, `ToolToggle`, `GameHeader` and `daily/DailyHeader` are gone. `FirstRunCard` is a highlight `UiCard`.
-- **Height:** `PlayView` measures the space below the top bar (`composables/useRemainingHeight`) and sets `--play-fold-h` on `.play-fold`, a flex column that holds header, chips, notes, `.board-area`, hint banner and `PlayControls` (`margin-top: auto`). `.board-area` is a size container and sets `--board-avail-h: calc(100cqh - 3.125rem)` (the 3.125 rem is the status line). Its `min-height` keeps cells at 20 px (up to 10×10) or 24 px (bigger), so only then does the page scroll. `useRemainingHeight` and the container are the only height logic; BP-50 can switch `.play-fold` to a grid.
+- **Height:** `PlayView` measures the space below the top bar (`composables/useRemainingHeight`) and sets `--play-fold-h` on `.play-fold`, a flex column that holds header, chips, notes, `.board-area`, hint banner and `PlayControls` (`margin-top: auto`). `.board-area` is a size container and sets `--board-avail-h: calc(100cqh - 3.125rem)` (the 3.125 rem is the status line). Its `min-height` keeps cells at 24 px (user decision: never smaller, any size), so below that the page scrolls vertically. `useRemainingHeight` and the container are the only height logic; BP-50 can switch `.play-fold` to a grid.
+- **Clues (after the first merge):** `ClueCell` has an outer size container and an inner `.clue-box`; boxes in tracks under 32 px are compact (1 px margin and border, 10 px target, 9 px tag), and the lane is `max(0.9 cell, 20px)`. The board card is 6 px padded on phones so that a 12×12 at 360 px wide gets 24 px cells.
 - **Below the fold:** `<details class="clue-details">` ("All clues as text") holds `ClueList` and the "Keyboard shortcuts" button. It is closed; BP-50 opens it on desktop. The controls are not `position: sticky`: they sit at the bottom of the first screen.
 - **Hint banner:** `HintBanner` still renders in the flow above the controls and takes height from the board while open. BP-47 replaces it.
 - **Toasts:** `PlayView` shows `notice` (hints) or `shareNotice` in a `UiToast` inside an `aria-hidden` wrapper, because the announcement is spoken already. `useShare` now confirms puzzle links with "Link copied!" (`LINK_COPIED_MESSAGE`). `--toast-bottom` is 11 rem (tool row shown) or 7.5 rem.
@@ -95,7 +96,7 @@ Rebuild `PlayView` to the phone design. The game logic stays the same; only the 
 - [ ] `difficultyLabel` unit-tested, including "+" for Tue, Thu, Sat and Sun.
 - [ ] Timer: `role="timer"`, a label in words, not live, and hidden when the setting is off.
 - [ ] Status line shows the last announcement, and the screen reader hears it once (unit test: the status line is `aria-hidden`).
-- [ ] 10×10 at 360×640: board and controls visible without scrolling (E2E layout check).
+- [ ] Cells are at least 24 px on every size; a 10×10 at 360×640 may scroll vertically but never sideways, every control is reachable and the board does not overlap the controls (E2E). An 8×8 at 390×844 fits without scrolling (E2E). Clues stay readable: every clue's target and tag lie inside its box on a 10×10 and a 12×12 at 360×640 (E2E). Changed by the user's decision after BP-46 shipped.
 - [ ] Reset confirm with the new wording; the R shortcut opens it.
 - [ ] Toasts replace the notice paragraphs; announcements unchanged.
 - [ ] All existing PlayView, keyboard, hint, check, share and daily E2E tests pass, with only selectors and wording updated.

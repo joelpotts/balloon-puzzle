@@ -6,7 +6,8 @@ const EXAMPLE5 = '#/p/AQUFEBEAGACANCFCNDIt';
 const BIG_12 = '#/p/AQwAgkgWJEEiUjEBwRYYEhIgYhQyAQJVgUVBBAQEeDNjRWVpM2dlFId4OQ';
 /** A generated 10×10 medium board (seed `bp44-e2e-10`). */
 const BIG_10 = '#/p/AQoEhUEYBAVGEDADEhQUQIACVMJBjIByNVdHNlhkNRaSAA';
-const MIN_CELL_PX = 22;
+/** WCAG 2.2 target size (2.5.8): no cell is ever smaller, on any board size. */
+const MIN_CELL_PX = 24;
 const PHONE = { width: 360, height: 640 };
 
 const VIEWPORTS = [
@@ -49,41 +50,41 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
-test('a 12x12 board at 360 px wide fits with cells of at least 24 px', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 640 });
-
-  await page.goto(`/${BIG_12}`);
-
-  const board = page.getByRole('application', { name: /puzzle board/i });
-  await expect(board).toBeVisible();
-  const box = await board.boundingBox();
-  expect(box).not.toBeNull();
-  expect(box?.width).toBeLessThanOrEqual(360);
-  expect(await hasHorizontalScroll(page)).toBe(false);
-  // Every 1x1 piece is exactly one cell, so its box is the cell size (less its 2 px margins).
-  const cellSizes = await page
+/** The smallest cell on the board: a 1×1 piece is one cell less its 2 px margins. */
+async function smallestCellPx(page: Page): Promise<number> {
+  const sizes = await page
     .locator('button.piece-view')
     .evaluateAll((buttons) =>
       buttons
         .map((button) => button.getBoundingClientRect())
         .map((rect) => Math.min(rect.width, rect.height)),
     );
-  expect(Math.min(...cellSizes) + 4).toBeGreaterThanOrEqual(MIN_CELL_PX);
-});
+  return Math.min(...sizes) + 4;
+}
 
-test('a 10x10 puzzle on a 360x640 phone shows the whole board and every control without scrolling', async ({
-  page,
-}) => {
-  await page.setViewportSize(PHONE);
+for (const [name, code] of [
+  ['10x10', BIG_10],
+  ['12x12', BIG_12],
+] as const) {
+  test(`a ${name} board at 360x640 keeps cells of at least 24 px and never scrolls sideways`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
 
-  await page.goto(`/${BIG_10}`);
+    await page.goto(`/${code}`);
 
-  const board = page.getByRole('application', { name: /puzzle board/i });
-  await expect(board).toBeVisible();
-  // The play screen sizes the board from the height really left; nothing here fakes it.
-  const frame = board.locator('..');
-  const controls = [
-    frame,
+    const board = page.getByRole('application', { name: /puzzle board/i });
+    await expect(board).toBeVisible();
+    const box = await board.boundingBox();
+    expect(box?.width).toBeLessThanOrEqual(PHONE.width);
+    expect(await hasHorizontalScroll(page)).toBe(false);
+    expect(await smallestCellPx(page)).toBeGreaterThanOrEqual(MIN_CELL_PX);
+  });
+}
+
+/** The play controls, by role and name. */
+function playControls(page: Page) {
+  return [
     page.getByRole('radiogroup'),
     page.getByRole('button', { name: 'Undo' }),
     page.getByRole('button', { name: 'Redo' }),
@@ -91,16 +92,50 @@ test('a 10x10 puzzle on a 360x640 phone shows the whole board and every control 
     page.getByRole('button', { name: 'Check for mistakes' }),
     page.getByRole('button', { name: 'Hint', exact: true }),
   ];
-  for (const element of controls) {
-    await expect(element).toBeInViewport({ ratio: 1 });
+}
+
+/** Whether the board's card ends above the tool row, measured together so scrolling cannot skew it. */
+async function boardEndsAboveControls(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const frame = document.querySelector('.board-frame')?.getBoundingClientRect();
+    const tools = document.querySelector('[role="radiogroup"]')?.getBoundingClientRect();
+    return frame !== undefined && tools !== undefined && frame.bottom <= tools.top;
+  });
+}
+
+test('a 10x10 puzzle on a 360x640 phone scrolls a little but every control is reachable', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+
+  await page.goto(`/${BIG_10}`);
+
+  await expect(page.getByRole('application', { name: /puzzle board/i })).toBeVisible();
+  expect(await hasHorizontalScroll(page)).toBe(false);
+  for (const control of playControls(page)) {
+    await control.scrollIntoViewIfNeeded();
+    await expect(control).toBeInViewport({ ratio: 1 });
   }
-  const frameBox = await frame.boundingBox();
-  const hintBox = await page.getByRole('button', { name: 'Hint', exact: true }).boundingBox();
-  expect(frameBox?.width).toBeLessThanOrEqual(PHONE.width);
-  // The board ends above the controls: they do not overlap it.
-  expect((frameBox?.y ?? Infinity) + (frameBox?.height ?? Infinity)).toBeLessThanOrEqual(
-    hintBox?.y ?? 0,
-  );
+  expect(await boardEndsAboveControls(page)).toBe(true);
+});
+
+test('an 8x8 daily at 390x844 shows the whole board and every control without scrolling', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.install({ time: new Date('2026-12-10T12:00:00') });
+  await page.addInitScript(() => localStorage.setItem('bp:v1:intro-dismissed', 'true'));
+
+  await page.goto('/#/');
+
+  const board = page.getByRole('application', { name: /puzzle board/i });
+  await expect(board).toBeVisible();
+  await expect(page.locator('button.piece-view').first()).toBeVisible();
+  await expect(board.locator('..')).toBeInViewport({ ratio: 1 });
+  for (const control of playControls(page)) {
+    await expect(control).toBeInViewport({ ratio: 1 });
+  }
+  expect(await boardEndsAboveControls(page)).toBe(true);
   expect(await hasHorizontalScroll(page)).toBe(false);
 });
 
@@ -110,8 +145,11 @@ async function clueBoxProblems(page: Page): Promise<string[]> {
     const problems: string[] = [];
     const slack = 0.5;
     for (const clue of clues) {
-      const box = clue.getBoundingClientRect();
-      const border = parseFloat(getComputedStyle(clue).borderTopWidth);
+      const box =
+        clue.querySelector('.clue-box')?.getBoundingClientRect() ?? clue.getBoundingClientRect();
+      const border = parseFloat(
+        getComputedStyle(clue.querySelector('.clue-box') ?? clue).borderTopWidth,
+      );
       const inner = {
         left: box.left + border,
         right: box.right - border,
