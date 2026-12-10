@@ -983,6 +983,7 @@ The proposed default is given for each question. Build with the default unless t
 20. **Legal check before public launch.** Puzzle mechanics are generally not protected, but puzzle *names* can be trademarks. Ask a legal adviser to confirm the product name and the credit wording. This plan is not legal advice.
 21. **Tilepaint-style variants.** *Decided 2026-12-09:* clues count **cells** (as in Tilepaint), not pieces; the whole plan uses weighted line sums. Still open: clues that split a line into segments, or non-rectangular tiles (§13.2). *Default:* not in v1.
 22. **Picture reveal.** In Tilepaint the solution shows an outline of an object. *Default:* no, because our generator is random. A themed "picture daily" would need hand-made or image-derived puzzles; consider it after v1.
+23. **AI-disclosure wording and placement** need product/legal sign-off (with Q20). *Default:* the text in §13.4, in Help and in the root README.
 
 ---
 
@@ -1036,3 +1037,17 @@ Rules for the build:
 - Never use "Tilepaint", "Nikoli" or Nikoli artwork as our product name or branding.
 - Don't copy Nikoli's rules text, sample puzzles or images. The tutorial and all puzzles are our own.
 - The credit link is a plain `<a href>` with `rel="noopener"`. Load nothing from nikoli.co.jp at runtime, in line with the "no third-party calls" rule in §6.11.
+
+### 13.4 AI-assistance disclosure
+Voluntary transparency about how the app was made (BP-41). Shown in **Help → About this app** (a section of its own, next to Credits; see brief §8.4) and under the heading "About / AI assistance" in the repository **README.md**. Nowhere else: not in share text, the board, the win moment or the first-run invitation.
+
+The text below is fixed in the same way as §13.3: change it here only, then copy it word for word. `{appTitle}` is the active theme's `appTitle` string (Q15); the README uses the name "Balloons". Wording needs sign-off (Q23).
+
+> {appTitle} was designed and built with the assistance of an AI assistant (a large language model). People reviewed and edited the design, the code and the text before release.
+>
+> The puzzles are not made by AI: every puzzle comes from the app's own puzzle generator, which builds it from a seed and checks it has exactly one solution.
+
+Rules for the build:
+- Say "with the assistance of", never "made by AI". Human-reviewed and edited work is not AI-generated under the MakerStreet AI policy.
+- Don't name a vendor or model unless Q23 decides to.
+- No links, no third-party loads and no `v-html` in the section.
