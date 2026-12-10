@@ -98,7 +98,9 @@ test.describe('keyboard play', () => {
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Tab');
 
-    await expect(page.getByRole('listitem').first()).toBeFocused();
+    await expect(
+      page.getByRole('list', { name: 'Clues' }).getByRole('listitem').first(),
+    ).toBeFocused();
     await page.keyboard.press('Shift+Tab');
     await expect(page.locator('[data-piece-id="1"]')).toBeFocused();
   });

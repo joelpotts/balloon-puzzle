@@ -3,6 +3,8 @@ import { watch } from 'vue';
 
 import { useAnnouncer } from '../composables/useAnnouncer';
 import { useAppUpdate } from '../pwa/appUpdate';
+import UiButton from './ui/UiButton.vue';
+import UiCard from './ui/UiCard.vue';
 
 const UPDATE_MESSAGE = 'New version available';
 
@@ -21,18 +23,20 @@ watch(isUpdateReady, (isReady) => {
 </script>
 
 <template>
-  <div
+  <UiCard
     v-if="isUpdateReady"
+    variant="highlight"
+    as="div"
     class="update-banner"
   >
-    <span>{{ UPDATE_MESSAGE }} &mdash;</span>
-    <button
-      type="button"
+    <p class="update-banner__text">{{ UPDATE_MESSAGE }} &mdash;</p>
+    <UiButton
+      :size="44"
       @click="handleReload"
     >
       Reload
-    </button>
-  </div>
+    </UiButton>
+  </UiCard>
 </template>
 
 <style scoped>
@@ -42,20 +46,11 @@ watch(isUpdateReady, (isReady) => {
   align-items: center;
   justify-content: center;
   gap: 0.75rem;
-  padding: 0.5rem 1rem;
-  background: var(--color-accent);
-  color: var(--color-ink);
+  margin-top: 0.5rem;
 }
 
-button {
-  min-height: 2.75rem;
-  padding: 0 1rem;
-  border: var(--border);
-  border-radius: 0.375rem;
-  background: transparent;
-  color: inherit;
-  font: inherit;
+.update-banner__text {
+  margin: 0;
   font-weight: 700;
-  cursor: pointer;
 }
 </style>

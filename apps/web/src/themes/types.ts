@@ -45,6 +45,8 @@ export interface Theme {
   /** CSS custom properties applied to `:root`, e.g. `--board-bg`. */
   tokens: Record<string, string>;
   PieceSkin: Component<PieceSkinProps>;
+  /** App mark shown in the top bar: an inline SVG that takes its colours from theme tokens. */
+  logo: Component;
   /** Optional decoration shown inside the win dialog (confetti, a sound); takes no props. */
   WinEffect?: Component;
   /** Decorative fill colours, picked by `pieceId % palette.length`. */

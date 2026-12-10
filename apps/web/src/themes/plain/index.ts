@@ -2,6 +2,7 @@ import type { Theme } from '../types';
 
 import { PLAIN_PALETTE } from './palette';
 import PieceSkin from './PieceSkin.vue';
+import PlainLogo from './PlainLogo.vue';
 
 /** Neutral default theme: rounded rectangles and plain words. */
 export const plainTheme: Theme = {
@@ -29,6 +30,7 @@ export const plainTheme: Theme = {
     '--clue-ok': '#166534',
     '--clue-bad': '#b91c1c',
   },
+  logo: PlainLogo,
   PieceSkin,
   palette: PLAIN_PALETTE,
   removeAnimationMs: 120,

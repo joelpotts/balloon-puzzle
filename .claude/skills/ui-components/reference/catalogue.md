@@ -26,7 +26,7 @@ Last checked against the code: 2026-12-10 (BP-42: the first `Ui*` set exists; th
 | `board/PieceView` | exists; BP-44 moves the state overlays here | The single core piece. Draws kept, removed, mistake, hint and focus overlays; the theme's `PieceSkin` draws the body. **This is "the Balloon" in core code** |
 | `board/ClueCell` | exists; redesigned in BP-44 | Target plus a `clueBadge` tag; spoken `clueLabel`. Reuse it for the Help legend |
 | `board/ClueList` | exists; becomes "All clues as text" in BP-46/50 | Keyboard-navigable list of full clue labels |
-| `AppHeader` → `TopBar` | exists; replaced in BP-43 | App mark (theme logo), title link home, main nav with `aria-current` |
+| `TopBar` (was `AppHeader`) | exists (BP-43) | No props; reads the theme from `useTheme()`. Title link home (`aria-label` "{appTitle}, today's daily") with the theme logo; `nav` "Main": four 44 px icon links on phone, five text links from 768 px ("Today" is desktop only). `aria-current` comes from the route name (`home` only for "Today"). Links live in `components/topBarLinks.ts`. Links are `RouterLink`s styled locally (no link variant in `UiButton` yet) |
 | `Toolbar`, `ToolToggle` | exist; replaced in BP-46 | Become the play controls built from `UiChoiceGroup` and `UiButton` |
 | `HintBanner` → `HintSheet` | exists; replaced in BP-47 | Four hint outcomes; text from `hints/hintSheetText.ts` |
 | `WinDialog` → `WinSheet`, `SolvedBar` | exists; replaced in BP-48 | Solve time, counts, streak, week strip, share |
@@ -36,7 +36,9 @@ Last checked against the code: 2026-12-10 (BP-42: the first `Ui*` set exists; th
 | `stats/MonthCalendar` | exists; rebuilt as a list of links in BP-52 | Shape-coded day statuses |
 | `newPuzzle/*` | exist; rebuilt in BP-51 | `SizePicker` and `DifficultyPicker` become `UiChoiceGroup`s |
 | `help/*` | exist; rebuilt in BP-53 | Tutorial board, rules, credits (fixed text, PLAN §13.3) |
-| `ShortcutList`, `KeyboardHelp`, `ShareFallbackDialog`, `UpdateBanner`, `LiveRegion` | exist | `LiveRegion` is the one place that speaks announcements |
+| `UpdateBanner` | exists; restyled in BP-43 | A highlight `UiCard` with a "Reload" `UiButton`, above the top bar. Announces "New version available" through `useAnnouncer` |
+| `ShortcutList`, `KeyboardHelp`, `ShareFallbackDialog`, `LiveRegion` | exist | `LiveRegion` is the one place that speaks announcements |
+| Page container (`styles/global.css`, `.page-container`) | exists (BP-43) | Full width with 16 px sides on phone, centred to 1200 px with 32 px sides from 768 px; safe-area sides included. `App.vue` wraps the top bar and the page in it |
 
 ## Theme parts: `src/themes/<id>/`
 
@@ -44,5 +46,5 @@ Last checked against the code: 2026-12-10 (BP-42: the first `Ui*` set exists; th
 |---|---|---|
 | `PieceSkin` (`BalloonSkin`, `BubbleSkin`, plain `PieceSkin`) | exist; contract changes in BP-44 | Props `width`, `height`, `state`, `paletteIndex`, plus `outlined` from BP-44. The body only |
 | `WinEffect` | exists (Balloons `WinConfetti`) | Decorative, `aria-hidden` |
-| `logo` | planned (BP-43) | App mark in the top bar |
+| `logo` | exists (BP-43) | App mark in the top bar: `BalloonLogo`, `BubbleLogo`, `PlainLogo`. Inline SVG, colours from `--color-accent` and `--color-ink` |
 | `illustrations.creating` | planned (BP-49) | Optional decorative art for the creating state |
