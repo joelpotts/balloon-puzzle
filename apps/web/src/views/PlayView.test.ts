@@ -1,4 +1,3 @@
-import type { DOMWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useAnnouncer } from '../composables/useAnnouncer';
@@ -58,10 +57,7 @@ describe('PlayView', () => {
 
   it('enables Undo only after a move', async () => {
     const wrapper = await mountPlayView();
-    const undo = () =>
-      wrapper
-        .findAll<HTMLButtonElement>('button')
-        .find((button) => button.text() === 'Undo') as DOMWrapper<HTMLButtonElement>;
+    const undo = () => wrapper.get<HTMLButtonElement>('.action-row button:first-child');
     expect(undo().element.disabled).toBe(true);
 
     await wrapper.get('[data-piece-id="2"]').trigger('click');

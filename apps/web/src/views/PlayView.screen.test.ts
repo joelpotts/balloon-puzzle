@@ -38,8 +38,8 @@ describe('PlayView header', () => {
 
     expect(wrapper.get('.play-header__label').text()).toBe('Puzzle');
     expect(wrapper.get('h1').text()).toBe('5×5');
-    expect(wrapper.get('button[aria-label="Share puzzle"]').exists()).toBe(true);
-    expect(wrapper.find('.play-chips').text()).not.toContain('streak');
+    expect(wrapper.find('button[aria-label="Share puzzle"]').exists()).toBe(true);
+    expect(wrapper.get('.play-chips').text()).not.toContain('streak');
   });
 });
 
