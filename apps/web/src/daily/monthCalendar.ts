@@ -18,7 +18,7 @@ export interface CalendarDay {
 /** A calendar week, Monday first; `null` pads days outside the month. */
 export type CalendarWeek = (CalendarDay | null)[];
 
-/** What `buildMonthCalendar` needs. `first` is the first date with a daily file. */
+/** What `buildMonthCalendar` needs. `first` is the first daily, `DAILY_EPOCH`. */
 export interface MonthCalendarInput {
   year: number;
   /** 1 to 12. */

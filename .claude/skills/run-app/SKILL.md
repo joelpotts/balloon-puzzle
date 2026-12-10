@@ -48,7 +48,7 @@ Routes are hash routes **without** the `#`: `/`, `/p/AQUFEBEAGACANCFCNDIt`. For 
 | `--mobile` | iPhone-sized viewport with touch: layout at 390 px, tap targets |
 | `--dark` | `prefers-color-scheme: dark` (only matters once the app supports dark mode) |
 | `--reduced-motion` | `prefers-reduced-motion: reduce`: no animation should run |
-| `--date 2026-12-09` | fixes the browser clock at 12:00 local time on that day, for daily-puzzle and timer features |
+| `--date 2026-12-09` | fixes the browser clock at 12:00 local time on that day, for daily-puzzle and timer features; the daily of that date is always playable from 2026-12-07 on |
 | `--tz Pacific/Auckland` | time zone, for "today is the player's local date" bugs |
 | `--keys Tab,Tab,Enter` | presses keys after load, then reports what has focus: keyboard play |
 | `--out <dir>` | where screenshots go. Use the session scratchpad, never the repo |
@@ -58,10 +58,11 @@ Routes are hash routes **without** the `#`: `/`, `/p/AQUFEBEAGACANCFCNDIt`. For 
 
 | Route | What it shows |
 |---|---|
-| `/` | Home |
+| `/` | today's daily (the home page): the app generates it in the worker from the date, so it works from `DAILY_EPOCH` (2026-12-07) on. Combine with `--date` |
+| `/new` | the puzzle generator: Continue, New puzzle panel, import a code |
 | `/p/AQUFEBEAGACANCFCNDIt` | the PLAN §3.3 5×5 example (solution keep `01101001001011`, i.e. keep B C E H K M N). The main test puzzle for board, input, hints and win |
 | `/p/AQUFEBEAGACANCFCNDIu` | the same code with a broken checksum: must show a friendly error, not crash |
-| `/daily`, `/daily/2026-12-09` | today's daily and a dated daily. Daily files are fetched from `apps/web/public/daily/`, so a date only loads if its file exists (BP-22 onwards). Combine with `--date` |
+| `/daily`, `/daily/2026-12-09` | `/daily` redirects to `/`; `/daily/<date>` is an archive daily, from `DAILY_EPOCH` to today (earlier, future or malformed dates redirect to `/`). Generated on the device, there are no daily files |
 | `/stats`, `/help`, `/settings` | the other screens. Help must include the PLAN §13.3 credit text word for word |
 | `/anything-else` | must redirect to `/` |
 

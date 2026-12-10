@@ -8,6 +8,8 @@
 | Depends on | BP-17, BP-21 |
 | Plan refs | PLAN §7.1 (why pre-generate), §7.2 (seed scheme, files, manifest, CI rules), §7.5 (versioning), §5 (`daily` sample) |
 
+> **Superseded by BP-40 (2026-12-10): the file pipeline.** The app now generates each daily on the device (PLAN §7), so `pnpm daily:build`, `pnpm daily:check`, `scripts/dailyBuild.ts`, `scripts/checkDailies.ts`, the `daily-files` CI job, the manifest and `apps/web/public/daily/` are gone. What stays: `balloons daily` (support and testing; `--out` writes `<dir>/YYYY/YYYY-MM-DD.json`, no manifest, no `--today`, `--force` has no date refusal). Read the rest of this file as history.
+
 ## Goal
 Pre-generate daily puzzles into immutable static JSON files that the web app loads, and protect them with CI checks.
 

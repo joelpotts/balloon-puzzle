@@ -14,8 +14,8 @@ A release-readiness pass: audit accessibility, tune the layout for real devices,
 ## Scope
 
 ### 1. Accessibility audit (target WCAG 2.2 AA)
-- axe scans of Home, Play (mid-game and won), Help, Stats and Settings: **0 serious or critical** issues.
-- Lighthouse accessibility score ≥ 95 on Home and Play (record in the PR).
+- axe scans of the daily page (`#/`), New puzzle (`#/new`), Play (mid-game and won), Help, Stats and Settings: **0 serious or critical** issues.
+- Lighthouse accessibility score ≥ 95 on the daily page and Play (record in the PR).
 - **Manual screen-reader pass:**
   - VoiceOver + Safari (macOS and iOS)
   - TalkBack + Chrome (Android)
@@ -58,7 +58,7 @@ Verify that each exists, and add the missing ones:
 - BP-34: the Help page wasn't checked in dark mode or with reduced motion; on phones the shortcut list pushes "Try it" down. The first-run card stays until dismissed.
 - BP-33: `useMotionReduced` is duplicated in `themes/balloons` and `themes/bubblewrap` (move it to a shared theme folder). The under-clue wording "too many popped/pressed" reads oddly in both themes.
 
-- BP-30: check the Stats calendar (links with hidden text per day state), `DailyUnavailable` (`role="alert"`) and the loading message (`role="status"`). The Home DailyCard offers Play even when the day's file is missing; the player only learns it after opening it.
+- BP-30: check the Stats calendar (links with hidden text per day state), `DailyUnavailable` (`role="alert"`) and the loading message (`role="status"`). BP-40 replaced the Home DailyCard with `DailyHeader` above the board and `DailyUnavailable` now has Retry and `role="alert"`: check the loading message (`role="status"`), the generating overlay on a slow phone, the first-run card above the daily and the new header nav (Daily, New puzzle).
 
 - BP-31: audit "Share result" / "Share puzzle" (win dialog and toolbar), `ShareFallbackDialog` (read-only textarea, opens on top of the win dialog) and the "Copied!" status (visible note under the toolbar, plus a `role="status"` inside the win dialog because the page behind a modal is inert). The toolbar has no overflow menu yet.
 - BP-37: `UpdateBanner.vue` only appears when a new service worker is waiting, so axe has never seen it: check its contrast (white on accent) and announcement.

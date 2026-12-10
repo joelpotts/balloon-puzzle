@@ -486,8 +486,9 @@ A new platform or language port is correct when it:
    and params give the same share code, solution and grade
    ([`generate.test.ts`](test/golden/generate.test.ts), cases in `generateCases.ts`). The same file
    runs in Chromium, WebKit and Firefox with `pnpm --filter @game/engine test:browser`.
-3. Reproduces the daily goldens in [`test/golden/daily.test.ts`](test/golden/daily.test.ts) and the
-   committed daily files, including the weekday and date arithmetic.
+3. Reproduces the daily goldens in [`test/golden/daily.test.ts`](test/golden/daily.test.ts) (14
+   consecutive dates: share code and grade score), including the weekday and date arithmetic. The
+   app generates each daily from its date, so every port must make the same puzzle for a date.
 4. Encodes and decodes the share-code test vector above, and parses the example JSON.
 5. Solves, counts and grades the worked example as in this README (10 steps, one solution,
    `medium`, score 15), and agrees on the fixtures in `test/fixtures/techniques/`.
