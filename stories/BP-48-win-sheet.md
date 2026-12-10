@@ -44,6 +44,10 @@ Replace `WinDialog` with the designed win sheet, add the solve time and the week
 ### 3. Unchanged
 - Result recording, the streak rules and the share text format.
 
+### As built in BP-46 (read before starting)
+- `WinDialog` still takes `shareNotice`, which is now "Link copied!" for puzzle links (`LINK_COPIED_MESSAGE` in `useShare`) and "Copied!" for result text.
+- The bottom controls are `components/play/PlayControls.vue`; hide them once solved and show the solved bar in their place.
+
 ## Acceptance criteria
 - [ ] Win sheet shows time, hints, checks and the meta line; dailies also show the streak and week strip.
 - [ ] `weekStrip` unit-tested, and agrees with `weekGlyphs` for the same data.

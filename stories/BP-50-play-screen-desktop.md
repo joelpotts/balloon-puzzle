@@ -33,7 +33,8 @@ From 1024 px wide, lay the play screen out in two columns as designed, and make 
 ### 2. Unchanged
 - Every behaviour from BP-46 and BP-47; only the placement changes.
 
-### As built in BP-43 and BP-44 (read before starting)
+### As built in BP-43, BP-44 and BP-46 (read before starting)
+- The clue list is a collapsed `<details class="clue-details">` ("All clues as text") below the controls; open it on desktop. `.play-fold` is a flex column sized by `--play-fold-h`; on desktop the play column is only capped at 34 rem and centred, so relayout it.
 - The desktop header (logo, title and five text links, from 768 px) is done in `components/TopBar.vue`. Don't rebuild it.
 - `BoardView` sizes its cells from `--board-avail-h` and caps them at 58 px; it draws its own `UiCard` frame.
 

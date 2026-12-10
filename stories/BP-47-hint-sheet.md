@@ -39,6 +39,11 @@ Replace `HintBanner` with the designed hint sheet: one title and one set of acti
 ### 3. Wording lives in one place
 All titles and bodies above go into `src/hints/hintSheetText.ts`, using theme strings, with unit tests for the balloons and plain themes. No theme words in core.
 
+### As built in BP-46 (read before starting)
+- `HintBanner` still sits in the flow inside `.play-fold`, above `PlayControls`, and takes height from the board while it's open. Replace it with the sheet.
+- Toasts are `UiToast`, driven by the hint/share `notice`, inside an `aria-hidden` wrapper (the announcer already speaks them). `.play-fold` sets `--toast-bottom` to 11 rem (tool row shown) or 7.5 rem (cycle mode); raise it while the sheet is open. The auto-dismiss timers live in `useHints` (4 s) and `useShare` (2 s), not in `UiToast`'s `durationMs`.
+- The play screen's parts are in `components/play/` (`PlayHeader`, `PlayChips`, `AnalysisNote`, `StatusLine`, `PlayControls`, `PlayIcon`/`playIcons.ts`). Heights come from `useRemainingHeight` (`--play-fold-h`) and the `.board-area` size container (`--board-avail-h`).
+
 ## Acceptance criteria
 - [ ] The four outcomes render with the titles and actions above (component tests).
 - [ ] The apply label follows the step's decisions (unit test).

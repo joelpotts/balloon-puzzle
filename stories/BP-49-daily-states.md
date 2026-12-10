@@ -55,6 +55,10 @@ Show each non-playing state of the daily as designed, inside the page rather tha
   - "Daily puzzles start on {weekday} {d} {month} {yyyy}. Your device's date is earlier than that."
   - **Play a random puzzle** (primary)
 
+### As built in BP-46 (read before starting)
+- `FirstRunCard` was restyled only; its content and behaviour are unchanged.
+- The loading and failure states still use the old plain paragraphs and `h1`. The daily `h1` is now the short date ("Thu 10 Dec"); E2E tests match it with `DAILY_HEADING` in `e2e/support/dailyExpectations.ts`, which also accepts "Daily puzzle" while loading.
+
 ## Acceptance criteria
 - [ ] Each state matches its frame at 390×844 (E2E screenshots: mocked slow generation, a forced failure, the first visit, and a date before `DAILY_EPOCH`).
 - [ ] `useDailyPuzzle` exposes the failure reason; unit tests for timeout, cancel and error.
