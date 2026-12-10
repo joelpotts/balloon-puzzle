@@ -91,18 +91,31 @@ test.describe('keyboard play', () => {
     await expect(page.getByRole('heading', { name: 'Solved!' })).toBeFocused();
   });
 
-  test('the board is a single tab stop and Tab goes on to the clue list', async ({ page }) => {
+  test('the board is a single tab stop and Tab goes on to the controls', async ({ page }) => {
     await page.goto(EXAMPLE5);
 
     await tabIntoBoard(page);
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Tab');
 
-    await expect(
-      page.getByRole('list', { name: 'Clues' }).getByRole('listitem').first(),
-    ).toBeFocused();
+    await expect(page.getByRole('radio', { checked: true })).toBeFocused();
     await page.keyboard.press('Shift+Tab');
     await expect(page.locator('[data-piece-id="1"]')).toBeFocused();
+  });
+
+  test('the clue list opens from "All clues as text" and its items take focus', async ({
+    page,
+  }) => {
+    await page.goto(EXAMPLE5);
+    const clues = page.getByRole('list', { name: 'Clues' });
+    await expect(clues).toBeHidden();
+
+    await page.getByText('All clues as text').click();
+
+    await expect(clues).toBeVisible();
+    await clues.getByRole('listitem').first().focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(clues.getByRole('listitem').nth(1)).toBeFocused();
   });
 
   test('a move is announced with the status of every line it touches', async ({ page }) => {
@@ -151,7 +164,7 @@ test.describe('keyboard play', () => {
     await page.keyboard.press(KEY);
 
     await page.keyboard.press('r');
-    await expect(page.getByRole('dialog', { name: /clear all your moves/i })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: /start over/i })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.keyboard.press('?');

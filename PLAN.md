@@ -684,15 +684,19 @@ App
 │  │  └─ DifficultyPicker  (easy/medium/hard/expert)
 │  └─ ImportCodeField      (paste code or URL)
 ├─ PlayView (#/ today's daily, #/daily/:date, #/p/:code)
-│  ├─ DailyHeader          (daily only: date, #number, weekday difficulty, size, streak)
+│  ├─ PlayHeader           (Daily #n / Puzzle label, h1 date or size, Timer pill, share puzzle)
+│  ├─ PlayChips            (size · difficulty chip, "+" on harder-half days; daily streak chip)
 │  ├─ FirstRunCard         (first visit only: link to the tutorial; dismissible)
-│  ├─ GameHeader           (title, Timer, difficulty badge)
+│  ├─ AnalysisNote         (several, no or unverified solutions)
 │  ├─ BoardView            (CSS grid, N+1 × N+1 incl. clue gutters)
 │  │  ├─ ClueCell ×2N      (target, status icon, delta; aria-live summary)
 │  │  └─ PieceView ×P      (button; delegates rendering to theme.PieceSkin)
-│  ├─ Toolbar              (Undo, Redo, Reset, Check, Hint, ToolToggle[Pop|Mark])
+│  ├─ StatusLine           (aria-hidden copy of the latest announcement)
+│  ├─ PlayControls         (tool row "Tap to" [Pop|Keep]; Undo, Redo, Reset, Check, Hint; "Start over?" dialog)
 │  ├─ HintBanner           (explanation text + highlight)
 │  ├─ GeneratingOverlay    (spinner after 150 ms, Cancel)
+│  ├─ UiToast              (Copied!, Link copied!, Check results)
+│  ├─ ClueList             ("All clues as text", collapsed `<details>` on phones; also holds the shortcuts button)
 │  └─ WinDialog            (time, stats, ShareButton, next actions)
 ├─ StatsView               (streak, max streak, solve-time per weekday, calendar)
 ├─ HelpView
@@ -801,7 +805,8 @@ export interface Theme {
 
 ### 6.9 Layout and accessibility
 - Board size is `--cell: min( available width / (N + 0.9), available height / (N + 0.9), 58px )`: the clue lane is 0.9 of a cell. The board sits on a `UiCard` (8 px padding on phones, 14 px on desktop); the play screen passes the available height in as `--board-avail-h`.
-- On a 360 px wide phone a 10×10 gives about 30 px cells. Pieces are usually larger than one cell, and the tool toggle plus long-press makes precise taps less necessary. The daily is capped at 10×10 (§7), and free play up to 12×12 shows a note that a bigger screen is recommended.
+- **Play screen height (BP-46):** the first screen is as tall as the viewport below the top bar (`useRemainingHeight`). Header, chips, board and controls share it, and the controls sit at the bottom. The board's area is a CSS size container (`container-type: size`) and sets `--board-avail-h: calc(100cqh - <status line>)`, so the cell size comes from the height really left. Boards up to 10×10 fit a 360×640 phone without scrolling (cells shrink to about 22 px, never below 20 px); bigger boards keep 24 px cells and the page scrolls. The "All clues as text" list sits below the fold.
+- On a 360×640 phone a 10×10 gives about 22 px cells (about 30 px at 390×844). Pieces are usually larger than one cell, and the tool toggle plus long-press makes precise taps less necessary. The daily is capped at 10×10 (§7), and free play up to 12×12 shows a note that a bigger screen is recommended.
 - Target **WCAG 2.2 AA**:
   - Contrast ≥ 4.5:1 for text and ≥ 3:1 for state graphics.
   - States are distinguishable in grayscale (pattern, dot or dash).

@@ -39,6 +39,9 @@ import { useDailyStore } from '../stores/dailyStore';
 import { useGameStore } from '../stores/gameStore';
 import { useSettingsStore } from '../stores/settingsStore';
 
+/** Boards up to this size must fit the screen without scrolling (BP-46). */
+const MAX_FITTED_SIZE = 10;
+
 const route = useRoute();
 const game = useGameStore();
 const { settings } = useSettingsStore();
@@ -96,6 +99,12 @@ const statusText = ref('');
 const foldStyle = computed(() =>
   foldHeightPx.value === null ? undefined : { '--play-fold-h': `${foldHeightPx.value}px` },
 );
+
+/** Up to 10×10 the board shrinks to 20 px cells to fit a small phone; bigger boards stop at 24 px. */
+const boardAreaStyle = computed(() => {
+  const size = game.board?.puzzle.size ?? 0;
+  return { '--n': size, '--min-cell': size > MAX_FITTED_SIZE ? '1.5rem' : '1.25rem' };
+});
 
 /** A non-blocking note about a puzzle the worker could not prove unique; play continues. */
 const analysisNotice = computed<string | null>(() => {
@@ -323,7 +332,10 @@ watch(
           v-if="analysisNotice !== null"
           :text="analysisNotice"
         />
-        <div class="board-area">
+        <div
+          class="board-area"
+          :style="boardAreaStyle"
+        >
           <BoardView
             :board="game.board"
             :marks="game.marks"
@@ -444,8 +456,11 @@ watch(
 .board-area {
   --board-avail-h: calc(100cqh - 3.125rem);
 
+  /* Never squeeze the cells below `--min-cell`; the page scrolls instead (set by PlayView). */
+  --board-min-h: calc((var(--n) + 0.9) * var(--min-cell) + 1.5rem + 3.125rem + 4px);
+
   flex: 1 1 0;
-  min-height: 15rem;
+  min-height: max(15rem, var(--board-min-h));
   container-type: size;
 }
 

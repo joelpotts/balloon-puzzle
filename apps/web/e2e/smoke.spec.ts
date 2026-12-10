@@ -1,12 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+import { DAILY_HEADING } from './support/dailyExpectations';
+
 const ROUTES = [
-  { path: '#/', heading: 'Daily puzzle' },
-  { path: '#/daily', heading: 'Daily puzzle' },
-  { path: '#/daily/2026-01-01', heading: 'Daily puzzle' },
+  { path: '#/', heading: DAILY_HEADING },
+  { path: '#/daily', heading: DAILY_HEADING },
+  { path: '#/daily/2026-01-01', heading: DAILY_HEADING },
   { path: '#/new', heading: 'New puzzle' },
-  { path: '#/p/AQUFEBEAGACANCFCNDIt', heading: 'Play' },
+  { path: '#/p/AQUFEBEAGACANCFCNDIt', heading: /^5×5$/ },
   { path: '#/stats', heading: 'Stats' },
   { path: '#/help', heading: 'Help' },
   { path: '#/settings', heading: 'Settings' },
@@ -32,7 +34,7 @@ test('the daily page loads with no console errors and no external requests', asy
 
   await page.goto('/');
 
-  await expect(page.getByRole('heading', { name: 'Daily puzzle' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: DAILY_HEADING })).toBeVisible();
   await expect(page.getByText('Balloons', { exact: true })).toBeVisible();
   expect(consoleErrors).toEqual([]);
   expect(externalRequests).toEqual([]);
@@ -50,12 +52,12 @@ test('an unknown route redirects to the daily', async ({ page }) => {
   await page.goto('/#/no/such/page');
 
   await expect(page).toHaveURL(/#\/$/);
-  await expect(page.getByRole('heading', { name: 'Daily puzzle' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: DAILY_HEADING })).toBeVisible();
 });
 
 test('the daily page has no serious accessibility violations', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Daily puzzle' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: DAILY_HEADING })).toBeVisible();
 
   const results = await new AxeBuilder({ page }).analyze();
 

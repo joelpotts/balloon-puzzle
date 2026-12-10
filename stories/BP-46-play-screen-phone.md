@@ -80,6 +80,16 @@ Rebuild `PlayView` to the phone design. The game logic stays the same; only the 
 - The hint highlight is `{ lines, pieces: { target, involved } }` (`components/board/boardHighlight.ts`, `highlightFromStep`). A revealed mistake is drawn only as a mistake (`shownMistakes`).
 - BP-44's 360×640 layout check sets `--board-avail-h` itself, so it doesn't prove the real play page fits. This story's check must use the real page.
 
+### As built in BP-46 (read before BP-47 to BP-50)
+- **Files:** `components/play/` holds `PlayHeader`, `PlayChips`, `StatusLine`, `PlayControls` (tool row, action row, "Start over?" dialog), `AnalysisNote`, `PlayIcon` (+ `playIcons.ts`), `playHeading.ts` and `toolStatus.ts`. `Toolbar`, `ToolToggle`, `GameHeader` and `daily/DailyHeader` are gone. `FirstRunCard` is a highlight `UiCard`.
+- **Height:** `PlayView` measures the space below the top bar (`composables/useRemainingHeight`) and sets `--play-fold-h` on `.play-fold`, a flex column that holds header, chips, notes, `.board-area`, hint banner and `PlayControls` (`margin-top: auto`). `.board-area` is a size container and sets `--board-avail-h: calc(100cqh - 3.125rem)` (the 3.125 rem is the status line). Its `min-height` keeps cells at 20 px (up to 10×10) or 24 px (bigger), so only then does the page scroll. `useRemainingHeight` and the container are the only height logic; BP-50 can switch `.play-fold` to a grid.
+- **Below the fold:** `<details class="clue-details">` ("All clues as text") holds `ClueList` and the "Keyboard shortcuts" button. It is closed; BP-50 opens it on desktop. The controls are not `position: sticky`: they sit at the bottom of the first screen.
+- **Hint banner:** `HintBanner` still renders in the flow above the controls and takes height from the board while open. BP-47 replaces it.
+- **Toasts:** `PlayView` shows `notice` (hints) or `shareNotice` in a `UiToast` inside an `aria-hidden` wrapper, because the announcement is spoken already. `useShare` now confirms puzzle links with "Link copied!" (`LINK_COPIED_MESSAGE`). `--toast-bottom` is 11 rem (tool row shown) or 7.5 rem.
+- **Status line:** `PlayView` copies `useAnnouncer().message` into `statusText` (cleared when the puzzle changes). The tool toggle announces `toolStatus(tool, strings)`. The reset announcement is now "Board cleared. Undo brings your moves back."
+- **Headings:** the `h1` is the date (daily) or "N×N" (other puzzles) once the board shows. While loading or after a failure it stays "Daily puzzle" or "Play". E2E uses `DAILY_HEADING` from `e2e/support/dailyExpectations.ts` for both.
+- **Tab order:** the clue list is last and collapsed, so Tab leaves the board for the tool row. The themes' `boardInstructions` now say "Tab leaves the board for the controls."
+
 ## Acceptance criteria
 - [ ] Layout matches the play board of the design at 390×844, for daily and code puzzles.
 - [ ] `difficultyLabel` unit-tested, including "+" for Tue, Thu, Sat and Sun.

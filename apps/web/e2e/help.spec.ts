@@ -2,6 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
+import { DAILY_HEADING } from './support/dailyExpectations';
+
 const PUZZLE_URL = /#\/p\/[A-Za-z0-9_-]+$/;
 const MAX_TUTORIAL_STEPS = 10;
 const SAVE_DEBOUNCE_WAIT_MS = 500;
@@ -180,7 +182,7 @@ test.describe('first visit', () => {
     await expect(card).toBeHidden();
     await page.reload();
 
-    await expect(page.getByRole('heading', { name: 'Daily puzzle' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: DAILY_HEADING })).toBeVisible();
     await expect(card).toBeHidden();
   });
 
@@ -189,7 +191,7 @@ test.describe('first visit', () => {
     await page.evaluate(() => localStorage.setItem('bp:schema', '0'));
     await page.reload();
 
-    await expect(page.getByRole('heading', { name: 'Daily puzzle' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: DAILY_HEADING })).toBeVisible();
     await expect(page.getByRole('region', { name: 'New here?' })).toBeHidden();
   });
 });

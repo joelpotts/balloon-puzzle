@@ -3,6 +3,8 @@ import { join } from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
+import { DAILY_HEADING } from './support/dailyExpectations';
+
 const DIST_DIR = join(import.meta.dirname, '../dist');
 
 function listFiles(directory: string): string[] {
@@ -17,7 +19,7 @@ test('Space Grotesk loads from this origin and nothing leaves it', async ({ page
   page.on('request', (request) => requestUrls.push(request.url()));
 
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Daily puzzle' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: DAILY_HEADING })).toBeVisible();
   const isLoaded = await page.evaluate(async () => {
     await document.fonts.ready;
     return document.fonts.check('16px "Space Grotesk"');
@@ -45,7 +47,7 @@ test('the licence list names the font and its licence', async ({ request }) => {
 test('the component gallery route is not in the production build', async ({ page }) => {
   await page.goto('/#/dev/components');
 
-  await expect(page.getByRole('heading', { name: 'Daily puzzle', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: DAILY_HEADING, level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Component gallery' })).toHaveCount(0);
 
   const bundles = listFiles(DIST_DIR).filter((path) => /\.(js|html)$/.test(path));
