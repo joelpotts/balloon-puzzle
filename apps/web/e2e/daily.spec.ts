@@ -143,3 +143,79 @@ test.describe('daily puzzle', () => {
     expect(stats.violations).toEqual([]);
   });
 });
+
+test.describe('sharing a daily result', () => {
+  test.beforeEach(async ({ page, context }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'desktop-chromium',
+      'clipboard permissions are granted for desktop Chromium only',
+    );
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    // Headless browsers may offer the system share sheet; hide it so the clipboard path runs.
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+    });
+  });
+
+  test('Share result copies the spoiler-free text for the solved daily', async ({ page }) => {
+    await setClock(page, '2027-01-04T12:00:00');
+    await page.goto('/#/daily');
+    await expect(page.locator('[data-piece-id="0"]')).toBeVisible();
+    await solveDaily(page, '2027-01-04', false);
+
+    await page.getByRole('button', { name: 'Share result' }).click();
+
+    await expect(page.locator('[aria-live="polite"]')).toHaveText('Copied!');
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toMatch(
+      /^Balloons #4 · Mon 4 Jan 2027\nEasy 6×6 🎈 \d+:\d{2}\x20\x20💡0\nWeek: 🎈⬜⬜⬜⬜⬜⬜\nhttps?:\/\/[^\n]+\/#\/daily$/,
+    );
+  });
+
+  test('the bubble wrap theme shares its own glyphs', async ({ page }) => {
+    await setClock(page, '2027-01-04T12:00:00');
+    await page.goto('/#/settings');
+    await page.getByLabel('Theme').selectOption('bubblewrap');
+    await page.goto('/#/daily');
+    await expect(page.locator('[data-piece-id="0"]')).toBeVisible();
+    await solveDaily(page, '2027-01-04', false);
+
+    await page.getByRole('button', { name: 'Share result' }).click();
+
+    await expect(page.locator('[aria-live="polite"]')).toHaveText('Copied!');
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toMatch(
+      /^Balloons #4 · Mon 4 Jan 2027\nEasy 6×6 🫧 \d+:\d{2}\x20\x20💡0\nWeek: 🫧⬜⬜⬜⬜⬜⬜\n/,
+    );
+    expect(copied).not.toMatch(/🎈/);
+  });
+
+  test('Share puzzle copies the daily link from the toolbar', async ({ page }) => {
+    await setClock(page, '2027-01-04T12:00:00');
+    await page.goto('/#/daily');
+    await expect(page.locator('[data-piece-id="0"]')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Share puzzle' }).click();
+
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toMatch(/#\/daily\/2027-01-04$/);
+  });
+
+  test('without a clipboard, the text is shown in a dialog to copy by hand', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+    });
+    await setClock(page, '2027-01-04T12:00:00');
+    await page.goto('/#/daily');
+    await expect(page.locator('[data-piece-id="0"]')).toBeVisible();
+    await solveDaily(page, '2027-01-04', false);
+
+    await page.getByRole('button', { name: 'Share result' }).click();
+
+    const dialog = page.getByRole('dialog', { name: 'Copy this text' });
+    await expect(dialog).toBeVisible();
+    const field = dialog.getByRole('textbox');
+    await expect(field).toHaveAttribute('readonly', '');
+    await expect(field).toHaveValue(/^Balloons #4 · Mon 4 Jan 2027\n/);
+  });
+});

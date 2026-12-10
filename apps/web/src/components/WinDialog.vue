@@ -9,6 +9,8 @@ import ModalDialog from './ModalDialog.vue';
 
 const emit = defineEmits<{
   close: [];
+  shareResult: [];
+  sharePuzzle: [];
 }>();
 
 const router = useRouter();
@@ -47,6 +49,19 @@ function handleNavigate(): void {
       Daily streak: {{ daily.currentStreak }}
     </p>
     <div class="win-dialog-actions">
+      <button
+        v-if="isDaily"
+        type="button"
+        @click="emit('shareResult')"
+      >
+        Share result
+      </button>
+      <button
+        type="button"
+        @click="emit('sharePuzzle')"
+      >
+        Share puzzle
+      </button>
       <button
         type="button"
         @click="handleNavigate"

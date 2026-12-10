@@ -15,11 +15,13 @@ import DailyUnavailable from '../components/DailyUnavailable.vue';
 import GameHeader from '../components/GameHeader.vue';
 import HintBanner from '../components/HintBanner.vue';
 import KeyboardHelp from '../components/KeyboardHelp.vue';
+import ShareFallbackDialog from '../components/ShareFallbackDialog.vue';
 import Toolbar from '../components/Toolbar.vue';
 import WinDialog from '../components/WinDialog.vue';
 import { useAnnouncer } from '../composables/useAnnouncer';
 import { useGameTimer } from '../composables/useGameTimer';
 import { useHints } from '../composables/useHints';
+import { useShare } from '../composables/useShare';
 import { useTheme } from '../composables/useTheme';
 import { useDailyPuzzle } from '../daily/useDailyPuzzle';
 import { useGameStore } from '../stores/gameStore';
@@ -33,6 +35,7 @@ const { announce } = useAnnouncer();
 const toolbar = useTemplateRef<InstanceType<typeof Toolbar>>('toolbar');
 const hints = useHints();
 const { hint, highlight, shownMistakes, notice, canAssist } = hints;
+const { manualText, notice: shareNotice, sharePuzzle, shareDailyResult, closeManual } = useShare();
 
 useGameTimer();
 const { status: dailyStatus, isToday: isDailyToday } = useDailyPuzzle();
@@ -279,6 +282,7 @@ watch(
         @reset="handleReset"
         @check="hints.check"
         @hint="hints.requestHint"
+        @sharePuzzle="sharePuzzle"
       />
       <p
         v-if="notice !== null"
@@ -286,6 +290,13 @@ watch(
         aria-hidden="true"
       >
         {{ notice }}
+      </p>
+      <p
+        v-if="shareNotice !== null"
+        class="notice"
+        aria-hidden="true"
+      >
+        {{ shareNotice }}
       </p>
       <p class="help-row">
         <button
@@ -302,6 +313,13 @@ watch(
       <WinDialog
         v-if="isWinDialogOpen"
         @close="isWinDialogOpen = false"
+        @shareResult="shareDailyResult"
+        @sharePuzzle="sharePuzzle"
+      />
+      <ShareFallbackDialog
+        v-if="manualText !== null"
+        :text="manualText"
+        @close="closeManual"
       />
     </template>
     <template v-else>
