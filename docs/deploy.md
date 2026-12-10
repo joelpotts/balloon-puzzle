@@ -47,3 +47,9 @@ Each build gets its own precache (named from a hash of the build). A new service
 1. Open the site, wait a few seconds, switch the network off (browser dev tools) and reload: Home loads, a new puzzle generates.
 2. Deploy a new build, open the site again, and check that the banner appears and Reload loads the new version.
 3. Chrome: Application tab, Manifest: no errors, installable.
+
+## Deploy a fresh build only
+
+Always deploy the output of a fresh `pnpm build`. The E2E web server copies the CLI's daily
+fixtures (2027-01-01 to 2027-01-07) into `apps/web/dist/daily/`, so a `dist/` left over from an
+E2E run contains fake daily puzzles for the first real dates.

@@ -25,6 +25,25 @@ function precacheFiles(outDir: string): string[] {
     .sort();
 }
 
+const URLS_PLACEHOLDER = '/* __PRECACHE_URLS__ */ []';
+const HASH_PLACEHOLDER = "/* __BUILD_HASH__ */ 'dev'";
+
+/**
+ * Fills the service worker template with the precache list and the build hash. Throws when a
+ * placeholder is missing (for example after the template was reformatted): a worker that
+ * precaches nothing would ship silently and the app would not work offline.
+ */
+export function fillServiceWorker(template: string, urls: readonly string[], hash: string): string {
+  for (const placeholder of [URLS_PLACEHOLDER, HASH_PLACEHOLDER]) {
+    if (template.split(placeholder).length !== 2) {
+      throw new Error(`pwaPlugin: expected exactly one ${placeholder} in src/sw/sw.js`);
+    }
+  }
+  return template
+    .replace(URLS_PLACEHOLDER, JSON.stringify(urls))
+    .replace(HASH_PLACEHOLDER, `'${hash}'`);
+}
+
 /**
  * Writes `sw.js` after the build: the template in `src/sw/sw.js` with the list of built files and
  * a hash of their contents, so every build gets its own precache and old ones are dropped.
@@ -46,9 +65,11 @@ export function pwaPlugin(): Plugin {
         hash.update(file).update(readFileSync(join(outDir, file)));
       }
       const urls = files.map((file) => `${base}${file}`);
-      const script = readFileSync(SW_TEMPLATE, 'utf8')
-        .replace('/* __PRECACHE_URLS__ */ []', JSON.stringify(urls))
-        .replace("/* __BUILD_HASH__ */ 'dev'", `'${hash.digest('hex').slice(0, HASH_LENGTH)}'`);
+      const script = fillServiceWorker(
+        readFileSync(SW_TEMPLATE, 'utf8'),
+        urls,
+        hash.digest('hex').slice(0, HASH_LENGTH),
+      );
       writeFileSync(join(outDir, SW_FILE_NAME), script);
     },
   };
