@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import AppHeader from './components/AppHeader.vue';
 import LiveRegion from './components/LiveRegion.vue';
-import ThemeProvider from './themes/ThemeProvider.vue';
+import TopBar from './components/TopBar.vue';
 import UpdateBanner from './components/UpdateBanner.vue';
+import ThemeProvider from './themes/ThemeProvider.vue';
 </script>
 
 <template>
   <ThemeProvider>
-    <UpdateBanner />
-    <AppHeader />
-    <main>
+    <div class="page-container app-shell">
+      <UpdateBanner />
+      <TopBar />
+    </div>
+    <main class="page-container">
       <RouterView />
     </main>
     <LiveRegion />
@@ -17,9 +19,14 @@ import UpdateBanner from './components/UpdateBanner.vue';
 </template>
 
 <style scoped>
+/* The top safe area (iPhone notch and status bar) sits above the banner and the top bar. */
+.app-shell {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* The bottom safe area (home indicator) stays clear of the last control on the page. */
 main {
-  padding: 1rem;
-  max-width: 60rem;
-  margin: 0 auto;
+  padding-top: 1rem;
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
 }
 </style>

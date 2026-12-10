@@ -36,6 +36,26 @@ textarea {
   outline-offset: 3px;
 }
 
+/*
+ * The page container: the top bar and every page sit in it (PLAN §6.9). Phone: full width with
+ * 16 px sides. Desktop (768 px up): centred, at most 1200 px wide, with 32 px sides.
+ */
+.page-container {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 75rem;
+  margin: 0 auto;
+  padding-left: calc(1rem + env(safe-area-inset-left, 0px));
+  padding-right: calc(1rem + env(safe-area-inset-right, 0px));
+}
+
+@media (min-width: 48rem) {
+  .page-container {
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+}
+
 /* Text for screen readers only. */
 .visually-hidden {
   position: absolute;
