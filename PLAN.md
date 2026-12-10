@@ -731,10 +731,13 @@ Each clue shows the target number plus a status that **does not rely on colour**
 
 | Status | Visual | SR text |
 |---|---|---|
-| over | target, small "−2" badge (squares too many), neutral colour | "Row 3: needs 4 squares, 6 standing, 2 too many" |
-| exact | target with ✓, success colour | "Row 3: needs 4 squares, satisfied" |
-| under | target with ⚠ / "+1", error colour | "Row 3: needs 4 squares, only 3 standing, too many popped" |
-| broken-by-marks (kept cells > target) | ⚠ outline | "…kept balloons already cover too many squares" |
+| over | paper box with an ink border; target with a small "−2" tag (squares too many) | "Row 3: needs 4 squares, 6 standing, 2 too many" |
+| exact | **inverted**: ink fill, paper text; target with a "✓" tag | "Row 3: needs 4 squares, satisfied" |
+| under | warning hatch (`--hatch-warning`); target with a "+1" tag | "Row 3: needs 4 squares, only 3 standing, too many popped" |
+| broken-by-marks (kept cells > target) | warning hatch; target with a "!" tag | "…kept balloons already cover too many squares" |
+| part of a hint | any of the above plus a 3 px highlight ring and a 2 px ink ring | "…, part of the hint" |
+
+The tags are `clueBadge` (the Help legend reuses it); the spoken labels are `clueLabel` and don't depend on the tag.
 
 ### 6.6 Engine access and the Web Worker
 - **Main thread (synchronous):** `buildBoard`, `evaluate`, `applyMove`, history, `encodeCode`/`decodeCode`, `findMistakes`, `nextStep`. All are sub-millisecond to a few ms.
@@ -774,8 +777,8 @@ export interface Theme {
     keep: string; kept: string;
     appTitle: string;
   };
-  tokens: Record<string, string>;   // CSS custom properties: --color-accent, --board-bg, --piece-*, --clue-ok … (§6.12)
-  PieceSkin: Component;             // props: { width, height, state: Mark, palette index, highlighted, focused }
+  tokens: Record<string, string>;   // CSS custom properties: --color-accent, --board-bg, --piece-radius … (§6.12)
+  PieceSkin: Component;             // props: { width, height, state: Mark, paletteIndex, outlined }; draws the body only
   palette: string[];                // decorative fill colours, picked by pieceId % n (not state-bearing)
   removeAnimationMs: number;
   sounds?: { remove?: string; keep?: string; win?: string };   // URLs of self-hosted assets
@@ -784,17 +787,19 @@ export interface Theme {
 ```
 
 - `ThemeProvider` uses `provide`/`inject`, applies `tokens` to `:root`, and registers the theme. Themes live in `src/themes/<id>/` and are lazy-loaded (`import()`).
-- **Balloons skin:** an SVG balloon stretched to the piece rectangle (rounded rect plus a knot and string, with a slight highlight). States:
-  - **Undecided:** inflated balloon.
-  - **Popped:** a CSS keyframe "burst" (scale up 1.1, then 0 with 6 confetti shards) leaving a dashed outline with a deflated scrap.
-  - **Kept:** inflated with a ● dot marker.
-  - Shape and pattern differ by state, not just colour.
+- **The skin draws only the body.** `PieceView` (core) draws every state overlay the same way in every theme:
+  - **Kept:** a pin badge (ink circle, paper pin) in the top-right corner; the skin adds a striped body with a 3 px ink border.
+  - **Removed:** a dashed muted outline plus a "burst" glyph; the skin plays its remove animation, then draws nothing.
+  - **Mistake:** a dark diagonal hatch and an ✕ badge in the top-left corner.
+  - **Hint:** the step's `decisions` get a thick ink ring inside a highlight ring ("this one"); the other standing pieces in its lines get a dotted ink outline ("involved"); the hinted lines get a diagonal band under the pieces.
+  - **Keyboard focus:** a 3 px `--color-focus` ring outside the piece.
+- **Balloons skin:** a rounded pill (`--color-accent`) with a shine; removing it bursts (scale up 1.1, then 0 with 6 confetti shards). Bubble wrap: a round light-blue bubble with an ink border that presses flat. Plain: a grey square with a 3 px radius. Shape, pattern and border differ by state, not just colour.
 - `prefers-reduced-motion` (or the setting) replaces the animation with a 120 ms fade.
 - Sound: Web Audio API, off by default, loaded only after first interaction. Assets must be licensed (open question).
 - **Proving the seam:** M8 ships a second minimal theme (e.g. "bubble wrap": rounded squares, "press"/"pressed") behind a settings toggle. If adding it needs any change outside `src/themes/`, the seam is broken.
 
 ### 6.9 Layout and accessibility
-- Board size is `--cell: min( (100vw − gutter)/ (N+1), (100dvh − chrome)/(N+1), 56px )`.
+- Board size is `--cell: min( available width / (N + 0.9), available height / (N + 0.9), 58px )`: the clue lane is 0.9 of a cell. The board sits on a `UiCard` (8 px padding on phones, 14 px on desktop); the play screen passes the available height in as `--board-avail-h`.
 - On a 360 px wide phone a 10×10 gives about 30 px cells. Pieces are usually larger than one cell, and the tool toggle plus long-press makes precise taps less necessary. The daily is capped at 10×10 (§7), and free play up to 12×12 shows a note that a bigger screen is recommended.
 - Target **WCAG 2.2 AA**:
   - Contrast ≥ 4.5:1 for text and ≥ 3:1 for state graphics.

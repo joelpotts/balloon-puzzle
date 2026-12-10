@@ -4,7 +4,12 @@ import type { Page } from '@playwright/test';
 const EXAMPLE5 = '#/p/AQUFEBEAGACANCFCNDIt';
 /** A generated 12×12 medium board (56 pieces, seed `e2e-big-12`); only its size matters here. */
 const BIG_12 = '#/p/AQwAgkgWJEEiUjEBwRYYEhIgYhQyAQJVgUVBBAQEeDNjRWVpM2dlFId4OQ';
+/** A generated 10×10 medium board (seed `bp44-e2e-10`). */
+const BIG_10 = '#/p/AQoEhUEYBAVGEDADEhQUQIACVMJBjIByNVdHNlhkNRaSAA';
 const MIN_CELL_PX = 24;
+/** Stand-in for the controls under the board until the play screen (BP-46) measures them. */
+const CONTROL_AREA_PX = 260;
+const PHONE = { width: 360, height: 640 };
 
 const VIEWPORTS = [
   { name: '360x640', width: 360, height: 640 },
@@ -66,6 +71,28 @@ test('a 12x12 board at 360 px wide fits with cells of at least 24 px', async ({ 
         .map((rect) => Math.min(rect.width, rect.height)),
     );
   expect(Math.min(...cellSizes) + 4).toBeGreaterThanOrEqual(MIN_CELL_PX);
+});
+
+test('a 10x10 board plus a 260 px control area fits a 360x640 phone without scrolling', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+
+  await page.goto(`/${BIG_10}`);
+
+  const board = page.getByRole('application', { name: /puzzle board/i });
+  await expect(board).toBeVisible();
+  // The board's parent is its paper card.
+  const frame = board.locator('..');
+  // The play screen tells the board how much height it may use; here, what the controls leave.
+  await page.addStyleTag({
+    content: `:root { --board-avail-h: calc(100dvh - ${CONTROL_AREA_PX}px); }`,
+  });
+  const box = await frame.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box?.width).toBeLessThanOrEqual(PHONE.width);
+  expect((box?.height ?? Infinity) + CONTROL_AREA_PX).toBeLessThanOrEqual(PHONE.height);
+  expect(await hasHorizontalScroll(page)).toBe(false);
 });
 
 test('an invalid code shows a friendly message with a link to the generator', async ({ page }) => {

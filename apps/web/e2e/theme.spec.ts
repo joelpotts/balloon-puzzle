@@ -114,3 +114,70 @@ test.describe('balloons theme', () => {
     );
   });
 });
+
+const THEME_IDS = ['balloons', 'bubblewrap', 'plain'] as const;
+const GRAYSCALE_OPTIONS = { animations: 'disabled', maxDiffPixelRatio: 0.02 } as const;
+
+/** Baselines are drawn by desktop Chromium only: other engines anti-alias differently. */
+function skipUnlessBaselineProject(projectName: string): void {
+  test.skip(projectName !== 'desktop-chromium', 'baselines come from desktop-chromium');
+}
+
+/** Opens the example in a theme, at the desktop size the baselines are drawn at. */
+async function openExampleInTheme(page: Page, themeId: string): Promise<void> {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript((id) => {
+    const settings = {
+      themeId: id,
+      inputMode: 'tool',
+      sound: false,
+      reducedMotion: 'on',
+      showTimer: false,
+      lastSize: 6,
+      lastTier: 'easy',
+    };
+    localStorage.setItem('bp:v1:settings', JSON.stringify(settings));
+  }, themeId);
+  await page.goto(EXAMPLE5);
+  await expect(page.getByRole('button', { name: 'Hint' })).toBeEnabled();
+}
+
+async function screenshotInGrayscale(page: Page, name: string): Promise<void> {
+  await page.mouse.move(0, 0);
+  await page.addStyleTag({ content: 'html { filter: grayscale(1); }' });
+  await expect(page.getByRole('application', { name: /puzzle board/i })).toHaveScreenshot(
+    name,
+    GRAYSCALE_OPTIONS,
+  );
+}
+
+for (const themeId of THEME_IDS) {
+  test.describe(`${themeId} piece states in grayscale`, () => {
+    test('undecided, kept, removed, mistake and focus read without colour', async ({
+      page,
+    }, testInfo) => {
+      skipUnlessBaselineProject(testInfo.project.name);
+      await openExampleInTheme(page, themeId);
+      // Piece 3 is rightly removed and piece 1 rightly kept; piece 2 is wrongly removed.
+      await removePiece(page, 3);
+      await page.locator('[data-piece-id="1"]').click({ button: 'right' });
+      await removePiece(page, 2);
+      await page.getByRole('button', { name: 'Check' }).click();
+      await page.locator('[data-piece-id="4"]').focus();
+      await page.keyboard.press('ArrowRight');
+
+      await screenshotInGrayscale(page, `states-all-${themeId}.png`);
+    });
+
+    test('a hint draws its band, target ring and involved outlines without colour', async ({
+      page,
+    }, testInfo) => {
+      skipUnlessBaselineProject(testInfo.project.name);
+      await openExampleInTheme(page, themeId);
+      await page.getByRole('button', { name: 'Hint' }).click();
+      await expect(page.getByRole('region', { name: 'Hint' })).toBeVisible();
+
+      await screenshotInGrayscale(page, `hint-${themeId}.png`);
+    });
+  });
+}
