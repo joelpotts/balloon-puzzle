@@ -4,13 +4,12 @@ import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-// Real service worker, real files: dist/daily/ holds the CLI fixtures (e2e/support/copyDailyFixtures.mjs)
-// and no `page.route` is used, so every request goes through the worker's caches.
+// Real service worker: every request goes through the worker's precache. Dailies are generated on
+// the device (PLAN §7), so there is nothing to fetch for them.
 test.use({ serviceWorkers: 'allow' });
 
 const BUILT_WORKER = resolve(import.meta.dirname, '../dist/sw.js');
 const TODAY = '2027-01-04';
-const DAILY_CACHE_NAME = 'bp-daily';
 
 /** Waits until the worker is active and controls this page, so offline reloads are served by it. */
 async function waitForControllingWorker(page: Page): Promise<void> {
@@ -25,24 +24,24 @@ async function startOnline(page: Page): Promise<void> {
 }
 
 test.describe('offline', () => {
-  test('Home, a fresh 6×6 puzzle and the fetched daily all work without a network', async ({
+  test('the daily, an archive daily that was never opened and a new puzzle work without a network', async ({
     page,
     context,
   }) => {
     await startOnline(page);
-    await page.goto('/#/daily');
     await expect(page.locator('[data-piece-id="0"]')).toBeVisible();
-    const cachedDailyUrls = await page.evaluate(async (name) => {
-      const cache = await caches.open(name);
-      return (await cache.keys()).map((request) => new URL(request.url).pathname);
-    }, DAILY_CACHE_NAME);
-    expect(cachedDailyUrls).toEqual([`/daily/2027/${TODAY}.json`]);
 
     await context.setOffline(true);
-    await page.goto('/#/');
     await page.reload();
+    await expect(page.locator('[data-piece-id="0"]')).toBeVisible();
+    await expect(page.getByText('Mon 4 Jan')).toBeVisible();
 
-    await expect(page.getByRole('region', { name: 'Daily puzzle' })).toBeVisible();
+    // Never opened before, so nothing of it can be in any cache.
+    await page.goto('/#/daily/2027-01-02');
+    await expect(page.getByText('Sat 2 Jan')).toBeVisible();
+    await expect(page.locator('[data-piece-id="0"]')).toBeVisible();
+
+    await page.goto('/#/new');
     await page.getByRole('radio', { name: '6×6' }).check();
     await page.getByRole('radio', { name: 'easy' }).check();
     await page.getByRole('button', { name: 'Start' }).click();
@@ -50,22 +49,6 @@ test.describe('offline', () => {
     await expect(page.locator('[data-analysis="unique"]')).toBeVisible();
     await page.locator('[data-piece-id="0"]').click();
     await expect(page.locator('[data-piece-id="0"]')).toHaveAttribute('aria-label', /popped/);
-
-    await page.goto('/#/daily');
-    await expect(page.locator('[data-piece-id="0"]')).toBeVisible();
-  });
-
-  test('a daily that was never fetched is unavailable offline, not generated', async ({
-    page,
-    context,
-  }) => {
-    await startOnline(page);
-
-    await context.setOffline(true);
-    await page.goto('/#/daily/2027-01-02');
-
-    await expect(page.locator('[data-piece-id="0"]')).toHaveCount(0);
-    await expect(page.getByText(/isn't available|unavailable/i).first()).toBeVisible();
   });
 });
 

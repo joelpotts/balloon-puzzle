@@ -53,7 +53,7 @@ test.describe('generating a puzzle', () => {
         },
       });
     }, WORKER_DELAY_MS);
-    await page.goto('/#/');
+    await page.goto('/#/new');
     await page.getByRole('radio', { name: '12×12' }).check();
     await page.getByRole('radio', { name: 'expert' }).check();
     await page.getByRole('button', { name: 'Start' }).click();
@@ -65,7 +65,7 @@ test.describe('generating a puzzle', () => {
 
     await expect(page.getByText('Creating puzzle…')).toBeHidden();
     expect(cancelledInMs).toBeLessThan(300);
-    await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'New puzzle', level: 1 })).toBeVisible();
     await page.getByRole('link', { name: 'Settings' }).click();
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
   });

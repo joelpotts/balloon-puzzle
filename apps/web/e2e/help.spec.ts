@@ -121,7 +121,7 @@ test.describe('Help', () => {
   });
 
   test('does not touch saved games or the games index', async ({ page, isMobile }) => {
-    await page.goto('/#/');
+    await page.goto('/#/new');
     await page.getByRole('radio', { name: '6×6' }).check();
     await page.getByRole('radio', { name: 'easy' }).check();
     await page.getByRole('button', { name: 'Start' }).click();
@@ -176,7 +176,7 @@ test.describe('first visit', () => {
     await expect(card).toBeHidden();
     await page.reload();
 
-    await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Daily puzzle' })).toBeVisible();
     await expect(card).toBeHidden();
   });
 
@@ -185,7 +185,7 @@ test.describe('first visit', () => {
     await page.evaluate(() => localStorage.setItem('bp:schema', '0'));
     await page.reload();
 
-    await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Daily puzzle' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'New here?' })).toBeHidden();
   });
 });
