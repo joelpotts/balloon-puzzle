@@ -87,6 +87,19 @@ describe('Hint', () => {
     expect(wrapper.find('[aria-label="Hint"]').exists()).toBe(false);
   });
 
+  it('draws the decided piece as the target and the rest of the line as involved', async () => {
+    const wrapper = await mountPlayView();
+
+    await button(wrapper, 'Hint').trigger('click');
+
+    const target = wrapper.get('[data-piece-id="9"]');
+    expect(target.find('.piece-ring--target').exists()).toBe(true);
+    const involved = wrapper.findAll('.piece-ring--involved');
+    expect(involved.length).toBeGreaterThan(0);
+    expect(involved.some((ring) => target.element.contains(ring.element))).toBe(false);
+    expect(wrapper.findAll('.board-band')).toHaveLength(1);
+  });
+
   it('explains column 3 second, and one Undo reverts the three pieces it kept', async () => {
     const wrapper = await mountPlayView();
     await button(wrapper, 'Hint').trigger('click');

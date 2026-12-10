@@ -4,6 +4,8 @@ import type { ComputedRef, Ref } from 'vue';
 import { Mark } from '@game/engine';
 import type { Step } from '@game/engine';
 
+import { NO_HIGHLIGHT, highlightFromStep } from '../components/board/boardHighlight';
+import type { BoardHighlight } from '../components/board/boardHighlight';
 import { pieceLabel } from '../components/board/boardLabels';
 import { explain } from '../hints/explain';
 import { nextHintStep } from '../hints/nextHint';
@@ -33,8 +35,8 @@ export interface HintView {
 export interface UseHints {
   /** The open hint, or `null`. */
   hint: Readonly<Ref<HintView | null>>;
-  /** Line ids and piece ids the open hint is about (and a mistake that was revealed). */
-  highlight: ComputedRef<{ lines: number[]; pieces: number[] }>;
+  /** The lines and the target and involved pieces the open hint is about. */
+  highlight: ComputedRef<BoardHighlight>;
   /** Pieces flagged as mistakes until the next move. */
   shownMistakes: Readonly<Ref<number[]>>;
   /** A short visible message ("No mistakes so far"), or `null`. */
@@ -67,19 +69,16 @@ export function useHints(): UseHints {
 
   const hint = ref<HintView | null>(null);
   const shownMistakes = ref<number[]>([]);
-  const revealedMistake = ref<number | null>(null);
   const notice = ref<string | null>(null);
   let noticeTimer: ReturnType<typeof setTimeout> | null = null;
 
   const canAssist = computed(() => game.solution !== null && !game.locked);
-  const highlight = computed(() => {
-    const step = hint.value?.step ?? null;
-    const revealed = revealedMistake.value === null ? [] : [revealedMistake.value];
-    return {
-      lines: step === null ? [] : step.lines,
-      pieces: step === null ? revealed : step.decisions.map(({ piece }) => piece),
-    };
-  });
+  // A revealed mistake is drawn as a mistake only (`shownMistakes`), never as a hint target.
+  const highlight = computed(() =>
+    game.board === null
+      ? NO_HIGHLIGHT
+      : highlightFromStep(game.board, game.marks, hint.value?.step ?? null),
+  );
 
   function clearNotice(): void {
     if (noticeTimer !== null) {
@@ -99,7 +98,6 @@ export function useHints(): UseHints {
 
   function closeHint(): void {
     hint.value = null;
-    revealedMistake.value = null;
   }
 
   function clearAll(): void {
@@ -165,7 +163,6 @@ export function useHints(): UseHints {
     if (pieceId === undefined || piece === undefined) {
       return;
     }
-    revealedMistake.value = pieceId;
     shownMistakes.value = [pieceId];
     const state = game.marks[pieceId] ?? Mark.UNKNOWN;
     const text = `This ${strings.value.piece} is marked wrongly.`;

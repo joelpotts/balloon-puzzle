@@ -6,9 +6,8 @@ import { BALLOONS_PALETTE } from './palette';
 import WinConfetti from './WinConfetti.vue';
 
 /**
- * The default theme: inflated balloons that burst when removed.
- * Contrast (WCAG) on the paper board: `--piece-stroke` 14.7:1, clue text `--clue-ok` 7.1:1 and
- * `--clue-bad` 6.5:1. `--color-accent` is checked in `accentContrast.test.ts`.
+ * The default theme: inflated balloons that burst when removed. The balloon body is filled with
+ * `--color-accent`; its contrast on paper is checked in `accentContrast.test.ts`.
  */
 export const balloonsTheme: Theme = {
   id: 'balloons',
@@ -33,9 +32,8 @@ export const balloonsTheme: Theme = {
     // It stays dark enough for light text and outlines on paper. Remove it with the last page.
     '--accent': '#1d4ed8',
     '--board-bg': 'var(--color-paper)',
-    '--piece-stroke': '#1f2937',
-    '--clue-ok': '#166534',
-    '--clue-bad': '#b91c1c',
+    // Corner radius of a piece body and of the overlays that follow its shape (BP-44).
+    '--piece-radius': '999px',
   },
   logo: BalloonLogo,
   PieceSkin: BalloonSkin,

@@ -50,9 +50,7 @@ function mountSkin(props: Partial<PieceSkinProps> = {}) {
       height: 1,
       state: Mark.UNKNOWN,
       paletteIndex: 0,
-      highlighted: false,
-      focused: false,
-      mistake: false,
+      outlined: false,
       ...props,
     },
   });
@@ -82,36 +80,31 @@ describe('balloonsTheme', () => {
 });
 
 describe('BalloonSkin states', () => {
-  it('draws an undecided balloon with a body and no kept marker or dashed outline', () => {
+  it('draws an undecided balloon as a plain body with a shine', () => {
     const wrapper = mountSkin();
 
     expect(wrapper.find('.body').exists()).toBe(true);
-    expect(wrapper.find('circle').exists()).toBe(false);
-    expect(wrapper.find('[stroke-dasharray]').exists()).toBe(false);
+    expect(wrapper.find('.shine').exists()).toBe(true);
+    expect(wrapper.find('.body--kept').exists()).toBe(false);
+    expect(wrapper.find('.body--outlined').exists()).toBe(false);
   });
 
-  it('draws a kept balloon with a centre marker', () => {
+  it('draws a kept balloon with the striped, thick-bordered body', () => {
     const wrapper = mountSkin({ state: Mark.KEPT });
 
-    expect(wrapper.find('.body').exists()).toBe(true);
-    expect(wrapper.find('circle').exists()).toBe(true);
+    expect(wrapper.find('.body--kept').exists()).toBe(true);
   });
 
-  it('draws a popped piece as a dashed outline and a scrap, without a body', () => {
+  it('draws a popped piece as nothing: the board draws its outline', () => {
     const wrapper = mountSkin({ state: Mark.REMOVED });
 
     expect(wrapper.find('.body').exists()).toBe(false);
-    expect(wrapper.find('.leftover rect').attributes('stroke-dasharray')).toBeDefined();
-    expect(wrapper.find('.leftover path').exists()).toBe(true);
+    expect(wrapper.find('.shard').exists()).toBe(false);
   });
 
-  it('shows a thick dashed outline when highlighted and a badge on a mistake', () => {
-    const wrapper = mountSkin({ highlighted: true, mistake: true });
-
-    expect(
-      wrapper.find('rect[stroke="var(--accent)"]').attributes('stroke-dasharray'),
-    ).toBeDefined();
-    expect(wrapper.find('svg > g:last-child path').exists()).toBe(true);
+  it('adds the ink border only when outlined', () => {
+    expect(mountSkin({ outlined: true }).find('.body--outlined').exists()).toBe(true);
+    expect(mountSkin({ outlined: false }).find('.body--outlined').exists()).toBe(false);
   });
 });
 
@@ -137,7 +130,6 @@ describe('BalloonSkin motion', () => {
     const wrapper = mountSkin({ state: Mark.REMOVED });
 
     expect(wrapper.find('.shard').exists()).toBe(false);
-    expect(wrapper.find('.leftover--settling').exists()).toBe(false);
   });
 
   it('marks the skin as reduced when the system asks for reduced motion', () => {

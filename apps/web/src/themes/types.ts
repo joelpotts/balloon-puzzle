@@ -1,18 +1,20 @@
 import type { Mark } from '@game/engine';
 import type { Component } from 'vue';
 
-/** Props every theme's `PieceSkin` component accepts (PLAN §6.8). */
+/**
+ * Props every theme's `PieceSkin` component accepts (PLAN §6.8). The skin draws only the piece
+ * body; `PieceView` draws every state overlay (kept pin, removed outline, mistake, hint, focus).
+ * A skin fills its parent, inset by `--piece-inset`, and rounds its corners with `--piece-radius`.
+ */
 export interface PieceSkinProps {
   width: number;
   height: number;
+  /** A removed piece has no body: the skin plays its remove animation, then draws nothing. */
   state: Mark;
   /** Index into the theme palette (`pieceId % palette.length`). Decorative only. */
   paletteIndex: number;
-  highlighted: boolean;
-  /** True while the piece's button has keyboard focus. The parent draws the focus ring itself. */
-  focused: boolean;
-  /** True when the piece is marked wrongly (shown by a hint or a check). */
-  mistake: boolean;
+  /** Draw a 2 px ink border on a standing body (the "outlined" display option). */
+  outlined: boolean;
 }
 
 /** Vocabulary a theme supplies; core components never hard-code these words. */

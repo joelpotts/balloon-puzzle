@@ -87,8 +87,8 @@ describe('BoardView', () => {
   it.each([
     ['over', '00000000000000', 'clue-cell--over', '−2'],
     ['exact', '10010000000000', 'clue-cell--exact', '✓'],
-    ['under', '11000000000000', 'clue-cell--under', '⚠ +1'],
-    ['broken by kept', '22200000000000', 'clue-cell--brokenKept', '⚠'],
+    ['under', '11000000000000', 'clue-cell--under', '+1'],
+    ['broken by kept', '22200000000000', 'clue-cell--brokenKept', '!'],
   ])('shows a %s clue with a text badge', (_name, digits, className, badge) => {
     const wrapper = mountBoard(digits);
 
@@ -138,14 +138,119 @@ describe('BoardView', () => {
 
   it('marks highlighted lines and mistaken pieces', () => {
     const wrapper = mountBoard('00000000000000', {
-      highlight: { lines: [0], pieces: [1] },
+      highlight: { lines: [0], pieces: { target: [1], involved: [] } },
       mistakes: [2],
     });
 
     expect(nth(wrapper.findAll('.clue-cell'), 0).classes()).toContain('clue-cell--highlighted');
     expect(nth(wrapper.findAll('.clue-cell'), 1).classes()).not.toContain('clue-cell--highlighted');
-    expect(wrapper.findAll('.skin-highlight')).toHaveLength(1);
-    expect(wrapper.findAll('.skin-mistake')).toHaveLength(1);
+    expect(wrapper.findAll('.piece-ring')).toHaveLength(1);
+    expect(wrapper.findAll('.piece-badge--mistake')).toHaveLength(1);
+  });
+});
+
+describe('BoardView hint highlighting', () => {
+  const highlight = { lines: [0, 6], pieces: { target: [1], involved: [0, 2] } };
+
+  it('draws a band under each hinted line, across the whole line', () => {
+    const wrapper = mountBoard('00000000000000', { highlight });
+
+    const bands = wrapper.findAll<HTMLElement>('.board-band');
+
+    expect(bands).toHaveLength(2);
+    expect(nth(bands, 0).element.style.gridRow).toBe('2');
+    expect(nth(bands, 0).element.style.gridColumn).toBe('2 / -1');
+    expect(nth(bands, 1).element.style.gridColumn).toBe('3');
+    expect(nth(bands, 1).element.style.gridRow).toBe('2 / -1');
+  });
+
+  it('gives the target a thick ring and the involved pieces a dotted outline', () => {
+    const wrapper = mountBoard('00000000000000', { highlight });
+
+    expect(nth(wrapper.findAll('button'), 1).find('.piece-ring--target').exists()).toBe(true);
+    expect(nth(wrapper.findAll('button'), 0).find('.piece-ring--involved').exists()).toBe(true);
+    expect(nth(wrapper.findAll('button'), 2).find('.piece-ring--involved').exists()).toBe(true);
+    expect(nth(wrapper.findAll('button'), 5).find('.piece-ring').exists()).toBe(false);
+  });
+
+  it('says "part of the hint" for both kinds of piece', () => {
+    const wrapper = mountBoard('00000000000000', { highlight });
+
+    for (const id of [0, 1, 2]) {
+      expect(nth(wrapper.findAll('button'), id).attributes('aria-label')).toMatch(
+        /part of the hint$/,
+      );
+    }
+    expect(nth(wrapper.findAll('button'), 5).attributes('aria-label')).not.toMatch(/hint/);
+  });
+
+  it('draws a revealed mistake only as a mistake', () => {
+    const wrapper = mountBoard('00000000000000', { mistakes: [3] });
+
+    const button = nth(wrapper.findAll('button'), 3);
+
+    expect(button.find('.piece-badge--mistake').exists()).toBe(true);
+    expect(button.find('.piece-ring').exists()).toBe(false);
+    expect(button.attributes('aria-label')).toMatch(/mistake$/);
+  });
+});
+
+describe('BoardView piece state overlays', () => {
+  it('draws a removed piece as a dashed outline with a burst glyph, and no kept pin', () => {
+    const wrapper = mountBoard('10000000000000');
+
+    const button = nth(wrapper.findAll('button'), 0);
+
+    expect(button.find('.piece-removed').exists()).toBe(true);
+    expect(button.find('.piece-badge--kept').exists()).toBe(false);
+  });
+
+  it('draws a kept piece with a pin badge', () => {
+    const wrapper = mountBoard('02000000000000');
+
+    expect(nth(wrapper.findAll('button'), 1).find('.piece-badge--kept').exists()).toBe(true);
+    expect(nth(wrapper.findAll('button'), 1).find('.piece-removed').exists()).toBe(false);
+  });
+
+  it('draws nothing extra on an undecided piece', () => {
+    const wrapper = mountBoard('00000000000000');
+
+    expect(wrapper.find('.piece-badge, .piece-removed, .piece-ring').exists()).toBe(false);
+  });
+
+  it('draws a mistake as a hatch and an X badge, on top of the piece state', () => {
+    const wrapper = mountBoard('20000000000000', { mistakes: [0] });
+
+    const button = nth(wrapper.findAll('button'), 0);
+
+    expect(button.find('.piece-mistake-hatch').exists()).toBe(true);
+    expect(button.find('.piece-badge--mistake').exists()).toBe(true);
+  });
+});
+
+describe('BoardView display options', () => {
+  it('shows grid lines by default and hides them with showGrid off', () => {
+    expect(mountBoard('00000000000000').find('.board-lines').exists()).toBe(true);
+    expect(mountBoard('00000000000000', { showGrid: false }).find('.board-lines').exists()).toBe(
+      false,
+    );
+  });
+
+  it('passes outlined to every piece skin, off by default', () => {
+    const outlined = mountBoard('00000000000000', { outlined: true });
+    const plain = mountBoard('00000000000000');
+
+    expect(outlined.findAll('.body--outlined')).toHaveLength(14);
+    expect(plain.findAll('.body--outlined')).toHaveLength(0);
+  });
+
+  it('sits on a paper card with an N-wide clue lane in the grid template', () => {
+    const wrapper = mountBoard('00000000000000');
+
+    expect(wrapper.find('.board-frame').exists()).toBe(true);
+    expect(wrapper.get<HTMLElement>('[role="application"]').element.style.gridTemplateColumns).toBe(
+      'var(--lane) repeat(5, var(--cell))',
+    );
   });
 });
 

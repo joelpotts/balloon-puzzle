@@ -30,7 +30,11 @@ export function clueDisplay(line: LineEval): ClueDisplay {
   return { kind: 'over', delta: line.standing - line.target };
 }
 
-/** The short text in a clue's corner: "✓", "−2" (too many standing), "⚠ +2" (too few) or "⚠". */
+/**
+ * The short tag under a clue's target: "✓", "−2" (too many standing), "+2" (too few) or "!"
+ * (kept pieces cover too many). The hatching and the ink fill carry the status too, so it never
+ * rests on the tag alone.
+ */
 export function clueBadge({ kind, delta }: ClueDisplay): string {
   if (kind === 'exact') {
     return '✓';
@@ -38,7 +42,7 @@ export function clueBadge({ kind, delta }: ClueDisplay): string {
   if (kind === 'over') {
     return `−${delta}`;
   }
-  return kind === 'under' ? `⚠ +${delta}` : '⚠';
+  return kind === 'under' ? `+${delta}` : '!';
 }
 
 /** Upper-cases the first letter. */

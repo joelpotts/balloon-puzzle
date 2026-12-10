@@ -41,7 +41,7 @@ Each clue is a small rounded box with a 2 px ink border, showing the target and 
   - **This one** (the step's `decisions`): a thick ink ring inside a highlight ring.
   - **Involved** (the other standing pieces in the step's lines): a dotted ink outline.
 
-  The current `highlight.pieces` becomes `{ target: number[], involved: number[] }`. Work it out in `useHints` (and `useTutorial`) from `step.decisions` and `step.lines`. Piece labels say "part of the hint" for both kinds, as now.
+  The current `highlight.pieces` becomes `{ target: number[], involved: number[] }`, so `BoardView`'s `highlight` is `{ lines, pieces: { target, involved } }`. Work it out in `useHints` (and `useTutorial`) from `step.decisions` and `step.lines`. Piece labels say "part of the hint" for both kinds, as now.
 - The revealed mistake (from "Show me") is drawn only as a mistake (see below), not as a hint target.
 
 ### 4. Piece states (theme contract)
@@ -80,6 +80,16 @@ Move the **state overlays** into the core `PieceView`, so every theme shows the 
 ### As built in BP-42 (read before starting)
 - Piece skins still read the legacy `--accent` for outlines. Decide whether to move them to `--color-accent`. An accent outline must stay ≥ 3:1 on paper (Balloons 3.11, Bubble wrap 3.21, Plain 3.69). `--board-bg` is now `var(--color-paper)` in all three themes.
 - Use the shared `src/composables/useMotionReduced.ts`. The per-theme copies are gone.
+
+### As built in BP-44 (read before later stories)
+- **Highlight:** `components/board/boardHighlight.ts` exports `BoardHighlight`, `NO_HIGHLIGHT` and `highlightFromStep(board, marks, step)`. `involved` is every piece in the step's lines that is not removed and not a target, so a piece the player has just decided in the open step becomes "involved" (its label still ends "part of the hint").
+- **Overlays and theme contract:** `PieceView` takes `hint: 'target' | 'involved' | null`, `mistake`, `outlined`. Skins fill their parent inset by `--piece-inset` (3 px) and use the theme token `--piece-radius` (`999px` Balloons and Bubble wrap, `3px` Plain). The skin `width` and `height` props are still passed but no skin needs them.
+- **Fill colour:** Balloons and Plain fill the body with `--color-accent` (as the design shows) and no longer use the palette; Bubble wrap keeps its own light blue. `Theme.palette` is still in the interface, but nothing reads it for looks (follow-up).
+- **Accent outline decision:** the board no longer reads the legacy `--accent` and draws no accent outline. Accent is used only as a fill (3.11:1, 3.21:1 and 3.69:1 on paper); outlines and rings are ink, highlight and `--color-focus`. `--piece-stroke`, `--clue-ok` and `--clue-bad` were removed from the themes. `--accent` stays for the other pages.
+- **Sizing:** the board reads `--board-avail-h` (default `100dvh - var(--chrome-h)`). BP-46 sets it on an ancestor to the height the controls leave. The card's padding is `--board-pad`.
+- **Display options:** `showGrid` (default true) and `outlined` (default false) are props of `BoardView`; BP-45 reads them from settings. Bubble wrap always has an ink border, so `outlined` changes nothing there.
+- **Tutorial:** its prompt says "the highlighted pieces", which now means the pieces with the thick ring (the dotted ones are only involved). Screen readers hear "part of the hint" for both, so BP-53 should reword the tutorial prompt.
+- **E2E:** `help.spec.ts` picks the pieces to act on with the thick ring (`.piece-ring--target`) instead of the label.
 
 ## Acceptance criteria
 - [ ] Clue cells render the five looks. `clueBadge` gives `+N` and `!`, its unit tests are updated, and PLAN §6.5 is updated.

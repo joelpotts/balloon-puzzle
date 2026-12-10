@@ -15,8 +15,9 @@ function tutorialStep(page: Page): Locator {
   return page.getByRole('group', { name: 'Current step' });
 }
 
+/** The pieces the step decides: they have the thick ring. Involved pieces are only dotted. */
 function highlightedPieces(page: Page): Locator {
-  return page.locator(`${ALL_PIECES}[aria-label*="part of the hint"]`);
+  return page.locator(`${ALL_PIECES}:has(.piece-ring--target)`);
 }
 
 /** Every `bp:v1:game:*` entry and the games index, as the app stores them. */
@@ -156,8 +157,9 @@ test.describe('Help', () => {
     await piece.focus();
     await page.keyboard.press('k');
 
-    // Step 1 keeps pieces, so K is right; the move sticks and the live region says so.
-    await expect(piece).toHaveAccessibleName(/kept$/);
+    // Step 1 keeps pieces, so K is right; the move sticks and the live region says so. A kept piece
+    // in the step's lines stays "involved", so its label still ends with the hint words.
+    await expect(piece).toHaveAccessibleName(/kept(, part of the hint)?$/);
     await expect(page.locator('[aria-live="polite"]')).not.toBeEmpty();
   });
 });
