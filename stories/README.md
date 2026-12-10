@@ -92,13 +92,26 @@ If a Haiku or Sonnet story turns out harder than expected (repeated test failure
 | [BP-33](BP-33-demo-theme-seam.md) | Second demo theme proving the theme seam | M8 | S | Haiku 5.5 | 32 |
 | [BP-34](BP-34-help-tutorial-credits.md) | Help, interactive tutorial, credits | M8 | M | Sonnet 5.5 | 24, 25 |
 | [BP-35](BP-35-drag-paint.md) | Drag-paint input | M8 | S | Sonnet 5.5 | 25 |
-| [BP-36](BP-36-a11y-responsive-e2e.md) | Accessibility audit, responsive polish, E2E completion | M8 | M | Sonnet 5.5 | 26–35, 40 |
+| [BP-36](BP-36-a11y-responsive-e2e.md) | Accessibility audit, responsive polish, E2E completion | M8 | M | Sonnet 5.5 | 26–35, 40, 42–53 |
 | [BP-37](BP-37-pwa-offline.md) | PWA / offline (optional) | M8 | S | Sonnet 5.5 | 30 |
 | [BP-38](BP-38-cli-play.md) | Terminal play (optional) | M8 | M | Sonnet 5.5 | 20 |
 | [BP-39](BP-39-cell-counting.md) | Clues count cells (rule change, 2026-12-09) | M3 | L | Opus 5.5 | 15, 26, 32 |
 | [BP-40](BP-40-daily-on-device.md) | Daily generated on the device; daily is the home page (design change, 2026-12-10) | M7 | L | Sonnet 5.5 | 30, 31, 37 |
+| [BP-41](BP-41-ai-disclosure.md) | AI-assistance disclosure (Help + README) | M8 | S | Haiku 5.5 | 34 |
+| [BP-42](BP-42-design-foundations.md) | Redesign foundations: tokens, self-hosted font, base controls | M9 | M | Sonnet 5.5 | — |
+| [BP-43](BP-43-app-shell-top-bar.md) | App shell and top bar | M9 | S | Haiku 5.5 | 42 |
+| [BP-44](BP-44-board-redesign.md) | Board redesign: clues, piece states, hint and display options | M9 | L | Sonnet 5.5 | 42 |
+| [BP-45](BP-45-settings-redesign.md) | Settings page redesign and board display settings | M9 | M | Sonnet 5.5 | 42, 43, 44 |
+| [BP-46](BP-46-play-screen-phone.md) | Play screen layout (phone first) | M9 | L | Sonnet 5.5 | 43, 44 |
+| [BP-47](BP-47-hint-sheet.md) | Hint sheet and check feedback | M9 | M | Sonnet 5.5 | 46 |
+| [BP-48](BP-48-win-sheet.md) | Win sheet and solved state | M9 | M | Sonnet 5.5 | 46 |
+| [BP-49](BP-49-daily-states.md) | Daily states: creating, couldn't be made, first visit, not started | M9 | M | Sonnet 5.5 | 46 |
+| [BP-50](BP-50-play-screen-desktop.md) | Play screen on desktop | M9 | M | Sonnet 5.5 | 46, 47 |
+| [BP-51](BP-51-new-puzzle-redesign.md) | New puzzle page redesign | M9 | S | Sonnet 5.5 | 42, 43 |
+| [BP-52](BP-52-stats-redesign.md) | Stats page redesign | M9 | M | Sonnet 5.5 | 42, 43 |
+| [BP-53](BP-53-help-redesign.md) | Help page redesign: tutorial first, rules, shortcuts, credits | M9 | M | Sonnet 5.5 | 42, 43, 44 |
 
-**Totals:** 40 stories: 13 S, 20 M, 7 L. Opus 5.5 for 5, Sonnet 5.5 for 29, Haiku 5.5 for 6. BP-37 and BP-38 are optional.
+**Totals:** 53 stories: 16 S, 28 M, 9 L. Opus 5.5 for 5, Sonnet 5.5 for 40, Haiku 5.5 for 8. BP-37 and BP-38 are optional.
 
 ## Dependency graph and parallel tracks
 
@@ -129,7 +142,28 @@ flowchart TD
   24 --> 32[BP-32 balloons theme] --> 33[BP-33 demo theme]
   24 & 25 --> 34[BP-34 help/credits]
   26 & 29 & 31 & 32 & 33 & 34 & 35 & 40 --> 36[BP-36 a11y/E2E audit]
+  34 --> 41[BP-41 AI disclosure]
+  42[BP-42 design foundations] --> 43[BP-43 top bar] & 44[BP-44 board redesign]
+  42 & 43 --> 51[BP-51 new puzzle page] & 52[BP-52 stats page]
+  42 & 43 & 44 --> 45[BP-45 settings page] & 53[BP-53 help page]
+  43 & 44 --> 46[BP-46 play screen phone]
+  46 --> 47[BP-47 hint sheet] & 48[BP-48 win sheet] & 49[BP-49 daily states]
+  46 & 47 --> 50[BP-50 play desktop]
+  45 & 48 & 49 & 50 & 51 & 52 & 53 --> 36
 ```
+
+## M9: UI redesign (BP-42 to BP-53)
+
+These stories move the web app to the **"Balloons UI redesign"** design. It is a Design artifact on claude.ai (slug `d8d5e063-179e-4a28-8d26-34b798665066`) and is **private to its owner**: share it with whoever implements these stories. The agent can read its boards with the claude-artifacts tools: `list_files`, then `read_file` on `project/<Board>.dc.html`. The requirements behind the design are in [`docs/ui-redesign-brief.md`](../docs/ui-redesign-brief.md).
+
+Rules for every M9 story:
+- **Behaviour doesn't change** unless the story says so. Game logic, announcements, autosave, shortcuts and the existing a11y tests stay. Update selectors and wording, never weaken a check.
+- **The design shows the Balloons theme.** Words like "Pop", "Balloon borders" and "Tapping a balloon" come from `useTheme().strings`, and the Bubble wrap and Plain themes must work too.
+- **The design loads Google Fonts. Never copy that:** fonts are self-hosted (BP-42, PLAN §6.11).
+- Treat the design's `aria-*` as a starting point, not as the spec. Where a story corrects it (e.g. the desktop "Focused:" line in BP-50), the story wins.
+- BP-36 (a11y audit, screenshots) runs **after** M9, so its baselines capture the new design.
+
+Suggested order: BP-42, then BP-43, BP-44, BP-51 and BP-52 in parallel; then BP-45, BP-46 and BP-53; then BP-47, BP-48 and BP-49 in parallel; then BP-50; then BP-36.
 
 **Suggested parallel tracks** after BP-01:
 - **Track A (engine core):** 02 → 04/05/07/08 → 06.

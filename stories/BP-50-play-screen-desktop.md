@@ -1,0 +1,42 @@
+# BP-50 · Play screen on desktop
+
+| Field | Value |
+|---|---|
+| Milestone | M9 (UI redesign) |
+| Size | **M** |
+| Model | **Sonnet 5.5** |
+| Depends on | BP-46, BP-47 |
+| Plan refs | PLAN §6.4 (mouse and keyboard), §6.9 (layout, screen reader) |
+| Design refs | **Desktop · today's daily** board (1280×820); brief §5.2, §5.8 |
+
+## Goal
+From 1024 px wide, lay the play screen out in two columns as designed, and make keyboard and mouse play easier to learn.
+
+## Spec
+
+### 1. Layout (≥ 1024 px; phones and tablets keep BP-46)
+- **Left:** the board card (up to 58 px cells, 14 px padding, 6 px shadow).
+- **Right column, top to bottom:**
+  1. The meta line: "Daily #{n} · {difficultyLabel} · {n}-day streak" (uppercase label), then an `h1` with the long date ("Thursday 10 Dec"). The timer pill and a text **Share puzzle** control sit on the same row.
+  2. The **status card**:
+     - When a piece has keyboard focus: "Focused: {piece label}".
+     - Otherwise: the last move announcement.
+     - **This text is visible only** (`aria-hidden="true"`). The design marks it `aria-live`, but screen readers already read the focused piece's label and the `LiveRegion` already speaks moves. Making it live would read everything twice.
+  3. The **tool row**: a "Click to" choice group ({Remove} / Keep) with the help text "Click {removes}. Right-click keeps." Hidden in cycle mode.
+  4. The **action row**: Undo, Redo, Reset, Check and Hint as text controls, each with a `kbd` hint of its shortcut (`⌘Z`/`Ctrl Z` depending on the platform, `⇧⌘Z`, `R`, `C`, `H`). Show `⌘` on Apple platforms and `Ctrl` elsewhere (helper with unit tests).
+  5. **"All clues as text"** `<details>`, **open** by default on desktop. It has two lists, Rows and Columns, with short text: "Row 3: needs 4, 2 too many" / "done" / "1 short" / "kept already too many".
+     - Add `clueShortText` next to `clueLabel` in `boardLabels.ts`, with unit tests.
+     - The full `clueLabel` stays as the accessible name of each item, so screen readers lose no detail.
+  6. A link "Keyboard shortcuts ?" to `#/help#keys`. The `?` key still opens the dialog.
+- The hint sheet becomes a card in the right column, below the action row, instead of a bottom sheet. Toasts stay at the bottom centre.
+
+### 2. Unchanged
+- Every behaviour from BP-46 and BP-47; only the placement changes.
+
+## Acceptance criteria
+- [ ] At 1280×820 the layout matches the desktop board; at 1023 px it falls back to the phone layout (E2E screenshots).
+- [ ] The status card shows the focused piece while arrow-keying, and is `aria-hidden` (unit test).
+- [ ] Shortcut hints show `⌘` on macOS and `Ctrl` elsewhere (unit test of the helper).
+- [ ] `clueShortText` covers all four statuses (unit test); the clue list is open on desktop and collapsed on phone.
+- [ ] Keyboard-only solve E2E passes at desktop size.
+- [ ] `pnpm lint && pnpm typecheck && pnpm test` and `pnpm --filter @game/web e2e` green.

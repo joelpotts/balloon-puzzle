@@ -1,0 +1,64 @@
+# BP-49 · Daily states: creating, couldn't be made, first visit, not started
+
+| Field | Value |
+|---|---|
+| Milestone | M9 (UI redesign) |
+| Size | **M** |
+| Model | **Sonnet 5.5** |
+| Depends on | BP-46 |
+| Plan refs | PLAN §6.6 (worker, cancel), §7.1–7.3 (daily on the device, failure, first daily) |
+| Design refs | **Daily: other states** board (four phone frames); brief §2.4, §3.1, §3.3 |
+
+## Goal
+Show each non-playing state of the daily as designed, inside the page rather than in a modal, and give the player a reason when generation fails.
+
+## Spec
+
+### 1. Header in every state
+- The "Daily #{n}" label, the date `h1` and the size and difficulty chip show while loading and after a failure too. They come from `dailyParams(date)` and need no generation.
+- The "not started" state is the exception: it has no date header.
+
+### 2. Creating (shown after 150 ms, as today)
+- In the board's place, a paper card the same size as the board, with `role="status"`. It contains:
+  - a decorative theme illustration (`theme.illustrations.creating`, an optional component; nothing is drawn if the theme has none)
+  - the text "Making today's puzzle…", or "Making this puzzle…" for an archive date
+  - an indeterminate striped progress bar (`aria-hidden`; it stops moving under reduced motion)
+  - **Cancel**
+- Below the card: "Big puzzles can take a few seconds on some phones."
+- This replaces the modal `GeneratingOverlay` **on daily routes only**. New puzzle (BP-51) and the tutorial's first-puzzle action keep the modal.
+
+### 3. Couldn't be made (`role="alert"` card)
+- A decorative icon, plus the `h2` "Today's puzzle couldn't be made" (archive dates: "This puzzle couldn't be made").
+- A body that depends on the **reason**. `useDailyPuzzle` must now keep it instead of dropping the error:
+
+  | Reason | Body |
+  |---|---|
+  | `TIMEOUT` | "It took too long on this device. Trying again usually works." |
+  | `CANCELLED` | "You stopped it before it was ready." |
+  | other error | "Something went wrong while making it." |
+
+- **Try again** (primary).
+- **Play a random puzzle**, with the subtitle "{N}×{N} · {Tier}, your last choice" (from `settings.lastSize`/`lastTier`). Its progress, cancel and failure handling stay as today.
+
+### 4. First visit (`FirstRunCard`)
+- A highlight-coloured card above the board:
+  - the label "New here?"
+  - the `h2` "Learn the game in a minute"
+  - **Start tutorial** (ink variant; links to `#/help#tutorial` and scrolls to the tutorial, see BP-53)
+  - **Not now** (dismisses for good, as today)
+- The playable board stays visible below it.
+
+### 5. Not started yet
+- A centred block with no board:
+  - a decorative illustration
+  - the `h1` "The first daily is on its way"
+  - "Daily puzzles start on {weekday} {d} {month} {yyyy}. Your device's date is earlier than that."
+  - **Play a random puzzle** (primary)
+
+## Acceptance criteria
+- [ ] Each state matches its frame at 390×844 (E2E screenshots: mocked slow generation, a forced failure, the first visit, and a date before `DAILY_EPOCH`).
+- [ ] `useDailyPuzzle` exposes the failure reason; unit tests for timeout, cancel and error.
+- [ ] Creating state is in the page (no modal) on `#/` and `#/daily/:date`; Cancel leads to the cancelled failure text.
+- [ ] Start tutorial lands on the tutorial section with focus on its heading.
+- [ ] Announcements: creating is a polite status, failure is an alert (axe clean).
+- [ ] `pnpm lint && pnpm typecheck && pnpm test` and `pnpm --filter @game/web e2e` green.

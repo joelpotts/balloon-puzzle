@@ -5,7 +5,7 @@
 | Milestone | M8 |
 | Size | **M** |
 | Model | **Sonnet 5.5** |
-| Depends on | BP-26 … BP-35, BP-40 (daily home page) |
+| Depends on | BP-26 … BP-35, BP-40 (daily home page), BP-42 … BP-53 (M9 UI redesign: audit and screenshot the new design) |
 | Plan refs | PLAN §6.9 (WCAG 2.2 AA, screen reader, layout), §8 (web E2E list), §12 (definition of done) |
 
 ## Goal

@@ -1,0 +1,88 @@
+# BP-44 · Board redesign: clues, piece states, hint and display options
+
+| Field | Value |
+|---|---|
+| Milestone | M9 (UI redesign) |
+| Size | **L** |
+| Model | **Sonnet 5.5** |
+| Depends on | BP-42 |
+| Plan refs | PLAN §6.5 (clue display), §6.8 (theming, `PieceSkin`), §6.9 (accessibility, cell size), §3.9 (hints) |
+| Design refs | **Board component** and **Foundations** boards (piece states, clue status, board display settings); brief §5.1–5.2 |
+
+## Goal
+Redraw the board as the design shows it, for all three themes, without changing what the board does. Input, keyboard, drag-paint and screen-reader labels all stay as they are.
+
+## Spec
+
+### 1. Frame and layout
+- The board sits on a paper card (`UiCard`, 8 px padding on phones, 14 px on desktop).
+- The clue lane is about 0.9× the cell size: clues for rows on the left, for columns on top.
+- The play area has a 2 px ink edge.
+- Cell size: `min(available width / (N + lane), available height / (N + lane), 58px)`. The play screen (BP-46) passes the available height in. On a 360×640 phone, a 10×10 must fit with the controls below it and no scrolling.
+
+### 2. Clue cells
+Each clue is a small rounded box with a 2 px ink border, showing the target and below it a short tag.
+
+| Status | Look (design) | Tag |
+|---|---|---|
+| over | paper | `−2` |
+| exact | **inverted**: ink fill, white text | `✓` |
+| under | warning hatch | `+1` (was `⚠ +1`) |
+| kept too many | warning hatch | `!` (was `⚠`) |
+| part of hint | extra 3 px highlight + 2 px ink double ring | unchanged |
+
+- The `clueBadge` text changes as shown. **Update PLAN §6.5** (the "Visual" column) in this PR, because PLAN wins.
+- The spoken clue labels (`clueLabel`) **don't change**: the tests check them.
+- The Help legend reuses `clueBadge`, so it updates by itself.
+
+### 3. Hint highlighting on the board
+- A hinted row or column gets a diagonal highlight **band** across the whole line, drawn under the pieces.
+- Pieces split into two kinds:
+  - **This one** (the step's `decisions`): a thick ink ring inside a highlight ring.
+  - **Involved** (the other standing pieces in the step's lines): a dotted ink outline.
+
+  The current `highlight.pieces` becomes `{ target: number[], involved: number[] }`. Work it out in `useHints` (and `useTutorial`) from `step.decisions` and `step.lines`. Piece labels say "part of the hint" for both kinds, as now.
+- The revealed mistake (from "Show me") is drawn only as a mistake (see below), not as a hint target.
+
+### 4. Piece states (theme contract)
+Move the **state overlays** into the core `PieceView`, so every theme shows the states in the same way. The theme's `PieceSkin` draws only the body.
+
+| State | Core overlay | Theme skin |
+|---|---|---|
+| undecided | — | body (Balloons: rounded pill with a shine) |
+| kept | pin badge in the top-right corner (ink circle, white pin) | body with a striped fill and a 3 px ink border |
+| removed | dashed muted outline plus a "burst" glyph | none; the remove animation then fades away |
+| mistake | dark diagonal hatch over the piece, plus an ✕ badge in the top-left corner | unchanged |
+| keyboard focus | 3 px `--color-focus` ring outside the piece | — |
+
+- `PieceSkinProps` changes:
+  - it drops `mistake`, `highlighted` and `focused`
+  - it keeps `width`, `height`, `state` and `paletteIndex`
+  - it adds `outlined: boolean`
+
+  Update `themes/types.ts`, all three skins and their tests.
+- Bubble wrap: a round light-blue bubble with an ink border. Plain: a grey square with a 3 px radius. Both are in the Settings theme previews of the design. Each skin's kept and undecided states must still differ in grayscale.
+- Every state must read in **grayscale**. Add a test that renders each state with the CSS filter `grayscale(1)` and compares screenshots (Playwright).
+
+### 5. Display options (props, read from settings in BP-45)
+- `showGrid` (default `true`): faint grid lines across the play area.
+- `outlined` (default `false`): a 2 px ink border on every standing piece.
+
+`BoardView` takes both as props. Until BP-45 adds the settings, the play screen passes the defaults.
+
+### 6. Unchanged (regression-tested)
+- Pointer, touch, long-press, drag-paint and cycle input.
+- The roving tabindex and keyboard map.
+- `role="application"` and the board instructions.
+- Piece and clue `aria-label`s, and locked behaviour.
+- The remove animation and reduced motion.
+
+## Acceptance criteria
+- [ ] Clue cells render the five looks. `clueBadge` gives `+N` and `!`, its unit tests are updated, and PLAN §6.5 is updated.
+- [ ] Hint bands, target and involved rings drawn from `{ target, involved }`. Unit tests for working them out from a step.
+- [ ] Core overlays for kept, removed, mistake and focus; the new `PieceSkinProps` in all three themes. Theme seam: no theme words or assets outside `src/themes/`.
+- [ ] `showGrid` and `outlined` props work (component test).
+- [ ] Grayscale screenshot check of all states for each theme.
+- [ ] Every existing BoardView, keyboard, drag-paint and a11y test still passes, unchanged except for badge text and the skin props.
+- [ ] A 10×10 board plus a 260 px control area fits 360×640 (E2E layout check, using a fixed control height until BP-46).
+- [ ] `pnpm lint && pnpm typecheck && pnpm test` and `pnpm --filter @game/web e2e` green.
