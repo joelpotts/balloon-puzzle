@@ -29,16 +29,29 @@ const badge = computed(() => clueBadge(display.value));
     :class="['clue-cell', `clue-cell--${display.kind}`, { 'clue-cell--highlighted': highlighted }]"
     :aria-label="label"
   >
-    <span class="clue-target">{{ line.target }}</span>
-    <span class="clue-badge">{{ badge }}</span>
+    <span class="clue-box">
+      <span class="clue-target">{{ line.target }}</span>
+      <span class="clue-badge">{{ badge }}</span>
+    </span>
   </div>
 </template>
 
 <style scoped>
-/* A small box with the target and, under it, the status tag. The status never rests on colour:
-   exact is inverted (ink fill), under and kept-too-many are hatched, and each has its own tag. */
+/*
+ * The cell fills its grid track and is a size container; the box inside holds the border, the
+ * target and, under it, the status tag. The status never rests on colour: exact is inverted
+ * (ink fill), under and kept-too-many are hatched, and each has its own tag.
+ *
+ * Compact box: when the track is under 32 px in either direction (cells are never under 24 px,
+ * the lane is about 22 px there), the margin is 1 px, the border 1 px, the target 10 px and the
+ * tag 9 px with a tighter line height. A 22 px lane then leaves 18 px for a 15 px stacked pair.
+ */
 .clue-cell {
-  position: relative;
+  display: grid;
+  container-type: size;
+}
+
+.clue-box {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -62,19 +75,39 @@ const badge = computed(() => clueBadge(display.value));
   white-space: nowrap;
 }
 
-.clue-cell--exact {
+@container (height < 32px) or (width < 32px) {
+  .clue-box {
+    margin: 1px;
+    border-width: 1px;
+    border-radius: 4px;
+    line-height: 0.8;
+  }
+
+  .clue-target {
+    font-size: 0.625rem;
+  }
+
+  .clue-badge {
+    font-size: 0.5625rem;
+  }
+}
+
+.clue-cell--exact .clue-box {
   background: var(--color-ink);
   color: var(--color-paper);
 }
 
-.clue-cell--under,
-.clue-cell--brokenKept {
+.clue-cell--under .clue-box,
+.clue-cell--brokenKept .clue-box {
   background: var(--hatch-warning);
 }
 
 /* Part of the hint: a highlight ring and an ink ring round the box, above its neighbours. */
 .clue-cell--highlighted {
   z-index: 2;
+}
+
+.clue-cell--highlighted .clue-box {
   box-shadow:
     0 0 0 3px var(--color-highlight),
     0 0 0 5px var(--color-ink);
