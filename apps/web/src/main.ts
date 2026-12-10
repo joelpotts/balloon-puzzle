@@ -3,6 +3,7 @@ import { createApp } from 'vue';
 
 import App from './App.vue';
 import { migrate } from './persistence/storage';
+import { registerServiceWorker } from './pwa/appUpdate';
 import { createAppRouter } from './router';
 import './styles/global.css';
 
@@ -10,3 +11,5 @@ import './styles/global.css';
 migrate([]);
 
 createApp(App).use(createPinia()).use(createAppRouter()).mount('#app');
+
+registerServiceWorker();
