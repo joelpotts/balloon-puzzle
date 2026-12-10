@@ -42,6 +42,7 @@ function isCurrent(routeName: string): boolean {
         <li
           v-for="link in TOP_BAR_LINKS"
           :key="link.routeName"
+          :class="{ 'top-bar__item--desktop-only': link.desktopOnly }"
         >
           <RouterLink
             :to="{ name: link.routeName }"
@@ -51,7 +52,6 @@ function isCurrent(routeName: string): boolean {
               {
                 'top-bar__link--current': isCurrent(link.routeName),
                 'top-bar__link--still': isReduced,
-                'top-bar__link--desktop-only': link.desktopOnly,
               },
             ]"
           >
@@ -197,7 +197,7 @@ function isCurrent(routeName: string): boolean {
   display: none;
 }
 
-.top-bar__link--desktop-only {
+.top-bar__item--desktop-only {
   display: none;
 }
 
@@ -220,8 +220,8 @@ function isCurrent(routeName: string): boolean {
     padding: 0 1rem;
   }
 
-  .top-bar__link--desktop-only {
-    display: inline-flex;
+  .top-bar__item--desktop-only {
+    display: list-item;
   }
 
   .top-bar__icon {
