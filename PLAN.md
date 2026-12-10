@@ -774,7 +774,7 @@ export interface Theme {
     keep: string; kept: string;
     appTitle: string;
   };
-  tokens: Record<string, string>;   // CSS custom properties: --piece-fill-*, --board-bg, --clue-ok …
+  tokens: Record<string, string>;   // CSS custom properties: --color-accent, --board-bg, --piece-*, --clue-ok … (§6.12)
   PieceSkin: Component;             // props: { width, height, state: Mark, palette index, highlighted, focused }
   palette: string[];                // decorative fill colours, picked by pieceId % n (not state-bearing)
   removeAnimationMs: number;
@@ -800,7 +800,7 @@ export interface Theme {
   - Contrast ≥ 4.5:1 for text and ≥ 3:1 for state graphics.
   - States are distinguishable in grayscale (pattern, dot or dash).
   - The palette is tested with Okabe–Ito / CVD simulation.
-  - Visible focus ring (`:focus-visible`, 3 px).
+  - Visible focus ring (`:focus-visible`, 3 px, `--color-focus`, 3 px offset; §6.12).
 - **Screen reader:**
   - The board is `role="application"` with an `aria-roledescription` of "puzzle board" and instructions in `aria-describedby`.
   - Each PieceView is a `<button>` with a label like "Balloon, 2 wide by 1 tall, rows 1, columns 1 to 2, undecided".
@@ -824,6 +824,32 @@ export interface Theme {
 - Codes, JSON and URL params are untrusted: length caps, `Result`-based parsing, and a worker node limit (§3.6). Never render user strings with `v-html`.
 - No third-party scripts, CDNs or web fonts. Self-host fonts or use system fonts; remote Google Fonts would leak visitor IPs, which is a GDPR issue.
 - Ship a strict CSP via `<meta http-equiv>` or host headers: `default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'` (the inline style is for CSS variables; drop it if not needed).
+
+### 6.12 Visual design
+The look is "neobrutal": flat colour, thick ink outlines and hard offset shadows that vanish when pressed. The design lives in the "Balloons UI redesign" artifact and `docs/ui-redesign-brief.md`; this section is the part the code relies on. Tokens are in `apps/web/src/styles/tokens.css`.
+
+**Core tokens** never change by theme:
+
+| Token | Value | Use |
+|---|---|---|
+| `--color-ground` | `#D7F3E3` (mint) | page background |
+| `--color-ink` | `#141414` | text, outlines, hard shadows, the "exact" clue |
+| `--color-paper` | `#FFFFFF` | cards, the board, controls |
+| `--color-highlight` | `#FFD43B` | hints, the current page, warnings, selected options |
+| `--color-highlight-soft` | `#FFE88F` | second stripe of warning hatching |
+| `--color-muted` | `#6B6B6B` | removed pieces, no-puzzle days |
+| `--color-focus` | `#2B59FF` | keyboard focus ring only |
+| `--border` | `2px solid var(--color-ink)` | |
+| `--radius-control` / `--radius-card` / `--radius-dialog` | `10px` / `12px` / `14px` | |
+| `--shadow-control` / `--shadow-card` / `--shadow-dialog` | `3px 3px 0 ink` / `4px 4px 0 ink` / `5px 5px 0 ink` | hard offset shadows (`--shadow-control-hover` is 5 px) |
+| `--scrim` | 50 % ink | modal backdrop |
+| `--hatch-warning` | 135° stripes of highlight and highlight-soft, 4 px each | clues that are under target or have too many kept squares |
+
+**Theme tokens** are applied to `:root` by `ThemeProvider` from `Theme.tokens`. `--color-accent` (main actions, pieces) is one of them: Balloons `#FF4F8B`, Bubble wrap `#7C83FF`, Plain `#858585`. Each accent must give ink text at least 4.5:1 and, as an outline on paper, at least 3:1 (`accentContrast.test.ts`). Balloons' pink on ink is 5.9:1 and on paper 3.1:1. The focus ring has a 3 px offset, so it sits against the ground or paper and not against the accent. It is 4.5:1 on mint and 5.3:1 on paper, but only 1.7:1 on pink if it were ever drawn directly on it. A pale accent that passes 3:1 against the ring cannot also pass 3:1 as an outline on paper, so the offset is the rule. The legacy tokens `--page-bg`, `--page-fg` and `--accent` stay until the pages move to the new controls (BP-43 onwards).
+
+**Type:** Space Grotesk, **self-hosted** as a variable `woff2` in `apps/web/public/fonts/` (licence: SIL OFL 1.1, recorded in `fonts/LICENSES.md` and in `licenses.txt`), loaded with `font-display: swap` and a `system-ui` fallback. The font is never loaded from Google or any other host (§6.11); the CSP is unchanged. Scale: 52 (win title), 32 (page title), 22 (section), 17 (body, line height 1.45), 13 bold caps with 0.08em tracking (labels). Numbers that change use tabular figures.
+
+**Rules:** components use tokens only; a unit test (`noHardCodedColours.test.ts`) fails on any hex, `rgb()`, `hsl()` or named colour in a `.vue` or `.css` file outside `src/themes/` and `tokens.css`. Hover and press movement is removed by `prefers-reduced-motion` and by the Reduced motion setting (`composables/useMotionReduced`). The shared basics are in `src/components/ui/` and listed in the `ui-components` skill catalogue; a dev-only gallery at `#/dev/components` (not in production builds) shows them all.
 
 ---
 

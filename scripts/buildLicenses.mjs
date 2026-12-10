@@ -73,5 +73,10 @@ const header =
   'only run at build time.\n' +
   'Generated at build time by scripts/buildLicenses.mjs.\n';
 const body = collectPackages().map(([id, entry]) => describe(id, entry));
+// Self-hosted fonts are not npm packages, so their license text is added by hand (BP-42).
+const fontLicense = readFileSync(join(WEB, 'public/fonts/OFL.txt'), 'utf8').trim();
+body.push(
+  `Space Grotesk 2.0.0 (font, apps/web/public/fonts/SpaceGrotesk-Variable.woff2)\nLicense: OFL-1.1\n\n${fontLicense}`,
+);
 mkdirSync(dirname(OUTPUT), { recursive: true });
 writeFileSync(OUTPUT, `${header}${SEPARATOR}${body.join(SEPARATOR)}\n`);

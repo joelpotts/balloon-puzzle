@@ -1,22 +1,22 @@
 # Component catalogue (`apps/web/src`)
 
-Keep this file in step with the code: **add or update an entry in the same PR** that adds or changes a shared component. The status column says whether the component exists yet. Entries marked "planned" come from the M9 stories. Use the story's spec until the component exists, then copy the real props in here.
+Keep this file in step with the code: **add or update an entry in the same PR** that adds or changes a shared component. The status column says whether the component exists yet. Entries marked "planned" come from the M9 stories. Shared helpers: `composables/useMotionReduced` (the Reduced motion setting plus the media query) and `styles/tokens.css`. Use the story's spec until the component exists, then copy the real props in here.
 
-Last checked against the code: 2026-12-10 (BP-40 on `main`, before M9).
+Last checked against the code: 2026-12-10 (BP-42: the first `Ui*` set exists; the dev-only gallery at `#/dev/components` shows each of them).
 
 ## UI basics: `src/components/ui/`
 
 | Component | Status | Props / slots / events | Use for |
 |---|---|---|---|
-| `UiButton` | planned (BP-42) | `variant: 'default' \| 'primary' \| 'ink' \| 'highlight'`, `size: 44 \| 48 \| 52 \| 56`, `disabled`; slots `default`, `icon` | Every text button: actions, confirms, share, start |
-| `UiIconButton` | planned (BP-42) | `label` (required, becomes `aria-label`), `variant`, `disabled`; slot `default` (the icon) | Icon-only 44×44 controls: share, close, month arrows, top-bar icons |
-| `UiChoiceGroup` | planned (BP-42) | `v-model`, `options: { value, label, description?, disabled?, disabledReason? }[]`, `labelledBy`, `columns`; slot per option for previews | Any single choice: size, difficulty, theme, input mode, reduced motion, the Pop/Keep tool. Radio semantics with arrow keys |
-| `UiSwitch` | planned (BP-42) | `v-model: boolean`, `label`, `description?` | On/off settings: grid lines, borders, sound, timer |
-| `UiChip` | planned (BP-42) | `variant: 'paper' \| 'highlight'`; slots `default`, `icon` | Static labels: "8×8 · Medium+", the streak, Help's in-page links (as `<a>` inside) |
-| `UiCard` | planned (BP-42) | `variant: 'paper' \| 'accent' \| 'highlight'`, `as` (element, default `section`), `labelledBy?`; slots `default`, `heading` | Every boxed area: board frame, continue, first visit, failure, stats tiles, settings groups |
-| `UiToast` | planned (BP-42) | `message`, `durationMs`; emits `dismiss` | Short confirmations: "Copied!", "No mistakes so far" |
-| `UiSheet` | planned (BP-42) | `modal: boolean`, `labelledBy`, `variant: 'paper' \| 'highlight'`; emits `close`; slot `default` | The hint sheet (non-modal) and the win sheet (modal) |
-| `ModalDialog` | exists (`components/ModalDialog.vue`); restyled in BP-42 | `labelledBy`; emits `close`; slot `default` | Centred confirms (reset, clear data), generating, keyboard help, share fallback. Native `<dialog>`, focus returns to the opener |
+| `UiButton` | exists (BP-42) | `variant: 'default' \| 'primary' \| 'ink' \| 'highlight'`, `size: 44 \| 48 \| 52 \| 56` (default 48), `disabled`, `iconOnly`, `type: 'button' \| 'submit'`; slots `default`, `icon` (decorative, `aria-hidden`) | Every text button: actions, confirms, share, start. Hover lifts 1 px, press moves into the shadow, both off under reduced motion |
+| `UiIconButton` | exists (BP-42) | `label` (required, becomes `aria-label`), `variant`, `disabled`; slot `default` (the icon). Wraps `UiButton` at 44 px, square | Icon-only controls: share, close, month arrows, top-bar icons |
+| `UiChoiceGroup` | exists (BP-42) | generic over `string \| number`; `v-model`, `options: ChoiceOption[]` (`{ value, label, description?, disabled?, disabledReason? }`, type in `ui/choiceOption.ts`), `labelledBy` (id of the naming element), `columns?`, `selectedVariant: 'highlight' \| 'accent'`; scoped slot `option` (`{ option, selected }`) for previews | Any single choice: size, difficulty, theme, input mode, reduced motion, the Pop/Keep tool. `role="radiogroup"`; arrows, Home and End move and select, wrapping and skipping disabled options; one tab stop; a disabled option keeps `aria-disabled` and shows its reason |
+| `UiSwitch` | exists (BP-42) | `v-model: boolean`, `label` (visible, names the switch), `description?`, `disabled` | On/off settings: grid lines, borders, sound, timer. `role="switch"`, shows "On" or "Off" as text |
+| `UiChip` | exists (BP-42) | `variant: 'paper' \| 'highlight'`; slots `default`, `icon` | Static labels: "8×8 · Medium+", the streak, Help's in-page links (as `<a>` inside) |
+| `UiCard` | exists (BP-42) | `variant: 'paper' \| 'accent' \| 'highlight'`, `as: 'section' \| 'div' \| 'aside' \| 'article'` (default `section`), `labelledBy?`; slots `default`, `heading` | Every boxed area: board frame, continue, first visit, failure, stats tiles, settings groups |
+| `UiToast` | exists (BP-42) | `message`, `durationMs` (default 3000); emits `dismiss` when the time is up (the owner removes it); `role="status"`; `--toast-bottom` raises it above bottom controls | Short confirmations: "Copied!", "No mistakes so far". Don't also announce it with `useAnnouncer` unless the visible copy is `aria-hidden` |
+| `UiSheet` | exists (BP-42) | `modal: boolean`, `labelledBy`, `variant: 'paper' \| 'highlight'`; emits `close` (Escape, or the dialog's cancel); slot `default` | The hint sheet (`modal` false: a region) and the win sheet (`modal`: built on `ModalDialog`, docked to the bottom, focus returns to the opener) |
+| `ModalDialog` | exists (`components/ModalDialog.vue`); centred dialog style since BP-42 (ink 50 % scrim, paper card, 5 px shadow) | `labelledBy`; emits `close`; slot `default` | Centred confirms (reset, clear data), generating, keyboard help, share fallback. Native `<dialog>`, focus returns to the opener |
 
 ## Game components
 

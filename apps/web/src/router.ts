@@ -23,6 +23,16 @@ export const routes: RouteRecordRaw[] = [
   { path: '/:pathMatch(.*)*', name: 'notFound', redirect: '/' },
 ];
 
+// The component gallery exists only in development builds: `import.meta.env.DEV` is a constant
+// `false` in `vite build`, so the route and its import are dropped from the bundle.
+if (import.meta.env.DEV) {
+  routes.unshift({
+    path: '/dev/components',
+    name: 'devComponents',
+    component: () => import('./views/dev/ComponentGallery.vue'),
+  });
+}
+
 /** Creates the app router. Hash history works on any static host. */
 export function createAppRouter(): Router {
   return createRouter({ history: createWebHashHistory(), routes });

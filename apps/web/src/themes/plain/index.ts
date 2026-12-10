@@ -21,6 +21,9 @@ export const plainTheme: Theme = {
   },
   tokens: {
     '--color-accent': '#858585',
+    // Legacy: pages not yet moved to the new controls (BP-43 onwards) still read --accent.
+    // It stays dark enough for light text and outlines on paper. Remove it with the last page.
+    '--accent': '#1d4ed8',
     '--board-bg': 'var(--color-paper)',
     '--piece-stroke': '#1a1a1a',
     '--clue-ok': '#166534',

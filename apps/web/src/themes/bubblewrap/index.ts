@@ -26,6 +26,9 @@ export const bubblewrapTheme: Theme = {
   },
   tokens: {
     '--color-accent': '#7c83ff',
+    // Legacy: pages not yet moved to the new controls (BP-43 onwards) still read --accent.
+    // It stays dark enough for light text and outlines on paper. Remove it with the last page.
+    '--accent': '#0f766e',
     '--board-bg': 'var(--color-paper)',
     '--piece-stroke': '#134e4a',
     '--clue-ok': '#166534',

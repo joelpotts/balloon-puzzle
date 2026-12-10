@@ -7,7 +7,7 @@ import type { Plugin } from 'vite';
 const SW_TEMPLATE = resolve(import.meta.dirname, 'src/sw/sw.js');
 const SW_FILE_NAME = 'sw.js';
 /** Files the worker itself or the app never requests, so they are left out of the precache. */
-const NOT_PRECACHED = [SW_FILE_NAME, 'icons/LICENSES.md'];
+const NOT_PRECACHED = [SW_FILE_NAME, 'icons/LICENSES.md', 'fonts/LICENSES.md', 'fonts/OFL.txt'];
 const HASH_LENGTH = 12;
 
 function listFiles(directory: string): string[] {
