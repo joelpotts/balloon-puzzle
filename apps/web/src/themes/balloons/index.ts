@@ -1,5 +1,6 @@
 import type { Theme } from '../types';
 
+import BalloonLogo from './BalloonLogo.vue';
 import BalloonSkin from './BalloonSkin.vue';
 import { BALLOONS_PALETTE } from './palette';
 import WinConfetti from './WinConfetti.vue';
@@ -36,6 +37,7 @@ export const balloonsTheme: Theme = {
     '--clue-ok': '#166534',
     '--clue-bad': '#b91c1c',
   },
+  logo: BalloonLogo,
   PieceSkin: BalloonSkin,
   WinEffect: WinConfetti,
   palette: BALLOONS_PALETTE,

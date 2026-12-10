@@ -1,5 +1,6 @@
 import type { Theme } from '../types';
 
+import BubbleLogo from './BubbleLogo.vue';
 import BubbleSkin from './BubbleSkin.vue';
 import { BUBBLE_PALETTE } from './palette';
 
@@ -34,6 +35,7 @@ export const bubblewrapTheme: Theme = {
     '--clue-ok': '#166534',
     '--clue-bad': '#b91c1c',
   },
+  logo: BubbleLogo,
   PieceSkin: BubbleSkin,
   palette: BUBBLE_PALETTE,
   removeAnimationMs: 200,
