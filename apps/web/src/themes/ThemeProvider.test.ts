@@ -22,14 +22,14 @@ const themes = vi.hoisted(() => {
       id: 'balloons',
       name: 'Balloons',
       strings: { ...strings, appTitle: 'Balloons app' },
-      tokens: { '--board-bg': 'red', '--only-balloons': '1px' },
+      tokens: { '--board-bg': 'red', '--only-balloons': '1px', '--color-accent': 'pink' },
     },
     other: {
       ...base,
       id: 'other',
       name: 'Other',
       strings: { ...strings, appTitle: 'Other app' },
-      tokens: { '--board-bg': 'blue' },
+      tokens: { '--board-bg': 'blue', '--color-accent': 'teal' },
     },
   };
 });
@@ -65,6 +65,18 @@ describe('ThemeProvider', () => {
 
     expect(rootVar('--board-bg')).toBe('red');
     expect(rootVar('--only-balloons')).toBe('1px');
+  });
+
+  it('sets the theme accent colour', async () => {
+    const wrapper = mount(ThemeProvider, { slots: { default: () => h(TitleProbe) } });
+    await flushPromises();
+    expect(rootVar('--color-accent')).toBe('pink');
+
+    useSettingsStore().settings.themeId = 'other' as never;
+    await flushPromises();
+
+    expect(rootVar('--color-accent')).toBe('teal');
+    wrapper.unmount();
   });
 
   it('swaps the tokens and strings when the theme changes', async () => {

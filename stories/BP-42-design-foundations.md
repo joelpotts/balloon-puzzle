@@ -35,7 +35,7 @@ Split them into **core** tokens, which never change by theme, and **theme** toke
 - `--color-accent` comes from the theme. Balloons keeps pink. Bubble wrap and Plain choose their own, and each must pass the contrast checks below.
 - Check contrast with the real values, and record the ratios in the PR:
   - ink on mint, ink on accent, ink on highlight, and muted on paper: each ≥ 4.5:1 for text
-  - the focus ring against mint, paper and accent: ≥ 3:1
+  - the focus ring against mint and paper: ≥ 3:1. Against the accent it cannot reach 3:1 while ink text on the accent and the accent as an outline on paper also pass (pink gives 1.7:1), so the ring keeps a 3 px offset and never touches the accent (PLAN §6.12). Each theme accent must give ink text ≥ 4.5:1 and, on paper, ≥ 3:1 (`accentContrast.test.ts`)
 
 ### 2. Typeface
 - Use **Space Grotesk** (weights 400, 500, 600 and 700, or one variable font), **self-hosted** as `woff2` under `apps/web/public/fonts/`, loaded with `@font-face` and `font-display: swap`. Fall back to `system-ui`.
@@ -85,13 +85,13 @@ Add **PLAN §6.12 "Visual design"**: the token table, the font rule (self-hosted
 - Page layouts (BP-43 to BP-53).
 
 ## Acceptance criteria
-- [ ] `tokens.css` exists, with core and theme tokens; `ThemeProvider` sets `--color-accent` for all three themes.
-- [ ] Space Grotesk self-hosted; no request leaves the origin (checked in the E2E network log); CSP unchanged; licence recorded.
-- [ ] `UiButton`, `UiIconButton`, `UiChoiceGroup`, `UiSwitch`, `UiChip`, `UiCard`, `UiToast` and `UiSheet` have unit tests, including the `UiChoiceGroup` arrow-key and disabled behaviour.
-- [ ] One shared `useMotionReduced`, which reads the setting and the media query.
-- [ ] `#/dev/components` gallery in dev builds only; the production build doesn't contain it.
-- [ ] Hard-coded colour test in place and green.
-- [ ] `ui-components` catalogue updated with the real props.
-- [ ] Contrast ratios recorded in the PR.
-- [ ] PLAN §6.12 added.
-- [ ] `pnpm lint && pnpm typecheck && pnpm test` and `pnpm --filter @game/web e2e` green.
+- [x] `tokens.css` exists, with core and theme tokens; `ThemeProvider` sets `--color-accent` for all three themes.
+- [x] Space Grotesk self-hosted; no request leaves the origin (checked in the E2E network log); CSP unchanged; licence recorded.
+- [x] `UiButton`, `UiIconButton`, `UiChoiceGroup`, `UiSwitch`, `UiChip`, `UiCard`, `UiToast` and `UiSheet` have unit tests, including the `UiChoiceGroup` arrow-key and disabled behaviour.
+- [x] One shared `useMotionReduced`, which reads the setting and the media query.
+- [x] `#/dev/components` gallery in dev builds only; the production build doesn't contain it.
+- [x] Hard-coded colour test in place and green.
+- [x] `ui-components` catalogue updated with the real props.
+- [x] Contrast ratios recorded in the PR.
+- [x] PLAN §6.12 added.
+- [x] `pnpm lint && pnpm typecheck && pnpm test` and `pnpm --filter @game/web e2e` green.

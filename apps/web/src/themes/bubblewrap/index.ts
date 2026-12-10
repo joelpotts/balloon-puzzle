@@ -25,10 +25,11 @@ export const bubblewrapTheme: Theme = {
     streakGlyph: '🔥',
   },
   tokens: {
-    '--page-bg': '#f0fdfa',
-    '--page-fg': '#134e4a',
+    '--color-accent': '#7c83ff',
+    // Legacy: pages not yet moved to the new controls (BP-43 onwards) still read --accent.
+    // It stays dark enough for light text and outlines on paper. Remove it with the last page.
     '--accent': '#0f766e',
-    '--board-bg': '#cffafe',
+    '--board-bg': 'var(--color-paper)',
     '--piece-stroke': '#134e4a',
     '--clue-ok': '#166534',
     '--clue-bad': '#b91c1c',

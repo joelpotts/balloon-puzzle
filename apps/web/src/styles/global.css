@@ -1,12 +1,10 @@
-/* Global reset, custom-property defaults and typography. Theme tokens override these on :root. */
+/* Global reset and typography. Colours, shapes and the font come from tokens.css. */
+@import './tokens.css';
+
 :root {
-  --page-bg: #fafafa;
-  --page-fg: #1a1a1a;
-  --accent: #1d4ed8;
-  --board-bg: #e5e7eb;
   /* Height reserved for header and page padding when sizing the board (BoardView). */
   --chrome-h: 10rem;
-  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --board-bg: var(--color-paper);
 
   color-scheme: light;
 }
@@ -19,16 +17,23 @@
 
 body {
   margin: 0;
-  background: var(--page-bg);
-  color: var(--page-fg);
+  background: var(--color-ground);
+  color: var(--color-ink);
   font-family: var(--font-body);
-  font-size: 1rem;
-  line-height: 1.5;
+  font-size: var(--text-body);
+  line-height: 1.45;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
 }
 
 :focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
 }
 
 /* Text for screen readers only. */
@@ -42,6 +47,11 @@ body {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+
+/* Numbers that change (timer, stats, clues) keep a fixed width. */
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 @media (prefers-reduced-motion: reduce) {

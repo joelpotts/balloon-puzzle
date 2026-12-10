@@ -1,7 +1,7 @@
 import { computed, onScopeDispose, ref } from 'vue';
 import type { ComputedRef } from 'vue';
 
-import { useSettingsStore } from '../../stores/settingsStore';
+import { useSettingsStore } from '../stores/settingsStore';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 

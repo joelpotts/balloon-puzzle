@@ -20,10 +20,11 @@ export const plainTheme: Theme = {
     streakGlyph: '🔥',
   },
   tokens: {
-    '--page-bg': '#fafafa',
-    '--page-fg': '#1a1a1a',
+    '--color-accent': '#858585',
+    // Legacy: pages not yet moved to the new controls (BP-43 onwards) still read --accent.
+    // It stays dark enough for light text and outlines on paper. Remove it with the last page.
     '--accent': '#1d4ed8',
-    '--board-bg': '#e5e7eb',
+    '--board-bg': 'var(--color-paper)',
     '--piece-stroke': '#1a1a1a',
     '--clue-ok': '#166534',
     '--clue-bad': '#b91c1c',

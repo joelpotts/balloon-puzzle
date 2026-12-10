@@ -5,7 +5,7 @@ import { Mark } from '@game/engine';
 
 import type { PieceSkinProps } from '../types';
 import { BUBBLE_PALETTE } from './palette';
-import { useMotionReduced } from './useMotionReduced';
+import { useMotionReduced } from '../../composables/useMotionReduced';
 
 const { width, height, state, paletteIndex, highlighted, mistake } = defineProps<PieceSkinProps>();
 
