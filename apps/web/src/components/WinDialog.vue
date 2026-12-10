@@ -7,6 +7,11 @@ import { useDailyStore } from '../stores/dailyStore';
 import { useGameStore } from '../stores/gameStore';
 import ModalDialog from './ModalDialog.vue';
 
+defineProps<{
+  /** "Copied!" after a share, shown here because the page behind the modal is inert. */
+  shareNotice: string | null;
+}>();
+
 const emit = defineEmits<{
   close: [];
   shareResult: [];
@@ -81,12 +86,23 @@ function handleNavigate(): void {
         View board
       </button>
     </div>
+    <p
+      class="win-dialog-notice"
+      role="status"
+    >
+      {{ shareNotice ?? '' }}
+    </p>
   </ModalDialog>
 </template>
 
 <style scoped>
 h2 {
   margin-top: 0;
+}
+
+.win-dialog-notice {
+  min-height: 1.5em;
+  margin-bottom: 0;
 }
 
 .win-dialog-actions {

@@ -312,6 +312,7 @@ watch(
       />
       <WinDialog
         v-if="isWinDialogOpen"
+        :shareNotice="shareNotice"
         @close="isWinDialogOpen = false"
         @shareResult="shareDailyResult"
         @sharePuzzle="sharePuzzle"

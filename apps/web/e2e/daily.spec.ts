@@ -166,6 +166,8 @@ test.describe('sharing a daily result', () => {
     await page.getByRole('button', { name: 'Share result' }).click();
 
     await expect(page.locator('[aria-live="polite"]')).toHaveText('Copied!');
+    // The page behind the modal is inert, so the confirmation must also show inside the dialog.
+    await expect(page.getByRole('dialog').getByRole('status')).toHaveText('Copied!');
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     expect(copied).toMatch(
       /^Balloons #4 · Mon 4 Jan 2027\nEasy 6×6 🎈 \d+:\d{2}\x20\x20💡0\nWeek: 🎈⬜⬜⬜⬜⬜⬜\nhttps?:\/\/[^\n]+\/#\/daily$/,
