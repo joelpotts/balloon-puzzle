@@ -13,7 +13,6 @@ A pnpm workspace. Nothing depends on the web app or the CLI.
 | `packages/engine` | `@game/engine` | pure TypeScript game logic: rules, solver, generator, grader, formats, RNG, daily schedule. See its [README](packages/engine/README.md), which is also the porting reference |
 | `packages/cli` | `@game/cli` | Node CLI `balloons`, a consumer of the engine |
 | `apps/web` | `@game/web` | Vue 3 + Vite + Pinia app, a consumer of the engine |
-| `apps/web/public/daily` | | pre-generated daily puzzles (immutable once committed) |
 
 ## Commands
 
