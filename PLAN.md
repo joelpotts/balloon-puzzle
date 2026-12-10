@@ -972,7 +972,7 @@ The proposed default is given for each question. Build with the default unless t
 7. **Archive.** Can players play past dailies? *Default:* yes, from StatsView, but they don't count towards the streak.
 8. **Future dailies visible** in static files. *Default:* accepted.
 9. **Launch date** (`EPOCH_DATE`) for daily numbering, and the starting date of the first batch.
-10. **Hosting:** which static host and domain? Is a PWA/offline wanted for v1? This affects the CSP and the cache strategy for daily files (use `Cache-Control: immutable` for dated files and a short TTL for the manifest).
+10. **Hosting:** which static host and domain? This affects the CSP headers and the cache strategy for daily files (use `Cache-Control: immutable` for dated files and a short TTL for the manifest). **PWA/offline: decided, yes for v1** (BP-37): hand-written service worker, precached app, network-first daily manifest, cache-first daily files; see `docs/deploy.md`. Only the host and domain remain open.
 11. **Naming:** package scope `@game/*` and format id `rect-count-puzzle` are placeholders. Is there a product name and owner?
 12. **Sound assets:** who supplies them, and under what license?
 13. **Hints and checks vs streak/share:** do hints break a streak? *Default:* no; they are shown as 💡n in the share text.

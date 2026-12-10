@@ -63,6 +63,7 @@ export function registerServiceWorker(): void {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) {
     return;
   }
+  // OPEN-QUESTION Q10: host and domain are undecided; the worker is registered under Vite's `base`.
   const workerUrl = `${import.meta.env.BASE_URL}sw.js`;
   navigator.serviceWorker
     .register(workerUrl, { scope: import.meta.env.BASE_URL })

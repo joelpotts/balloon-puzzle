@@ -6,8 +6,8 @@ import type { Plugin } from 'vite';
 
 const SW_TEMPLATE = resolve(import.meta.dirname, 'src/sw/sw.js');
 const SW_FILE_NAME = 'sw.js';
-/** Daily puzzles are cached at runtime, never precached. */
-const NOT_PRECACHED = [SW_FILE_NAME, 'daily/'];
+/** Daily puzzles are cached at runtime, never precached; the app never requests these notes. */
+const NOT_PRECACHED = [SW_FILE_NAME, 'daily/', 'icons/LICENSES.md'];
 const HASH_LENGTH = 12;
 
 function listFiles(directory: string): string[] {

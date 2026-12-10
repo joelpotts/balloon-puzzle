@@ -11,6 +11,9 @@ const BUILD_HASH = /* __BUILD_HASH__ */ 'dev';
 
 const PRECACHE_PREFIX = 'bp-precache-';
 const PRECACHE_NAME = `${PRECACHE_PREFIX}${BUILD_HASH}`;
+// Module scripts are fetched with an Origin header that the precache request did not have; a host
+// that sends `Vary: Origin` would otherwise make every bundle a cache miss offline.
+const PRECACHE_MATCH = { cacheName: PRECACHE_NAME, ignoreVary: true };
 const DAILY_CACHE_NAME = 'bp-daily';
 const MANIFEST_CACHE_NAME = 'bp-daily-manifest';
 const MAX_DAILY_ENTRIES = 60;
@@ -69,12 +72,12 @@ async function removeOldPrecaches() {
 
 /** Hash routing: every navigation is the one precached page. */
 async function serveShell(request) {
-  const cached = await caches.match(SHELL_PATH, { cacheName: PRECACHE_NAME });
+  const cached = await caches.match(SHELL_PATH, PRECACHE_MATCH);
   return cached ?? fetch(request);
 }
 
 async function servePrecached(request) {
-  const cached = await caches.match(request, { cacheName: PRECACHE_NAME });
+  const cached = await caches.match(request, PRECACHE_MATCH);
   return cached ?? fetch(request);
 }
 

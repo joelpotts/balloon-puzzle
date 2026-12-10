@@ -1,3 +1,6 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
@@ -5,6 +8,7 @@ import type { Page } from '@playwright/test';
 // and no `page.route` is used, so every request goes through the worker's caches.
 test.use({ serviceWorkers: 'allow' });
 
+const BUILT_WORKER = resolve(import.meta.dirname, '../dist/sw.js');
 const TODAY = '2027-01-04';
 const DAILY_CACHE_NAME = 'bp-daily';
 
@@ -90,26 +94,33 @@ test.describe('installability', () => {
 test.describe('updates', () => {
   test('a new service worker waiting shows the banner and does not reload the page', async ({
     page,
-    context,
   }) => {
     await startOnline(page);
     await page.evaluate(() => {
       (window as unknown as { stillTheSamePage: boolean }).stillTheSamePage = true;
     });
-    // Serve a byte-different sw.js: the browser sees a new version and installs it as "waiting".
-    await context.route('**/sw.js', async (route) => {
-      const response = await route.fetch();
-      await route.fulfill({ response, body: `${await response.text()}\n// next version\n` });
-    });
+    // A second "build": the served sw.js gets different bytes, so the browser installs it as a
+    // new version and, because the first one controls the page, leaves it waiting. The change is
+    // reverted afterwards; dist/ is only a build output. (`route` cannot rewrite the worker script.)
+    const original = readFileSync(BUILT_WORKER, 'utf8');
+    writeFileSync(BUILT_WORKER, `${original}\n// next version\n`);
+    try {
+      await page.evaluate(async () => {
+        const registration = await navigator.serviceWorker.getRegistration();
+        await registration?.update();
+      });
 
-    await page.evaluate(async () => {
-      const registration = await navigator.serviceWorker.getRegistration();
-      await registration?.update();
-    });
+      const banner = page.getByRole('button', { name: 'Reload' });
+      await expect(banner).toBeVisible();
+      await expect(page.getByText('New version available —')).toBeVisible();
+      expect(await page.evaluate(() => 'stillTheSamePage' in window)).toBe(true);
 
-    const banner = page.getByRole('button', { name: 'Reload' });
-    await expect(banner).toBeVisible();
-    await expect(page.getByText('New version available')).toBeVisible();
-    expect(await page.evaluate(() => 'stillTheSamePage' in window)).toBe(true);
+      await banner.click();
+
+      await expect(banner).toBeHidden();
+      await page.waitForFunction(() => !('stillTheSamePage' in window));
+    } finally {
+      writeFileSync(BUILT_WORKER, original);
+    }
   });
 });
