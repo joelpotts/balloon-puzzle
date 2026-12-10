@@ -217,11 +217,19 @@ describe('Check', () => {
 describe('Timer display', () => {
   it('shows the time in the header, and hides it when the setting is off', async () => {
     const wrapper = await mountPlayView();
-    expect(wrapper.get('time').text()).toMatch(/^\d+:\d{2}$/);
+    expect(wrapper.get('[role="timer"]').text()).toMatch(/^\d+:\d{2}$/);
 
     useSettingsStore(wrapper.vm.$pinia).settings.showTimer = false;
     await flushPromises();
 
-    expect(wrapper.find('time').exists()).toBe(false);
+    expect(wrapper.find('[role="timer"]').exists()).toBe(false);
+  });
+
+  it('names the time in words and is not a live region', async () => {
+    const wrapper = await mountPlayView();
+    const timer = wrapper.get('[role="timer"]');
+
+    expect(timer.attributes('aria-label')).toMatch(/^Time played: \d+ (second|minute)s?/);
+    expect(timer.attributes('aria-live')).toBeUndefined();
   });
 });

@@ -12,6 +12,9 @@ import { useTheme } from './useTheme';
 /** The confirmation shown and announced after the text reaches the clipboard. */
 export const COPIED_MESSAGE = 'Copied!';
 
+/** The confirmation after a puzzle link reaches the clipboard. */
+export const LINK_COPIED_MESSAGE = 'Link copied!';
+
 /** How long the visible "Copied!" note stays on screen. */
 export const NOTICE_MS = 2000;
 
@@ -47,9 +50,9 @@ export function useShare(): UseShare {
   const notice = ref<string | null>(null);
   let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
-  function showCopied(): void {
-    notice.value = COPIED_MESSAGE;
-    announce(COPIED_MESSAGE);
+  function showCopied(message: string): void {
+    notice.value = message;
+    announce(message);
     clearTimeout(noticeTimer);
     noticeTimer = setTimeout(() => {
       notice.value = null;
@@ -57,10 +60,10 @@ export function useShare(): UseShare {
     }, NOTICE_MS);
   }
 
-  async function deliver(text: string): Promise<void> {
+  async function deliver(text: string, copiedMessage: string): Promise<void> {
     const outcome = await shareText(text);
     if (outcome === 'copied') {
-      showCopied();
+      showCopied(copiedMessage);
     } else if (outcome === 'manual') {
       manualText.value = text;
     }
@@ -75,7 +78,7 @@ export function useShare(): UseShare {
       source.kind === 'daily'
         ? `${pageBaseUrl()}#/daily/${source.date}`
         : `${pageBaseUrl()}#/p/${source.code}`;
-    await deliver(link);
+    await deliver(link, LINK_COPIED_MESSAGE);
   }
 
   async function shareDailyResult(): Promise<void> {
@@ -96,6 +99,7 @@ export function useShare(): UseShare {
         theme: theme.value,
         dailyUrl: `${pageBaseUrl()}#/daily`,
       }),
+      COPIED_MESSAGE,
     );
   }
 
