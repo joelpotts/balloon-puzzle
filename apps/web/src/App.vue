@@ -2,10 +2,12 @@
 import AppHeader from './components/AppHeader.vue';
 import LiveRegion from './components/LiveRegion.vue';
 import ThemeProvider from './themes/ThemeProvider.vue';
+import UpdateBanner from './components/UpdateBanner.vue';
 </script>
 
 <template>
   <ThemeProvider>
+    <UpdateBanner />
     <AppHeader />
     <main>
       <RouterView />

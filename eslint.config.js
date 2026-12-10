@@ -98,6 +98,12 @@ export default defineConfig(
     },
   },
 
+  {
+    // The service worker (BP-37) runs in a worker scope, not a window.
+    files: ['apps/web/src/sw/**/*.js'],
+    languageOptions: { globals: globals.serviceworker },
+  },
+
   // Turn off every rule that fights Prettier. Rules below this line are re-enabled on purpose.
   prettierConfig,
 

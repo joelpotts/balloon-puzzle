@@ -6,6 +6,7 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["vite/client", "node"],
     "emitDeclarationOnly": true,
+    "allowImportingTsExtensions": true,
     "outDir": "../../.tsbuild/web"
   },
   "include": [
@@ -14,6 +15,7 @@
     "src/**/*.json",
     "e2e/**/*.ts",
     "vite.config.ts",
+    "pwaPlugin.ts",
     "vitest.tz.config.ts",
     "playwright.config.ts"
   ],
