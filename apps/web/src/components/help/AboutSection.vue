@@ -7,7 +7,7 @@ import { useTheme } from '../../composables/useTheme';
 const { strings } = useTheme();
 
 const paragraphs = computed<string[]>(() => [
-  `${strings.value.appTitle} was designed and built with the assistance of an AI assistant (a large language model). People reviewed and edited the design, the code and the text before release.`,
+  `${strings.value.appTitle} was designed and built with the assistance of an AI assistant (a large language model).`,
   "The puzzles are not made by AI: every puzzle comes from the app's own puzzle generator, which builds it from a seed and checks it has exactly one solution.",
 ]);
 </script>

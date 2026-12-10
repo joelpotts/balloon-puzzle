@@ -11,7 +11,7 @@
 | Plan refs | PLAN §13.3 (credit text, must not change), §6.11 (no third-party calls), §6.9 (accessibility), §11 Q15 (strings in one place) |
 
 ## Goal
-Tell players, plainly and where they can find it, that the app was designed and built with the help of an AI assistant (a large language model). Make clear that people reviewed the work, and that the puzzles come from the app's own deterministic generator, not from AI.
+Tell players, plainly and where they can find it, that the app was designed and built with the help of an AI assistant (a large language model). Make clear that the puzzles come from the app's own deterministic generator, not from AI.
 
 ## Why
 The reason is ethical, not legal. Some players would rather not use software made with AI assistance, and they should be able to find out. This is voluntary transparency. It is **not** a legal obligation (no Art. 50 duty applies: the app has no chatbot, and shows no AI-generated images, audio or video to players). Under the policy, code and text that people reviewed and edited don't count as "AI-generated". So the wording must say "with the assistance of" and must not say "made by AI".
@@ -26,7 +26,7 @@ The reason is ethical, not legal. Some players would rather not use software mad
 ```
 About this app
 
-{appTitle} was designed and built with the assistance of an AI assistant (a large language model). People reviewed and edited the design, the code and the text before release.
+{appTitle} was designed and built with the assistance of an AI assistant (a large language model).
 
 The puzzles are not made by AI: every puzzle comes from the app's own puzzle generator, which builds it from a seed and checks it has exactly one solution.
 ```
@@ -58,4 +58,3 @@ The puzzles are not made by AI: every puzzle comes from the app's own puzzle gen
 - [ ] The Help E2E checks that the section is visible, and its axe scan has 0 serious or critical issues.
 - [ ] No new runtime requests; CSP unchanged.
 - [ ] `pnpm lint && pnpm typecheck && pnpm test` and `pnpm --filter @game/web e2e` green.
-- [ ] The PR description notes that a reviewer confirmed the "people reviewed" sentence is accurate.

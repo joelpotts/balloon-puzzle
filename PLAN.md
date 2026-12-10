@@ -1042,7 +1042,7 @@ Voluntary transparency about how the app was made (BP-41), for players who would
 
 The text below is fixed in the same way as §13.3: change it here only, then copy it word for word. `{appTitle}` is the active theme's `appTitle` string (Q15); the README uses the name "Balloons".
 
-> {appTitle} was designed and built with the assistance of an AI assistant (a large language model). People reviewed and edited the design, the code and the text before release.
+> {appTitle} was designed and built with the assistance of an AI assistant (a large language model).
 >
 > The puzzles are not made by AI: every puzzle comes from the app's own puzzle generator, which builds it from a seed and checks it has exactly one solution.
 
