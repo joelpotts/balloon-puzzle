@@ -92,12 +92,13 @@ If a Haiku or Sonnet story turns out harder than expected (repeated test failure
 | [BP-33](BP-33-demo-theme-seam.md) | Second demo theme proving the theme seam | M8 | S | Haiku 5.5 | 32 |
 | [BP-34](BP-34-help-tutorial-credits.md) | Help, interactive tutorial, credits | M8 | M | Sonnet 5.5 | 24, 25 |
 | [BP-35](BP-35-drag-paint.md) | Drag-paint input | M8 | S | Sonnet 5.5 | 25 |
-| [BP-36](BP-36-a11y-responsive-e2e.md) | Accessibility audit, responsive polish, E2E completion | M8 | M | Sonnet 5.5 | 26–35 |
+| [BP-36](BP-36-a11y-responsive-e2e.md) | Accessibility audit, responsive polish, E2E completion | M8 | M | Sonnet 5.5 | 26–35, 40 |
 | [BP-37](BP-37-pwa-offline.md) | PWA / offline (optional) | M8 | S | Sonnet 5.5 | 30 |
 | [BP-38](BP-38-cli-play.md) | Terminal play (optional) | M8 | M | Sonnet 5.5 | 20 |
 | [BP-39](BP-39-cell-counting.md) | Clues count cells (rule change, 2026-12-09) | M3 | L | Opus 5.5 | 15, 26, 32 |
+| [BP-40](BP-40-daily-on-device.md) | Daily generated on the device; daily is the home page (design change, 2026-12-10) | M7 | L | Sonnet 5.5 | 30, 31, 37 |
 
-**Totals:** 39 stories: 13 S, 20 M, 6 L. Opus 5.5 for 5, Sonnet 5.5 for 28, Haiku 5.5 for 6. BP-37 and BP-38 are optional.
+**Totals:** 40 stories: 13 S, 20 M, 7 L. Opus 5.5 for 5, Sonnet 5.5 for 29, Haiku 5.5 for 6. BP-37 and BP-38 are optional.
 
 ## Dependency graph and parallel tracks
 
@@ -118,6 +119,7 @@ flowchart TD
   06 & 07 & 09 --> 19[BP-19 CLI base] --> 20[BP-20 CLI gen/solve/grade] --> 21[BP-21 stats+calibration]
   17 & 21 --> 22[BP-22 daily pipeline]
   20 --> 38[BP-38 CLI play]
+  30 & 31 & 37 --> 40[BP-40 daily on device]
   23 & 04 & 07 --> 24[BP-24 board] --> 25[BP-25 store+input]
   05 --> 25
   25 --> 26[BP-26 keyboard/SR] & 29[BP-29 timer/check/hint] & 35[BP-35 drag paint]
@@ -126,7 +128,7 @@ flowchart TD
   22 & 28 --> 30[BP-30 daily app] --> 31[BP-31 share] & 37[BP-37 PWA]
   24 --> 32[BP-32 balloons theme] --> 33[BP-33 demo theme]
   24 & 25 --> 34[BP-34 help/credits]
-  26 & 29 & 31 & 32 & 33 & 34 & 35 --> 36[BP-36 a11y/E2E audit]
+  26 & 29 & 31 & 32 & 33 & 34 & 35 & 40 --> 36[BP-36 a11y/E2E audit]
 ```
 
 **Suggested parallel tracks** after BP-01:

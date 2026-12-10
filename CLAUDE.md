@@ -21,7 +21,6 @@ pnpm workspace. Nothing depends on the web app or the CLI.
 packages/engine   @game/engine  pure TS game logic: rules, solver, generator, grader, formats, RNG, daily schedule
 packages/cli      @game/cli     Node CLI `balloons`, a consumer of the engine
 apps/web          @game/web     Vue 3 + Vite + Pinia app, a consumer of the engine
-apps/web/public/daily/          pre-generated daily puzzles (immutable, see below)
 ```
 Consumers import **only** from `@game/engine` (the package root), never from `@game/engine/src/...`.
 
@@ -39,8 +38,6 @@ Consumers import **only** from `@game/engine` (the package root), never from `@g
 | CLI (after build) | `pnpm exec balloons --help` |
 | regenerate engine goldens | `pnpm --filter @game/engine golden:update` (**only** via the `generator-version-bump` skill; tests in `packages/engine/test/golden/generate.test.ts`) |
 | cross-browser goldens | `pnpm --filter @game/engine test:browser` (Chromium, WebKit, Firefox; needs `pnpm exec playwright install`) |
-| top up daily puzzles (builds first; do not run until DAILY_EPOCH, Q9, is decided) | `pnpm daily:build` |
-| daily CI guards | `pnpm daily:check buffer\|validity\|immutable --base <ref>` |
 | regenerate the playtest pack | `pnpm playtest:pack` (writes `docs/playtest/`) |
 
 Not built yet: the real `balloons` commands (BP-19 onwards).
@@ -67,10 +64,11 @@ The same seed + params + `GENERATOR_VERSION` must give the same puzzle on every 
 - **Any change that can alter `generate(seed, params)` output** must go through the **`generator-version-bump`** skill. That covers the RNG, tiling, size profiles, keep ratio, repair, technique set or order, grading weights or thresholds, `OFFERED`, and the daily schedule or score bands. Golden tests fail until it's done.
 - `FORMAT_VERSION` (puzzle JSON or share code) changes only for breaking format changes, and decoders must keep reading every published version.
 
-## Daily puzzle files
-- `apps/web/public/daily/YYYY/YYYY-MM-DD.json` are **immutable once committed**. Never edit, regenerate or delete them, and never use `balloons daily --force` on a date ≤ today. Only `manifest.json` may change.
-- The web app **never generates dailies in the browser**. It only fetches these files.
+## Daily puzzles
+- The app **generates each daily on the device**, in the Web Worker, with `generate(dailySeed(date), dailyParams(date))`. Players get the same puzzle only because generation is deterministic, so the rules above are what keeps everyone on the same daily. No daily files are committed or served (PLAN §7, changed 2026-12-10 in BP-40).
+- **A `GENERATOR_VERSION` bump changes every daily, past and future**, once players update. Say so in the PR and the CHANGELOG, and after launch only do it on purpose (PLAN §7.5).
 - "Today" in the app is the player's **local** date. Build it from `getFullYear/getMonth/getDate`, never `toISOString()`.
+- `DAILY_EPOCH` (daily #1) is a default until launch (Q9). Changing it only renumbers the days.
 
 ## Web app rules
 - **Theme seam:** all theme wording, visuals, sounds and share glyphs live in `apps/web/src/themes/<id>/`. Core components get words from `useTheme().strings`. Lint fails on "balloon"/"pop" outside `src/themes/`.
