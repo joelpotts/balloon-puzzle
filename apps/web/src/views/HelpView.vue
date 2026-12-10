@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AboutSection from '../components/help/AboutSection.vue';
 import CreditsSection from '../components/help/CreditsSection.vue';
 import RulesSection from '../components/help/RulesSection.vue';
 import TutorialBoard from '../components/help/TutorialBoard.vue';
@@ -10,6 +11,7 @@ import TutorialBoard from '../components/help/TutorialBoard.vue';
     <RulesSection />
     <TutorialBoard />
     <CreditsSection />
+    <AboutSection />
   </section>
 </template>
 
