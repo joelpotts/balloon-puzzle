@@ -457,7 +457,9 @@ watch(
   --board-avail-h: calc(100cqh - 3.125rem);
 
   /* Never squeeze the cells below `--min-cell`; the page scrolls instead (set by PlayView). */
-  --board-min-h: calc((var(--n) + 0.9) * var(--min-cell) + 1.5rem + 3.125rem + 4px);
+  --board-min-h: calc(
+    var(--n) * var(--min-cell) + max(0.9 * var(--min-cell), 2rem) + 1.5rem + 3.125rem + 4px
+  );
 
   flex: 1 1 0;
   min-height: max(15rem, var(--board-min-h));

@@ -29,20 +29,23 @@ const badge = computed(() => clueBadge(display.value));
     :class="['clue-cell', `clue-cell--${display.kind}`, { 'clue-cell--highlighted': highlighted }]"
     :aria-label="label"
   >
-    <span class="clue-target">{{ line.target }}</span>
-    <span class="clue-badge">{{ badge }}</span>
+    <span class="clue-body">
+      <span class="clue-target">{{ line.target }}</span>
+      <span class="clue-badge">{{ badge }}</span>
+    </span>
   </div>
 </template>
 
 <style scoped>
-/* A small box with the target and, under it, the status tag. The status never rests on colour:
+/* A small box with the target and, under it, the status tag; when the box is too short for both
+   stacked (a row clue on a small board) they sit side by side. The status never rests on colour:
    exact is inverted (ink fill), under and kept-too-many are hatched, and each has its own tag. */
 .clue-cell {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
+  /* A size container, so the body can ask how tall the box is. Its size comes from the grid. */
+  container-type: size;
   margin: 2px;
   border: var(--border);
   border-radius: 6px;
@@ -51,6 +54,29 @@ const badge = computed(() => clueBadge(display.value));
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
+}
+
+.clue-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* The content box is shorter than a stacked target (11 px) and tag (10 px). */
+@container (height < 22px) {
+  .clue-body {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 1px;
+  }
+}
+
+/* A narrow column clue (a 12×12 board on a phone) cannot hold "−11" at full size. */
+@container (width < 18px) {
+  .clue-badge {
+    font-size: 0.5625rem;
+    font-variant-numeric: proportional-nums;
+  }
 }
 
 .clue-target {

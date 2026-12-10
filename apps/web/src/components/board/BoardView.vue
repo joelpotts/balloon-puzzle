@@ -311,16 +311,23 @@ watch(
 }
 
 /*
- * Cell size (PLAN §6.9): the smaller of what fits across and down, and 58 px. A clue lane is 0.9
- * of a cell, so there are N + 0.9 cells each way. The play screen sets `--board-avail-h` (the
- * height left for the board) on an ancestor; until then the board leaves `--chrome-h`. The extra
- * 4 px is the card's border.
+ * Cell size (PLAN §6.9): the smaller of what fits across and down, and 58 px. A clue lane is
+ * 0.9 of a cell but never under `--lane-min`, which fits a stacked target (11 px) and tag (10 px)
+ * inside the clue box's 2 px margin and border. So the lane is max(0.9 cell, L) and the board is
+ * N cells plus a lane: cell <= (space - L) / N as well as space / (N + 0.9). The play screen sets
+ * `--board-avail-h` (the height left for the board) on an ancestor; until then the board leaves
+ * `--chrome-h`. The extra 4 px is the card's border.
  */
 .board-view {
-  --lane: calc(var(--cell) * 0.9);
+  --lane-min: 32px;
+  --fit-w: calc(100vw - 2rem - 2 * var(--board-pad) - 4px);
+  --fit-h: calc(var(--board-avail-h, 100dvh - var(--chrome-h)) - 2 * var(--board-pad) - 4px);
+  --lane: max(calc(var(--cell) * 0.9), var(--lane-min));
   --cell: min(
-    (100vw - 2rem - 2 * var(--board-pad) - 4px) / (var(--n) + 0.9),
-    (var(--board-avail-h, 100dvh - var(--chrome-h)) - 2 * var(--board-pad) - 4px) / (var(--n) + 0.9),
+    var(--fit-w) / (var(--n) + 0.9),
+    (var(--fit-w) - var(--lane-min)) / var(--n),
+    var(--fit-h) / (var(--n) + 0.9),
+    (var(--fit-h) - var(--lane-min)) / var(--n),
     58px
   );
 

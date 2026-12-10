@@ -6,7 +6,7 @@ const EXAMPLE5 = '#/p/AQUFEBEAGACANCFCNDIt';
 const BIG_12 = '#/p/AQwAgkgWJEEiUjEBwRYYEhIgYhQyAQJVgUVBBAQEeDNjRWVpM2dlFId4OQ';
 /** A generated 10×10 medium board (seed `bp44-e2e-10`). */
 const BIG_10 = '#/p/AQoEhUEYBAVGEDADEhQUQIACVMJBjIByNVdHNlhkNRaSAA';
-const MIN_CELL_PX = 24;
+const MIN_CELL_PX = 22;
 const PHONE = { width: 360, height: 640 };
 
 const VIEWPORTS = [
@@ -103,6 +103,70 @@ test('a 10x10 puzzle on a 360x640 phone shows the whole board and every control 
   );
   expect(await hasHorizontalScroll(page)).toBe(false);
 });
+
+/** Every clue's target and tag, as boxes, against the clue box's content area (inside its border). */
+async function clueBoxProblems(page: Page): Promise<string[]> {
+  return page.locator('[role="img"][aria-label]').evaluateAll((clues) => {
+    const problems: string[] = [];
+    const slack = 0.5;
+    for (const clue of clues) {
+      const box = clue.getBoundingClientRect();
+      const border = parseFloat(getComputedStyle(clue).borderTopWidth);
+      const inner = {
+        left: box.left + border,
+        right: box.right - border,
+        top: box.top + border,
+        bottom: box.bottom - border,
+      };
+      const parts = ['.clue-target', '.clue-badge'].map((selector) => {
+        const element = clue.querySelector(selector);
+        return element === null ? null : element.getBoundingClientRect();
+      });
+      const name = clue.getAttribute('aria-label') ?? '';
+      for (const part of parts) {
+        if (
+          part === null ||
+          part.left < inner.left - slack ||
+          part.right > inner.right + slack ||
+          part.top < inner.top - slack ||
+          part.bottom > inner.bottom + slack
+        ) {
+          problems.push(`${name}: a part is outside the clue box`);
+        }
+      }
+      const [target, tag] = parts;
+      if (
+        target !== undefined &&
+        target !== null &&
+        tag !== undefined &&
+        tag !== null &&
+        target.left < tag.right - slack &&
+        tag.left < target.right - slack &&
+        target.top < tag.bottom - slack &&
+        tag.top < target.bottom - slack
+      ) {
+        problems.push(`${name}: target and tag overlap`);
+      }
+    }
+    return problems;
+  });
+}
+
+for (const [name, code] of [
+  ['10x10', BIG_10],
+  ['12x12', BIG_12],
+] as const) {
+  test(`every clue of a ${name} board at 360x640 shows its target and tag inside its box`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+
+    await page.goto(`/${code}`);
+
+    await expect(page.getByRole('application', { name: /puzzle board/i })).toBeVisible();
+    expect(await clueBoxProblems(page)).toEqual([]);
+  });
+}
 
 test('an invalid code shows a friendly message with a link to the generator', async ({ page }) => {
   await page.goto('/#/p/AQUFEBEAGACANCFCNDIu');
