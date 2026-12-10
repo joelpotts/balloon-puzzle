@@ -11,14 +11,18 @@ import type { Shortcut } from '../a11y/shortcuts';
 import BoardView from '../components/board/BoardView.vue';
 import ClueList from '../components/board/ClueList.vue';
 import type { PieceAction } from '../components/board/pieceAction';
+import DailyHeader from '../components/daily/DailyHeader.vue';
 import DailyUnavailable from '../components/DailyUnavailable.vue';
+import FirstRunCard from '../components/FirstRunCard.vue';
 import GameHeader from '../components/GameHeader.vue';
+import GeneratingOverlay from '../components/GeneratingOverlay.vue';
 import HintBanner from '../components/HintBanner.vue';
 import KeyboardHelp from '../components/KeyboardHelp.vue';
 import ShareFallbackDialog from '../components/ShareFallbackDialog.vue';
 import Toolbar from '../components/Toolbar.vue';
 import WinDialog from '../components/WinDialog.vue';
 import { useAnnouncer } from '../composables/useAnnouncer';
+import { useFirstRun } from '../composables/useFirstRun';
 import { useGameTimer } from '../composables/useGameTimer';
 import { useHints } from '../composables/useHints';
 import { useShare } from '../composables/useShare';
@@ -38,7 +42,15 @@ const { hint, highlight, shownMistakes, notice, canAssist } = hints;
 const { manualText, notice: shareNotice, sharePuzzle, shareDailyResult, closeManual } = useShare();
 
 useGameTimer();
-const { status: dailyStatus, isToday: isDailyToday } = useDailyPuzzle();
+const {
+  status: dailyStatus,
+  date: dailyDate,
+  isToday: isDailyToday,
+  isOverlayVisible: isGeneratingDaily,
+  retry: retryDaily,
+  cancel: cancelDaily,
+} = useDailyPuzzle();
+const { isFirstRun, dismiss: dismissFirstRun } = useFirstRun();
 
 const code = computed(() => (typeof route.params.code === 'string' ? route.params.code : null));
 const decoded = computed(() => (code.value === null ? null : decodeCode(code.value)));
@@ -221,7 +233,11 @@ watch(
     :data-analysis="game.analysis.status"
     @keydown="handleKeydown"
   >
-    <h1>Play</h1>
+    <h1>{{ isDailyRoute ? 'Daily puzzle' : 'Play' }}</h1>
+    <FirstRunCard
+      v-if="isDailyRoute && isFirstRun"
+      @dismiss="dismissFirstRun"
+    />
     <p
       v-if="analysisNotice !== null"
       class="analysis-notice"
@@ -229,17 +245,24 @@ watch(
     >
       {{ analysisNotice }}
     </p>
-    <p
-      v-if="dailyStatus === 'loading'"
-      role="status"
-    >
-      Loading the puzzle…
-    </p>
+    <template v-if="dailyStatus === 'loading'">
+      <p role="status">Loading the puzzle…</p>
+      <GeneratingOverlay
+        v-if="isGeneratingDaily"
+        @cancel="cancelDaily"
+      />
+    </template>
     <DailyUnavailable
-      v-else-if="dailyStatus === 'unavailable'"
+      v-else-if="dailyStatus === 'unavailable' || dailyStatus === 'notStarted'"
+      :reason="dailyStatus === 'notStarted' ? 'notStarted' : 'failed'"
       :isToday="isDailyToday"
+      @retry="retryDaily"
     />
     <template v-else-if="isBoardReady && game.board !== null && game.evaluation !== null">
+      <DailyHeader
+        v-if="dailyDate !== null"
+        :date="dailyDate"
+      />
       <GameHeader
         :elapsedMs="game.elapsedMs"
         :showTimer="settings.showTimer"
@@ -325,7 +348,7 @@ watch(
     </template>
     <template v-else>
       <p role="alert">This puzzle code isn't valid.</p>
-      <RouterLink to="/">Back to home</RouterLink>
+      <RouterLink to="/new">Make a new puzzle</RouterLink>
     </template>
   </section>
 </template>

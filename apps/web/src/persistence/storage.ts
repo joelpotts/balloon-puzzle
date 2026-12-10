@@ -7,7 +7,7 @@ export const SETTINGS_KEY = 'bp:v1:settings';
 export const GAMES_INDEX_KEY = 'bp:v1:games-index';
 export const DAILY_KEY = 'bp:v1:daily';
 export const SCHEMA_KEY = 'bp:schema';
-/** Set when the player dismisses the first-run card on Home (BP-34). */
+/** Set when the player dismisses the first-run card above the daily (BP-34). */
 export const INTRO_DISMISSED_KEY = 'bp:v1:intro-dismissed';
 const GAME_KEY_PREFIX = 'bp:v1:game:';
 const APP_KEY_PREFIX = 'bp:';

@@ -11,6 +11,11 @@ export interface GameSave {
   checksUsed: number;
   completedAt?: number;
   savedAt: number;
+  /**
+   * A daily's share code (PLAN §6.7), so the day's puzzle stays the same if the generator changes.
+   * Saves from before BP-40 and free-play saves (whose key is the code) have none.
+   */
+  code?: string;
 }
 
 const DIGIT_BY_MARK: Record<Mark, string> = {
@@ -83,7 +88,8 @@ export function isGameSave(value: unknown, pieceCount: number): value is GameSav
     isCount(save.hintsUsed) &&
     isCount(save.checksUsed) &&
     (save.completedAt === undefined || isCount(save.completedAt)) &&
-    isCount(save.savedAt)
+    isCount(save.savedAt) &&
+    (save.code === undefined || typeof save.code === 'string')
   );
 }
 

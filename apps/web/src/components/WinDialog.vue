@@ -24,9 +24,17 @@ const game = useGameStore();
 const daily = useDailyStore();
 
 const isDaily = computed(() => game.source?.kind === 'daily');
+/** Today's daily is the page behind the dialog, so there is nowhere else to go for it. */
+const isTodaysDaily = computed(
+  () => game.source?.kind === 'daily' && game.source.date === daily.today,
+);
 
-// "New puzzle" goes to the home screen, where the New puzzle panel starts the next game.
-function handleNavigate(): void {
+// The generator lives at #/new, which starts the next game.
+function handleNewPuzzle(): void {
+  void router.push('/new');
+}
+
+function handleDaily(): void {
   void router.push('/');
 }
 </script>
@@ -69,15 +77,16 @@ function handleNavigate(): void {
       </button>
       <button
         type="button"
-        @click="handleNavigate"
+        @click="handleNewPuzzle"
       >
         New puzzle
       </button>
       <button
+        v-if="!isTodaysDaily"
         type="button"
-        @click="handleNavigate"
+        @click="handleDaily"
       >
-        Home
+        Today's daily
       </button>
       <button
         type="button"

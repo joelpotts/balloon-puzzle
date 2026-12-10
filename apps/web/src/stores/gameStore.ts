@@ -1,6 +1,7 @@
 import {
   applyBatch,
   emptyHistory,
+  encodeCode,
   evaluate,
   findMistakes,
   Mark,
@@ -62,7 +63,7 @@ export interface KnownAnalysis {
 /** Options for {@link useGameStore}'s `load`. */
 export interface LoadOptions {
   known?: KnownAnalysis;
-  /** A solution the puzzle's source supplies (a daily file), so no analysis is needed. */
+  /** A solution the puzzle's source supplies, so no analysis is needed. */
   solution?: Solution;
 }
 
@@ -134,6 +135,13 @@ function setUpGameStore({ persist, inputMode }: GameStoreOptions) {
   /** The drag-paint stroke in progress, if any. Its marks are applied already; its history is not. */
   let stroke: Stroke | null = null;
 
+  /** A daily's save carries its share code (PLAN §6.7); other saves are keyed by theirs. */
+  function dailyCodeEntry(): { code?: string } {
+    return source.value?.kind === 'daily' && board.value !== null
+      ? { code: encodeCode(board.value.puzzle) }
+      : {};
+  }
+
   function buildSave(): GameSave {
     return {
       marks: encodeMarks(marks.value),
@@ -143,6 +151,7 @@ function setUpGameStore({ persist, inputMode }: GameStoreOptions) {
       checksUsed: checksUsed.value,
       ...(completedAt.value === null ? {} : { completedAt: completedAt.value }),
       savedAt: Date.now(),
+      ...dailyCodeEntry(),
     };
   }
 
@@ -267,9 +276,13 @@ function setUpGameStore({ persist, inputMode }: GameStoreOptions) {
     } else if (known !== null) {
       solution.value = solutionFromString(known.solution);
       analysis.value = { status: 'unique', grade: known.grade };
-    } else if (persist && newSource.kind === 'code') {
+    } else if (persist) {
+      // A code, or a daily resumed from its save: only the share code is known, not the solution.
       analysis.value = { status: 'pending', grade: null };
-      void analyseCode(newSource.code, loadCount);
+      void analyseCode(
+        newSource.kind === 'code' ? newSource.code : encodeCode(newBoard.puzzle),
+        loadCount,
+      );
     } else {
       analysis.value = NO_ANALYSIS;
     }
