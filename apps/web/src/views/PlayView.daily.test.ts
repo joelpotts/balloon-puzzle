@@ -61,6 +61,9 @@ function setClock(date: string): void {
   vi.setSystemTime(new Date(`${date}T12:00:00`));
 }
 
+/** Every mounted view, unmounted after each test so that no earlier view keeps saving. */
+const mounted: VueWrapper[] = [];
+
 async function mountAt(path: string): Promise<{ wrapper: VueWrapper; router: Router }> {
   const pinia = createPinia();
   setActivePinia(pinia);
@@ -78,6 +81,7 @@ async function mountAt(path: string): Promise<{ wrapper: VueWrapper; router: Rou
     global: { ...themeGlobal, plugins: [pinia, router] },
     attachTo: document.body,
   });
+  mounted.push(wrapper);
   await flushPromises();
   return { wrapper, router };
 }
@@ -90,6 +94,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  for (const wrapper of mounted.splice(0)) {
+    wrapper.unmount();
+  }
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
