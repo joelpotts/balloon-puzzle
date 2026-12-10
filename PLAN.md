@@ -1038,7 +1038,7 @@ Rules for the build:
 - The credit link is a plain `<a href>` with `rel="noopener"`. Load nothing from nikoli.co.jp at runtime, in line with the "no third-party calls" rule in §6.11.
 
 ### 13.4 AI-assistance disclosure
-Voluntary transparency about how the app was made (BP-41), for players who would rather not use AI-assisted software. This is an ethical choice, not a legal requirement. Shown in **Help → About this app** (a section of its own, next to Credits; see brief §8.4) and under the heading "About / AI assistance" in the repository **README.md**. Nowhere else: not in share text, the board, the win moment or the first-run invitation.
+A simple note that AI helped make the app (BP-41), for players who would rather not use something made with AI's help. It is not a legal disclosure. Shown in **Help → About this app** (a section of its own, next to Credits; see brief §8.4) and under the heading "About / AI assistance" in the repository **README.md**. Nowhere else: not in share text, the board, the win moment or the first-run invitation.
 
 The text below is fixed in the same way as §13.3: change it here only, then copy it word for word. `{appTitle}` is the active theme's `appTitle` string (Q15); the README uses the name "Balloons".
 
@@ -1047,6 +1047,6 @@ The text below is fixed in the same way as §13.3: change it here only, then cop
 > The puzzles are not made by AI: every puzzle comes from the app's own puzzle generator, which builds it from a seed and checks it has exactly one solution.
 
 Rules for the build:
-- Say "with the assistance of", never "made by AI". Human-reviewed and edited work is not AI-generated under the MakerStreet AI policy.
+- Say "with the assistance of", never "made by AI": AI helped build the app, it didn't make it alone.
 - Don't name a vendor or model in the text.
 - No links, no third-party loads and no `v-html` in the section.
