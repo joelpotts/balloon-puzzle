@@ -23,6 +23,7 @@ const emit = defineEmits<{
   reset: [];
   check: [];
   hint: [];
+  sharePuzzle: [];
 }>();
 
 const tool = defineModel<PieceAction>('tool', { required: true });
@@ -86,6 +87,12 @@ function handleConfirmReset(): void {
       @click="emit('hint')"
     >
       Hint
+    </button>
+    <button
+      type="button"
+      @click="emit('sharePuzzle')"
+    >
+      Share puzzle
     </button>
     <ToolToggle
       v-if="showToolToggle"
