@@ -3,8 +3,7 @@ import { computed } from 'vue';
 
 import { useTheme } from '../../composables/useTheme';
 
-// OPEN-QUESTION Q23: the AI-disclosure wording and placement need product/legal sign-off (with Q20).
-// The text is PLAN §13.4: change it there first, then copy it here word for word.
+// The wording is fixed in PLAN §13.4: change it there first, then copy it here word for word.
 const { strings } = useTheme();
 
 const paragraphs = computed<string[]>(() => [
