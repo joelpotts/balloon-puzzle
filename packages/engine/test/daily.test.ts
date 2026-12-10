@@ -1,3 +1,5 @@
+/// <reference types="node" />
+// The engine test tsconfig has no Node types; this file needs them only to read NIGHTLY.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -5,6 +7,8 @@ import {
   DAILY_EPOCH,
   DAILY_SCHEDULE,
   addDays,
+  buildBoard,
+  countSolutions,
   daysBetween,
   dailyNumber,
   dailyParams,
@@ -22,6 +26,9 @@ const DAILY_GENERATE_TIMEOUT_MS = 30_000;
 const SAFE_OFFSET_MIN_DAYS = 3700;
 const SAFE_OFFSET_MAX_DAYS = 66000;
 const MAX_SHIFT_DAYS = 1000;
+/** PLAN §7.1: the year-ahead check. Days from `DAILY_EPOCH`, inclusive. */
+const NIGHTLY_DAY_COUNT = 400;
+const NIGHTLY_TIMEOUT_MS = 3_600_000;
 const EPOCH_RUN_MAX_DAYS = 20000;
 const BEFORE_EPOCH_MAX_DAYS = 9000;
 /** Weekdays whose daily asks for the upper half of the scores (PLAN §7.4). */
@@ -177,13 +184,14 @@ describe('dailyNumber', () => {
   });
 
   it('counts consecutive days from the epoch', () => {
-    expect(dailyNumber('2027-01-02')).toBe(2);
-    expect(dailyNumber('2027-02-01')).toBe(32);
+    expect(dailyNumber('2026-12-08')).toBe(2);
+    expect(dailyNumber('2027-01-02')).toBe(27);
+    expect(dailyNumber('2027-02-01')).toBe(57);
   });
 
   it('throws a RangeError for the day before the epoch', () => {
-    expect(() => dailyNumber('2026-12-31')).toThrow(RangeError);
-    expect(() => dailyNumber('2026-12-31')).toThrow(/DAILY_EPOCH/);
+    expect(() => dailyNumber('2026-12-06')).toThrow(RangeError);
+    expect(() => dailyNumber('2026-12-06')).toThrow(/DAILY_EPOCH/);
   });
 
   it('throws a RangeError for an invalid date', () => {
@@ -250,7 +258,7 @@ describe('dailyParams', () => {
     }
   });
 
-  // A score band that `generate` can't reach would otherwise only show up in `daily:build`.
+  // A score band that `generate` can't reach would otherwise only show up when a player opens that day.
   it.each([1, 2, 3, 4, 5, 6, 7])(
     'generates a puzzle in band for weekday %i',
     (weekday) => {
@@ -267,5 +275,30 @@ describe('dailyParams', () => {
       }
     },
     DAILY_GENERATE_TIMEOUT_MS,
+  );
+});
+
+// PLAN §7.1: nobody sees a day before the players do, so every daily of the first year (and a
+// bit) is generated here and must be unique and inside its weekday's tier and score band.
+describe.skipIf(!process.env.NIGHTLY)('every daily of the first 400 days', () => {
+  it(
+    'generates, is unique, and is in its weekday band',
+    () => {
+      for (let offset = 0; offset < NIGHTLY_DAY_COUNT; offset++) {
+        const date = addDays(DAILY_EPOCH, offset);
+        const params = dailyParams(date);
+        const result = generate(dailySeed(date), params);
+
+        expect(result.ok, `${date}: ${result.ok ? '' : result.error.message}`).toBe(true);
+        if (!result.ok) {
+          return;
+        }
+        const { grade, puzzle } = result.value;
+        expect(grade.tier, date).toBe(params.tier);
+        expect(grade.score, date).toBeGreaterThanOrEqual(params.minScore ?? 0);
+        expect(countSolutions(buildBoard(puzzle), 2).count, `${date} is unique`).toBe(1);
+      }
+    },
+    NIGHTLY_TIMEOUT_MS,
   );
 });

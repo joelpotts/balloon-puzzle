@@ -3,9 +3,9 @@ import type { Tier } from './types.js';
 
 /**
  * First day of the daily numbering: `dailyNumber(DAILY_EPOCH) === 1`.
- * OPEN-QUESTION Q9: launch date; placeholder until the launch date is decided.
+ * OPEN-QUESTION Q9: launch date; a Monday placeholder until the launch date is decided.
  */
-export const DAILY_EPOCH = '2027-01-01';
+export const DAILY_EPOCH = '2026-12-07';
 
 /** Generator parameters for one day, plus its weekday (1 = Monday ... 7 = Sunday). PLAN.md §7.4. */
 export interface DailyParams extends GenerateParams {

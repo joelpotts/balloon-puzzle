@@ -214,7 +214,7 @@ Types: `Piece`, `Puzzle`, `Board`, `Mark`, `Marks`, `Solution`, `Axis`, `LineRef
 
 ([`src/daily.ts`](src/daily.ts)) Types: `DailyParams`, `DailySlot`.
 
-- `DAILY_EPOCH`: the date that is daily number 1.
+- `DAILY_EPOCH`: the date that is daily number 1 (`2026-12-07`, a Monday; OPEN-QUESTION Q9).
 - `DAILY_SCHEDULE`: the size and tier per weekday (1 = Monday ... 7 = Sunday).
 - `isIsoDate(value)`: strict `YYYY-MM-DD` for a real date from 2000 to 2199.
 - `dailySeed(isoDate)`: `"daily:" + isoDate`.
