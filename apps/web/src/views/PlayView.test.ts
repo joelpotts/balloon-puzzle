@@ -1,3 +1,4 @@
+import type { VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useAnnouncer } from '../composables/useAnnouncer';
@@ -19,6 +20,21 @@ const CI_SLACK_FACTOR = 4;
 beforeEach(() => {
   localStorage.clear();
   document.body.innerHTML = '';
+});
+
+describe('PlayView test cleanup', () => {
+  // These two run in order: the first mounts a view, the second checks it was unmounted, so its
+  // game timer stopped and cannot tick after the test environment is torn down.
+  let leftOver: VueWrapper | null = null;
+
+  it('mounts a view', async () => {
+    leftOver = await mountPlayView();
+    expect(leftOver.vm.$.isUnmounted).toBe(false);
+  });
+
+  it('unmounts it before the next test', () => {
+    expect(leftOver?.vm.$.isUnmounted).toBe(true);
+  });
 });
 
 describe('PlayView analysis', () => {
