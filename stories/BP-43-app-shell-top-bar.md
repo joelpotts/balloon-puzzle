@@ -33,6 +33,11 @@ Replace `AppHeader` with the redesigned top bar, and set up the page container t
 - Desktop: max width 1200 px, centred, 32 px side padding.
 - `UpdateBanner`: restyled as a highlight-coloured card with a "Reload" `UiButton`. It sits above the top bar, and its announcement is unchanged. Check its contrast; it was a BP-36 known gap.
 
+### As built in BP-42 (read before starting)
+- Tokens live in `apps/web/src/styles/tokens.css` (`--color-*`, `--border`, `--radius-*`, `--shadow-*`, `--scrim`, `--hatch-warning`, `--font-body`, `--text-*`). Themes set `--color-accent`.
+- Legacy tokens are still in use by pages that haven't moved: `--accent` (a dark per-theme colour, set in each theme's `index.ts`), and `--page-bg` / `--page-fg` (aliases of paper and ink). Move what you touch to the new tokens. The nav links still use `--accent`, because pink fails contrast as link text.
+- The focus ring can't reach 3:1 against the accent (pink is 1.70:1). It has a 3 px offset, so it sits on the page ground, where it is 4.48:1 on mint (PLAN §6.12).
+
 ## Acceptance criteria
 - [ ] Unit test: each route gives the right `aria-current`, and the icon links have accessible names.
 - [ ] E2E: the navigation reaches all five pages at 390×844 and at 1280×820.

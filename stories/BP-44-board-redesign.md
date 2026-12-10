@@ -77,6 +77,10 @@ Move the **state overlays** into the core `PieceView`, so every theme shows the 
 - Piece and clue `aria-label`s, and locked behaviour.
 - The remove animation and reduced motion.
 
+### As built in BP-42 (read before starting)
+- Piece skins still read the legacy `--accent` for outlines. Decide whether to move them to `--color-accent`. An accent outline must stay ≥ 3:1 on paper (Balloons 3.11, Bubble wrap 3.21, Plain 3.69). `--board-bg` is now `var(--color-paper)` in all three themes.
+- Use the shared `src/composables/useMotionReduced.ts`. The per-theme copies are gone.
+
 ## Acceptance criteria
 - [ ] Clue cells render the five looks. `clueBadge` gives `+N` and `!`, its unit tests are updated, and PLAN §6.5 is updated.
 - [ ] Hint bands, target and involved rings drawn from `{ target, involved }`. Unit tests for working them out from a step.

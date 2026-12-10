@@ -47,6 +47,10 @@ Rebuild `#/help` as designed. The tutorial comes first, the rules become a numbe
    - the external link keeps `rel="noopener noreferrer"`
 7. If BP-41 has landed: an **About this app** section in the same style, after Credits.
 
+### As built in BP-42 (read before starting)
+- `TutorialBoard` still uses the legacy `--accent`, `--page-bg` and `--page-fg`. Move it to the new tokens. If no other page still uses them after that, remove the legacy tokens from `tokens.css` and the themes' `index.ts`.
+- Keep the "About this app" section (BP-41, PLAN §13.4) next to Credits, with its text unchanged.
+
 ## Acceptance criteria
 - [ ] Layout and order match the design at 390×844; the tutorial is above the fold on 390×844.
 - [ ] In-page links scroll and move focus without changing the route (E2E); `#/help#tutorial` deep link works.
