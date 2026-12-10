@@ -675,7 +675,8 @@ A freshly generated puzzle navigates to `#/p/<code>`, so every free-play puzzle 
 ### 6.2 Component tree
 ```
 App
-├─ AppHeader (title, nav, theme toggle)
+├─ UpdateBanner (new version ready: Reload)
+├─ TopBar (logo + title link home, main nav; theme is chosen in Settings)
 ├─ NewPuzzleView (#/new)
 │  ├─ ContinueCard         (last unfinished free-play game)
 │  ├─ NewPuzzlePanel
