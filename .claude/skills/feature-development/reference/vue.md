@@ -71,6 +71,29 @@ Blocks always come in this order (lint: `vue/block-order`), and the script is al
 - **Logic that isn't about rendering** (calculations, timers, keyboard navigation, storage) lives in a **composable** (`src/composables/useX.ts`) or a plain `.ts` module, where it can be unit-tested without mounting.
 - Composables are named `useX`, return an object of refs, computeds and functions, and clean up after themselves (`onScopeDispose` for listeners and timers).
 
+## Reusable components (required)
+
+Build UI from **shared components**, not one-off markup. If a page needs a button, a card, a toggle or a piece, it uses the shared component. It never restyles a raw `<button>` or `<div>` on the spot. The **`ui-components`** skill holds the catalogue and the steps for adding a component. Read it before any UI work.
+
+There are three layers, and each may use only the layers below it:
+
+| Layer | Folder | Examples | Rules |
+|---|---|---|---|
+| **UI basics** | `src/components/ui/` | `UiButton`, `UiIconButton`, `UiCard`, `UiChoiceGroup`, `UiSwitch`, `UiChip`, `UiToast`, `UiSheet` | No game logic, no stores, no theme words. Props, slots and events only. Prefix `Ui`. |
+| **Game components** | `src/components/<area>/` | `BoardView`, `PieceView`, `ClueCell`, `TopBar`, `WinSheet` | Use UI basics. They may read stores and composables. Theme-neutral: words from `useTheme().strings`. |
+| **Theme parts** | `src/themes/<id>/` | `BalloonSkin`, `BubbleSkin`, logos, win effects | Visuals only, behind the theme interface (`PieceSkin`, …). The only place "balloon" may appear. |
+
+- **The piece is one core component.** `PieceView` is theme-neutral and draws the state overlays (kept, removed, mistake, hint, focus). Each theme's skin draws only the body, so a "Balloon" is `PieceView` plus `BalloonSkin`. Don't create a core `Balloon` component, because lint rejects the word outside `src/themes/`.
+- **Check before you build.** Look in `src/components/ui/` and the catalogue first. Extend an existing component (a new `variant` or `size`, or a slot) rather than adding a near-copy.
+- **Twice means shared.** The second time a pattern appears, move it into a component, and update the first place to use it.
+- **The contract of a UI basic:**
+  - `variant` and `size` props, using `as const` string unions; content in slots
+  - an accessible name it enforces (required `label` prop for icon-only controls)
+  - visible focus, a disabled state that keeps the semantics (`disabled` or `aria-disabled`)
+  - honours reduced motion
+  - a unit test for each variant and state, and an entry in the catalogue
+- **Parallel stories don't add UI basics.** Only the story that owns them adds them (BP-42 for the first set). If you need a new one in a parallel story, compose it locally from existing basics and list it under "Follow-ups". Two agents adding `UiBadge` side by side gives a merge mess.
+
 ## State (Pinia)
 
 - **Setup-style stores** only:
@@ -100,8 +123,13 @@ Blocks always come in this order (lint: `vue/block-order`), and the script is al
 
 ## Styling
 
-- `<style scoped>` in components. Global styles only in `src/styles/` (reset, CSS variables, typography).
-- Colours, spacing and radii come from **CSS custom properties** (theme tokens). Never hard-code theme colours in core components.
+- `<style scoped>` in components. Global styles only in `src/styles/` (reset, tokens, typography).
+- Colours, borders, radii, shadows and spacing come from **design tokens** (`src/styles/tokens.css`, from BP-42: `--color-ink`, `--color-accent`, `--border`, `--shadow-control`, …).
+  - **No hex, `rgb()` or named colours** in components. The only places they're allowed are `tokens.css` and `src/themes/`.
+  - The design artifact is full of inline hex values: map each one to its token, never paste it.
+  - If no token fits, add one to `tokens.css` (and to PLAN §6.12) rather than a one-off value.
+- **No inline `style` attributes** for looks. Use them only for values computed from data (grid placement, `--n`, `--cell`).
+- **Fonts and images are self-hosted.** Never link Google Fonts or any CDN (PLAN §6.11), even if the design does.
 - Class names are **kebab-case** and describe the role (`.board-grid`, `.clue-cell--exact`). Use BEM-style modifiers (`--exact`) for states.
 - Use `rem` for type and spacing, and `var(--cell)` for board geometry. Design mobile-first, and add `@media (min-width: …)` for larger screens.
 - Animate only `transform` and `opacity`, and always honour reduced motion (`@media (prefers-reduced-motion: reduce)` plus the app setting class).
@@ -117,6 +145,8 @@ Blocks always come in this order (lint: `vue/block-order`), and the script is al
 - **Visible focus:** don't remove outlines without a `:focus-visible` replacement (3 px, contrast ≥ 3:1).
 - Everything works with the keyboard. Test with Tab, arrows, Space and Enter.
 - Announce dynamic changes through the shared live region (`useAnnouncer()`), not ad-hoc `aria-live` elements.
+- **A visible copy of an announcement** (a status line under the board, a desktop "Focused:" card, a toast that `useAnnouncer` also speaks) gets `aria-hidden="true"`. Screen readers then hear it once. The exception is a toast inside a modal: that one has `role="status"`, because the page behind the modal is inert.
+- **Don't trust the design's `aria-*`.** It's a starting point. The story's spec and these rules win.
 
 ## Self-review checklist (Vue)
 
@@ -125,5 +155,8 @@ Blocks always come in this order (lint: `vue/block-order`), and the script is al
 - [ ] No logic beyond simple expressions in the template; non-render logic is in a composable or engine function.
 - [ ] No game rules in components or stores; heavy engine calls only via the worker.
 - [ ] No theme words or hard-coded theme colours outside `src/themes/`.
+- [ ] Built from shared components: no restyled raw `<button>`, card or toggle; no near-copy of an existing `Ui*` component; any new shared component has tests and a catalogue entry in the `ui-components` skill.
+- [ ] No hex, `rgb()` or named colours and no decorative inline styles in components; tokens only; nothing loaded from another origin.
+- [ ] Visible copies of announcements are `aria-hidden`; nothing is announced twice.
 - [ ] Semantic elements, accessible names, focus visible, state not colour-only, keyboard works.
 - [ ] Listeners and timers cleaned up; no direct `localStorage` access.

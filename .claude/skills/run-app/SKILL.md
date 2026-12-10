@@ -1,6 +1,6 @@
 ---
 name: run-app
-description: Use to launch the Balloons web app and look at it in a real browser: after any UI change under apps/web, when asked to run, start, screenshot or check the app, or to confirm a story works beyond its tests. Covers starting the Vite dev server, useful routes and test puzzles, faking the date for daily puzzles, mobile/dark/reduced-motion/time-zone checks, keyboard checks, and reading screenshots and the accessibility tree with the bundled look.mjs script.
+description: Use to launch the Balloons web app and look at it in a real browser: after any UI change under apps/web, when asked to run, start, screenshot or check the app, or to confirm a story works beyond its tests. Covers starting the Vite dev server, useful routes and test puzzles, faking the date for daily puzzles, mobile/exact-viewport/dark/greyscale/reduced-motion/time-zone checks, preset localStorage states, axe accessibility scans, keyboard checks, comparing with the design, and reading screenshots and the accessibility tree with the bundled look.mjs script.
 ---
 
 # Run and look at the web app
@@ -51,6 +51,10 @@ Routes are hash routes **without** the `#`: `/`, `/p/AQUFEBEAGACANCFCNDIt`. For 
 | `--date 2026-12-09` | fixes the browser clock at 12:00 local time on that day, for daily-puzzle and timer features; the daily of that date is always playable from 2026-12-07 on |
 | `--tz Pacific/Auckland` | time zone, for "today is the player's local date" bugs |
 | `--keys Tab,Tab,Enter` | presses keys after load, then reports what has focus: keyboard play |
+| `--viewport 360x640` | an exact size. The stories test at **360x640** (smallest phone), 390x844 (the design's phone frames) and **1280x820** (the design's desktop frame). With `--mobile` it keeps touch and changes only the size |
+| `--grayscale` | takes the screenshot in greyscale: piece, clue, calendar and choice states must still be told apart |
+| `--storage <file>` | sets localStorage before each page loads, from a JSON object of `bp:v1:*` keys (see below). An empty object `{}` gives a **first visit** |
+| `--axe` | runs an axe-core WCAG 2.2 A/AA scan. Serious and critical issues count as problems (exit code 1); minor and moderate ones are listed |
 | `--out <dir>` | where screenshots go. Use the session scratchpad, never the repo |
 | `--base <url>` | another server, e.g. `http://localhost:4173` for `vite preview` |
 
@@ -66,6 +70,12 @@ Routes are hash routes **without** the `#`: `/`, `/p/AQUFEBEAGACANCFCNDIt`. For 
 | `/stats`, `/help`, `/settings` | the other screens. Help must include the PLAN §13.3 credit text word for word |
 | `/anything-else` | must redirect to `/` |
 
+### Preset states with `--storage`
+Write the file to the session scratchpad, never the repo. Values may be objects, which the script JSON-encodes for you. The shapes are in `src/persistence/` and `src/stores/settingsStore.ts`, so check them there, because they change as stories land. Useful cases:
+- `{}`: a first visit. The first-run invitation shows on `/`.
+- `{"bp:v1:settings": {...}}`: another theme (`"themeId": "plain"`), cycle input (`"inputMode": "cycle"`), the timer off, or later settings such as grid lines.
+- A finished puzzle: solve one in the app, then copy its `bp:v1:game:*` and `bp:v1:daily` entries out of the browser's localStorage. Use it to check that a solved puzzle opens without the win moment playing again.
+
 More puzzles: the technique fixtures in `packages/engine/test/fixtures/techniques/*.json` are small puzzle files. Once the CLI exists (BP-19), `pnpm exec balloons generate …` prints share codes for any size and tier.
 
 ## 4. What to check for a UI change
@@ -75,9 +85,12 @@ Go through the parts that apply:
 - **No problems:** the script reports `problems: none` on every route you touched.
 - **Accessible:** the accessibility tree names every piece and clue (1-based: "row 3", not "row 2"). Buttons have names. There's one `h1` per screen.
 - **Keyboard:** reach and use the feature with `--keys` only. Focus is visible in the screenshot.
-- **Without colour:** states differ by shape, pattern or text too, not only by colour.
+- **Without colour:** the `--grayscale` screenshot still tells every state apart (shape, pattern or text).
 - **Motion:** with `--reduced-motion`, nothing animates.
-- **Theme seam:** no theme wording appears outside what `useTheme().strings` provides.
+- **Theme seam:** no theme wording appears outside what `useTheme().strings` provides. For anything themed, look at it with at least two themes (via `--storage`).
+- **Sizes:** `--viewport 360x640` (a 10×10 board and its controls fit without scrolling), and `--viewport 1280x820` for desktop layouts.
+- **axe:** `--axe` on every route you touched reports no serious or critical issues.
+- **Matches the design** (UI redesign stories): screenshot at the board's frame size and compare it side by side with the design board named in the story's "Design refs" (see the `ui-components` skill for how to read the boards). Differences the story asks for are fine. Anything else is a bug or a question for the user.
 
 ## 5. Report
 

@@ -14,6 +14,7 @@ A logic puzzle web app. The player pops rectangular balloons on an N×N grid unt
 - Before finishing: `pnpm lint && pnpm typecheck && pnpm test`, plus `pnpm --filter @game/web e2e` for web stories. Copy the story's acceptance criteria into the PR description, each with a tick or a note.
 - If you're stuck (tests failing over and over, or an unclear design), stop and report what you tried. Don't keep looping.
 - Use the **`feature-development`** skill for every story or feature. Its `reference/` files hold the coding conventions.
+- For any UI work, also use the **`ui-components`** skill. Build from shared components (`Ui*` basics, `PieceView` plus theme skins) instead of one-off markup. It also covers reading the "Balloons UI redesign" design for M9 stories.
 
 ## Layout
 pnpm workspace. Nothing depends on the web app or the CLI.

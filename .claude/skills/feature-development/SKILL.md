@@ -21,6 +21,7 @@ This is a personal hobby project, not a production system. The priorities, in or
 | `reference/conventions.md` | **Always.** Naming, functions, comments, errors, readability vs performance. |
 | `reference/typescript.md` | **Always.** TypeScript rules and patterns. |
 | `reference/vue.md` | Any change under `apps/web/`. |
+| the **`ui-components`** skill | Any UI work under `apps/web/` (components, pages, styles), and every story with a "Design refs" row. |
 | `reference/testing.md` | **Always.** Where tests go, how to write them, what to cover. |
 
 The lint rules in `eslint.config.js` enforce part of these conventions. Code must pass lint, but **passing lint is not enough**: the reference files cover what lint can't check.
@@ -33,8 +34,12 @@ The lint rules in `eslint.config.js` enforce part of these conventions. Code mus
 2. Read **every PLAN.md section** listed in the story's "Plan refs". Use `Grep` for the heading and read the whole section, not just the first lines.
 3. Check the story's **dependencies** are done: the files, exports or scripts the story relies on must exist. Grep for them. If one is missing, **stop** and tell the user which story is blocking. Don't build the missing piece yourself.
 4. Read the existing code you'll touch or sit next to: at least one neighbouring file in the same folder, so that you copy its patterns (imports, naming, test layout).
-5. **Look for test code you can reuse** before writing your own: list `test/helpers/` and `test/fixtures/` in the package (and `apps/web/e2e/` for web stories). Extend an existing helper rather than creating a second one with a similar name. Two parallel stories once each created `test/helpers/randomBoard.ts` with different APIs, and the merge had to combine them by hand.
-6. List anything ambiguous:
+5. **UI stories:**
+   - If the story has a "Design refs" row, read those boards of the design, following the steps in the `ui-components` skill, along with the sections of `docs/ui-redesign-brief.md` it names.
+   - The story wins over the design where they differ.
+   - List the shared components you'll reuse, and any the story says to add. Don't plan one-off markup.
+6. **Look for test code you can reuse** before writing your own: list `test/helpers/` and `test/fixtures/` in the package (and `apps/web/e2e/` for web stories). Extend an existing helper rather than creating a second one with a similar name. Two parallel stories once each created `test/helpers/randomBoard.ts` with different APIs, and the merge had to combine them by hand.
+7. List anything ambiguous:
    - If PLAN.md answers it, follow PLAN.md (PLAN.md wins over the story; fix the story file and mention it).
    - If it's one of the open questions in PLAN §11, use the stated default and add `// OPEN-QUESTION Qn: <one line>` at the spot.
    - If neither answers it and the choice affects behaviour, formats or public API, **ask the user** before coding. If it's a purely internal choice, pick the simplest option that matches existing code and note it in your report.
@@ -94,6 +99,8 @@ pnpm --filter @game/web e2e     # only if you touched apps/web; in a worktree, s
 - `pnpm format` (Prettier write) and `pnpm lint --fix` fix most style problems. **Review what `--fix` changed**; don't commit fixes you haven't read.
 - If a test fails three times in a row after real attempts to fix it, **stop and report**: what fails, what you tried and your best guess. Don't loop, and don't rewrite the test to match broken code.
 - For web changes, also check them in a real browser with the **`run-app`** skill (dev server, the example puzzle at `#/p/AQUFEBEAGACANCFCNDIt`, screenshots). Passing E2E tests is not the same as having looked at the page. Say so if you couldn't.
+  - For UI stories, use `--axe` on every route you touched, `--grayscale` for anything with states, and `--viewport 360x640` plus `--viewport 1280x820`.
+  - For stories with "Design refs", screenshot at each board's frame size and compare side by side with the board. List the differences you kept on purpose in the report under "Decisions and deviations".
 - For anything with a performance target, run the opt-in bench (`BENCH=1 pnpm test -- <file>`) and record the numbers.
 
 Then do the self-review: go through the checklist at the end of each reference file you read, and fix what you find.
