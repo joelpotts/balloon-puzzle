@@ -47,6 +47,10 @@ Rebuild Settings as designed, and add the two new board display settings.
 - Every group has a visible heading that labels it (`aria-labelledby`). Switches say "On" or "Off" in text.
 - The preview board is hidden from screen readers. The settings themselves are the accessible part.
 
+### As built in BP-43 and BP-44 (read before starting)
+- `BoardView` takes `showGrid` (default `true`) and `outlined` (default `false`) props. Read them from the new settings and pass them in wherever a board is shown, including the Settings preview. In Bubble wrap, `outlined` changes nothing: its pieces always have an ink border.
+- The header is `components/TopBar.vue` (was `AppHeader`). Its links are `RouterLink`s that copy the button styles locally, because `UiButton`/`UiIconButton` can't render as links yet.
+
 ## Acceptance criteria
 - [ ] `showGrid` and `pieceOutlines` persisted. Unit tests for old saved settings (missing keys) and corrupt values.
 - [ ] Settings page matches the design order and wording, with theme words from `useTheme().strings`.

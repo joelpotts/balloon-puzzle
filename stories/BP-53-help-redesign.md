@@ -47,7 +47,8 @@ Rebuild `#/help` as designed. The tutorial comes first, the rules become a numbe
    - the external link keeps `rel="noopener noreferrer"`
 7. If BP-41 has landed: an **About this app** section in the same style, after Credits.
 
-### As built in BP-42 (read before starting)
+### As built in BP-42 and BP-44 (read before starting)
+- The tutorial prompt says "highlighted pieces". Since BP-44 that means the pieces with the thick ring ("target"), while involved pieces get a dotted outline, and screen readers hear "part of the hint" for both. Reword the prompt so it matches what's drawn and what's spoken.
 - `TutorialBoard` still uses the legacy `--accent`, `--page-bg` and `--page-fg`. Move it to the new tokens. If no other page still uses them after that, remove the legacy tokens from `tokens.css` and the themes' `index.ts`.
 - Keep the "About this app" section (BP-41, PLAN §13.4) next to Credits, with its text unchanged.
 

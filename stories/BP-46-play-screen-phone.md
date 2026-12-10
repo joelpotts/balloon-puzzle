@@ -74,6 +74,12 @@ Rebuild `PlayView` to the phone design. The game logic stays the same; only the 
 - All game logic, shortcuts, announcements, autosave, the timer and drag-paint.
 - Share puzzle builds the same URL; the toast text becomes "Link copied!" for puzzle links and stays "Copied!" for result text.
 
+### As built in BP-43 and BP-44 (read before starting)
+- The header is `components/TopBar.vue`. Pages sit in `.page-container` (`styles/global.css`), and `App.vue` handles the safe areas.
+- `BoardView` draws its own `UiCard` frame. It sizes cells from `--board-avail-h` (default `100dvh - var(--chrome-h)`): set it on an ancestor to the height left above the controls. Cells are `min(width/(N+0.9), height/(N+0.9), 58px)`.
+- The hint highlight is `{ lines, pieces: { target, involved } }` (`components/board/boardHighlight.ts`, `highlightFromStep`). A revealed mistake is drawn only as a mistake (`shownMistakes`).
+- BP-44's 360×640 layout check sets `--board-avail-h` itself, so it doesn't prove the real play page fits. This story's check must use the real page.
+
 ## Acceptance criteria
 - [ ] Layout matches the play board of the design at 390×844, for daily and code puzzles.
 - [ ] `difficultyLabel` unit-tested, including "+" for Tue, Thu, Sat and Sun.

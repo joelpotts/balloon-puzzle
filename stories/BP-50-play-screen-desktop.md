@@ -33,6 +33,10 @@ From 1024 px wide, lay the play screen out in two columns as designed, and make 
 ### 2. Unchanged
 - Every behaviour from BP-46 and BP-47; only the placement changes.
 
+### As built in BP-43 and BP-44 (read before starting)
+- The desktop header (logo, title and five text links, from 768 px) is done in `components/TopBar.vue`. Don't rebuild it.
+- `BoardView` sizes its cells from `--board-avail-h` and caps them at 58 px; it draws its own `UiCard` frame.
+
 ## Acceptance criteria
 - [ ] At 1280×820 the layout matches the desktop board; at 1023 px it falls back to the phone layout (E2E screenshots).
 - [ ] The status card shows the focused piece while arrow-keying, and is `aria-hidden` (unit test).
