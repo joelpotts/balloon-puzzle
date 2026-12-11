@@ -29,7 +29,7 @@ Consumers import **only** from `@game/engine` (the package root), never from `@g
 | Task | Command |
 |---|---|
 | install | `pnpm i` |
-| all checks | `pnpm lint && pnpm typecheck && pnpm test` (`lint` = ESLint + `prettier --check`; `typecheck` = `tsc -b` for engine/CLI + `vue-tsc -b` for the web app) |
+| all checks | `pnpm lint && pnpm typecheck && pnpm test` (`lint` = ESLint + `prettier --check` + the engine no-deps check; `typecheck` = `tsc -b` for engine/CLI + `vue-tsc -b` for the web app) |
 | auto-fix style | `pnpm format && pnpm lint:fix` (review what changed) |
 | build | `pnpm build` |
 | web dev server | `pnpm --filter @game/web dev` (to look at the app in a browser, use the `run-app` skill) |

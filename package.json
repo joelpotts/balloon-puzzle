@@ -9,7 +9,7 @@
   "scripts": {
     "build": "tsc -b packages/engine packages/cli",
     "typecheck": "tsc -b && pnpm --filter @game/web typecheck",
-    "lint": "eslint . && prettier --check .",
+    "lint": "eslint . && prettier --check . && pnpm check:engine-deps",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "test": "vitest run",
