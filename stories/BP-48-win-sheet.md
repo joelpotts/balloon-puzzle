@@ -56,3 +56,14 @@ Replace `WinDialog` with the designed win sheet, add the solve time and the week
 - [ ] The share toast is visible and announced inside the sheet.
 - [ ] `WinDialog.vue` replaced; existing win and share E2E updated and green.
 - [ ] `pnpm lint && pnpm typecheck && pnpm test` and `pnpm --filter @game/web e2e` green.
+
+## As built in BP-48 (read before BP-50)
+- **Files:** `components/play/WinSheet.vue`, `SolvedBar.vue`, `winMeta.ts`; `composables/useWinSheet.ts` (when the sheet opens) and `useSolvedSummary.ts` (time, streak text, daily date); `daily/weekStrip.ts`. `WinDialog.vue` is gone. `isSolvedOnDay` (in `daily/dailyResults.ts`) is now the one "solved on the day" rule shared by the streak, `weekGlyphs` and `weekStrip`.
+- **Opening rule:** the old `locked` watcher opened the sheet whenever `locked` turned on, so a finished daily that finished loading after the screen opened would have shown it again. `useWinSheet` opens only when `locked` turns on while `puzzleKey` stays the same, i.e. for the player's own winning move. Tests: `useWinSheet.test.ts`, `PlayView.win.test.ts`, E2E reload tests in `play.spec.ts` and `daily.spec.ts`.
+- **`weekStrip(date, results, today = date)`:** `date` is the puzzle's date and sets the week and the "not yet" days (the same rule as `weekGlyphs`); `today` only picks the day marked as today, so an archive daily does not label its own date "today". On an archive daily from an earlier week no day is marked today.
+- **Solved glyph:** the theme's own `PieceSkin` (standing state) drawn in the day box; no new theme field. The `WinEffect` sits in the heading row (the balloons theme's confetti is fixed and decorative).
+- **Meta line:** `playHeading` plus `difficultyLabel`, so a daily reads "Daily #29 · Mon 4 Jan · 6×6 · Easy" (the design's "8×8 Medium+" is written "8×8 · Medium+", as everywhere else).
+- **Toast in the sheet:** a `UiToast` (`role="status"`) rendered inside the dialog while `shareNotice` is set. Its text is also announced through the live region by `useShare`.
+- **Solved bar:** replaces `PlayControls` (`v-if="game.locked"`), same `fold-controls` slot. Undo, Redo, Reset, Check and Hint are not shown once solved, and the H, C and R shortcuts do nothing.
+- **Desktop (BP-50):** the sheet is the docked bottom `UiSheet` (max 40 rem wide) at every width; BP-50 may want it centred on desktop. The solved bar uses the same slot as the controls.
+- **Text button:** "Look at the solved board" is a local underlined `<button>`; there is no text variant of `UiButton` yet.
