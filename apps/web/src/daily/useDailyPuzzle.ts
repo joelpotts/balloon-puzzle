@@ -21,12 +21,26 @@ import { todayLocal } from './localDate';
  */
 export type DailyPuzzleStatus = 'idle' | 'loading' | 'ready' | 'unavailable' | 'notStarted';
 
+/**
+ * Why a daily could not be made: the worker took too long, the player cancelled, or anything
+ * else went wrong.
+ */
+export type DailyFailureReason = 'TIMEOUT' | 'CANCELLED' | 'ERROR';
+
+/** The reason for a rejected generation, read from the worker error's `code`. */
+function failureReasonOf(error: unknown): DailyFailureReason {
+  const code = (error as { code?: unknown } | null)?.code;
+  return code === 'TIMEOUT' || code === 'CANCELLED' ? code : 'ERROR';
+}
+
 /** What {@link useDailyPuzzle} returns. */
 export interface UseDailyPuzzle {
   status: Ref<DailyPuzzleStatus>;
   /** The date being played, once the route is resolved. */
   date: Ref<string | null>;
   isToday: ComputedRef<boolean>;
+  /** Why the status is `unavailable`; `null` in every other status. */
+  failure: Ref<DailyFailureReason | null>;
   /** True when generating takes long enough to show the "Creating puzzle…" overlay. */
   isOverlayVisible: Ref<boolean>;
   /** Tries again after `unavailable`. */
@@ -56,6 +70,7 @@ export function useDailyPuzzle(): UseDailyPuzzle {
   const status = ref<DailyPuzzleStatus>('idle');
   const date = ref<string | null>(null);
   const isToday = computed(() => date.value === daily.today);
+  const failure = ref<DailyFailureReason | null>(null);
   const isOverlayVisible = ref(false);
   /** Counts route changes, so a slow answer for a route the player has left is dropped. */
   let openCount = 0;
@@ -98,6 +113,7 @@ export function useDailyPuzzle(): UseDailyPuzzle {
 
   async function open(): Promise<void> {
     openCount += 1;
+    failure.value = null;
     const thisOpen = openCount;
     if (!isDailyRoute()) {
       leaveDaily();
@@ -126,16 +142,19 @@ export function useDailyPuzzle(): UseDailyPuzzle {
     status.value = 'loading';
     startOverlayTimer();
     let made: MadeDaily | null = null;
+    let failedWith: DailyFailureReason = 'ERROR';
     try {
       made = await makeDaily(target.date);
-    } catch {
-      // Cancelled, timed out or the generator failed: the player gets Retry and free play.
+    } catch (error) {
+      // Cancelled, timed out or the generator failed: the player gets Try again and free play.
+      failedWith = failureReasonOf(error);
     }
     if (thisOpen !== openCount) {
       return;
     }
     stopOverlayTimer();
     if (made === null) {
+      failure.value = failedWith;
       status.value = 'unavailable';
       return;
     }
@@ -178,5 +197,5 @@ export function useDailyPuzzle(): UseDailyPuzzle {
   watch([() => game.completedAt, () => game.puzzleKey, status], recordFinishedDaily);
   onScopeDispose(leaveDaily);
 
-  return { status, date, isToday, isOverlayVisible, retry: () => void open(), cancel };
+  return { status, date, isToday, failure, isOverlayVisible, retry: () => void open(), cancel };
 }

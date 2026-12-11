@@ -2,6 +2,7 @@ import type { Theme } from '../types';
 
 import BalloonLogo from './BalloonLogo.vue';
 import BalloonSkin from './BalloonSkin.vue';
+import CreatingBalloons from './CreatingBalloons.vue';
 import { BALLOONS_PALETTE } from './palette';
 import StreakBalloon from './StreakBalloon.vue';
 import WinConfetti from './WinConfetti.vue';
@@ -40,6 +41,7 @@ export const balloonsTheme: Theme = {
   PieceSkin: BalloonSkin,
   WinEffect: WinConfetti,
   StreakIllustration: StreakBalloon,
+  CreatingIllustration: CreatingBalloons,
   palette: BALLOONS_PALETTE,
   removeAnimationMs: 450,
   shareGlyphs: { solved: '🎈', unsolved: '⬜', hint: '💡' },

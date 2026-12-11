@@ -96,6 +96,19 @@ const STATUS_WORDS: Record<CalendarDayStatus, string> = {
   unavailable: 'no puzzle',
 };
 
+const longDateFormat = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** A date written out in full, e.g. "Monday 7 December 2026". Takes `YYYY-MM-DD`. */
+export function formatLongDate(isoDate: string): string {
+  return longDateFormat.format(utcMidday(isoDate)).replace(',', '');
+}
+
 /** A calendar day's full spoken label, e.g. "Thursday 10 December: open, today". */
 export function calendarDayLabel(
   isoDate: string,

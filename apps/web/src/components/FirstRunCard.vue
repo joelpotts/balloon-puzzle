@@ -13,38 +13,44 @@ const emit = defineEmits<{
     variant="highlight"
     labelledBy="first-run-title"
   >
+    <p class="first-run-label">New here?</p>
     <h2
       id="first-run-title"
       class="first-run-title"
     >
-      New here?
+      Learn the game in a minute
     </h2>
-    <p class="first-run-text">Learn in 1 minute.</p>
     <p class="first-run-actions">
       <RouterLink
         class="first-run-link"
-        to="/help"
+        to="/help#tutorial"
       >
-        Learn how to play
+        Start tutorial
       </RouterLink>
       <UiButton
         class="first-run-dismiss"
+        :size="44"
         @click="emit('dismiss')"
       >
-        Dismiss
+        Not now
       </UiButton>
     </p>
   </UiCard>
 </template>
 
 <style scoped>
-.first-run-title {
-  margin: 0 0 0.25rem;
-  font-size: var(--text-section);
+.first-run-label {
+  margin: 0;
+  font-size: var(--text-label);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-.first-run-text {
-  margin: 0 0 0.75rem;
+.first-run-title {
+  margin: 0.125rem 0 0.625rem;
+  font-size: 1.25rem;
+  line-height: 1.15;
 }
 
 .first-run-actions {
@@ -54,11 +60,16 @@ const emit = defineEmits<{
   margin: 0;
 }
 
+.first-run-actions > * {
+  flex: 1 1 0;
+  justify-content: center;
+}
+
 /* The link looks like a button; the UI button set has no link variant yet. */
 .first-run-link {
   display: inline-flex;
   align-items: center;
-  min-height: 3rem;
+  min-height: 2.75rem;
   padding: 0 1.125rem;
   border: var(--border);
   border-radius: var(--radius-control);

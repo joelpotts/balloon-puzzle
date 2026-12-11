@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GeneratingBar from './GeneratingBar.vue';
 import ModalDialog from './ModalDialog.vue';
 import UiButton from './ui/UiButton.vue';
 
@@ -33,11 +34,10 @@ const emit = defineEmits<{
       ></span>
       {{ title }}
     </p>
-    <div
+    <GeneratingBar
       v-if="indicator === 'bar'"
       class="bar"
-      aria-hidden="true"
-    ></div>
+    />
     <UiButton
       :size="44"
       @click="emit('cancel')"
@@ -73,30 +73,6 @@ const emit = defineEmits<{
 }
 
 .bar {
-  box-sizing: border-box;
-  width: 100%;
-  height: 1rem;
   margin-bottom: 1rem;
-  border: var(--border);
-  border-radius: 999px;
-  background: repeating-linear-gradient(
-    135deg,
-    var(--color-accent) 0 8px,
-    var(--color-paper) 8px 16px
-  );
-  background-size: 22.63px 22.63px;
-  animation: slide 0.8s linear infinite;
-}
-
-@keyframes slide {
-  to {
-    background-position-x: 22.63px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bar {
-    animation: none;
-  }
 }
 </style>

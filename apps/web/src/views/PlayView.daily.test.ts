@@ -178,7 +178,7 @@ describe('PlayView on the daily routes', () => {
     expect(playedCode()).toBe(codeOfDaily(MONDAY));
   });
 
-  it('offers Retry and a random puzzle when generation fails, and Retry works', async () => {
+  it('offers Try again and a random puzzle when generation fails, and Try again works', async () => {
     setClock(MONDAY);
     vi.spyOn(requireClient(), 'generate').mockRejectedValueOnce(
       new EngineWorkerError('GENERATION_FAILED', 'no puzzle'),
@@ -186,30 +186,84 @@ describe('PlayView on the daily routes', () => {
 
     const { wrapper } = await mountAt('/');
 
-    expect(wrapper.get('[role="alert"]').text()).toBe("Today's puzzle couldn't be made");
-    expect(
-      wrapper
-        .get('.daily-unavailable')
-        .findAll('button')
-        .map((button) => button.text()),
-    ).toEqual(['Retry', 'Play a random puzzle']);
-    await wrapper.get('.daily-unavailable button').trigger('click');
+    const card = wrapper.get('[role="alert"]');
+    expect(card.get('h2').text()).toBe('Today’s puzzle couldn’t be made');
+    expect(card.text()).toContain('Something went wrong while making it.');
+    expect(card.findAll('button').map((button) => button.text())).toEqual([
+      'Try again',
+      'Play a random puzzle6×6 · Easy, your last choice',
+    ]);
+    // The header still shows while the puzzle is missing.
+    expect(wrapper.get('h1').text()).toBe('Mon 4 Jan');
+    expect(wrapper.get('.daily-heading').text()).toContain('Daily #29');
+    await card.get('button').trigger('click');
     await flushPromises();
     expect(wrapper.find('[data-piece-id="0"]').exists()).toBe(true);
   });
 
-  it('says when the first daily is still ahead and offers no Retry', async () => {
+  it.each([
+    ['TIMEOUT', 'It took too long on this device. Trying again usually works.'],
+    ['CANCELLED', 'You stopped it before it was ready.'],
+    ['WORKER_ERROR', 'Something went wrong while making it.'],
+  ])('explains a %s failure', async (code, body) => {
+    setClock(MONDAY);
+    vi.spyOn(requireClient(), 'generate').mockRejectedValueOnce(new EngineWorkerError(code, 'x'));
+
+    const { wrapper } = await mountAt('/');
+
+    expect(wrapper.get('[role="alert"]').text()).toContain(body);
+  });
+
+  it('words the failure for an archive date', async () => {
+    setClock(TUESDAY);
+    vi.spyOn(requireClient(), 'generate').mockRejectedValueOnce(new EngineWorkerError('X', 'x'));
+
+    const { wrapper } = await mountAt(`/daily/${MONDAY}`);
+
+    expect(wrapper.get('[role="alert"] h2').text()).toBe('This puzzle couldn’t be made');
+  });
+
+  it('shows the creating card in the page after 150 ms, and Cancel leads to the cancelled text', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    vi.setSystemTime(new Date(`${MONDAY}T12:00:00`));
+    const engineClient = requireClient();
+    let rejectGenerate: (error: Error) => void = () => undefined;
+    vi.spyOn(engineClient, 'generate').mockReturnValueOnce(
+      new Promise((_resolve, reject) => {
+        rejectGenerate = reject;
+      }),
+    );
+    vi.spyOn(engineClient, 'cancel').mockImplementation(() => {
+      rejectGenerate(new EngineWorkerError('CANCELLED', 'The call was cancelled.'));
+    });
+
+    const { wrapper } = await mountAt('/');
+    expect(wrapper.find('[role="status"]').exists()).toBe(false);
+    await vi.advanceTimersByTimeAsync(150);
+
+    const card = wrapper.get('[role="status"]');
+    expect(card.text()).toContain('Making today’s puzzle…');
+    expect(wrapper.text()).toContain('Big puzzles can take a few seconds on some phones.');
+    expect(wrapper.find('dialog').exists()).toBe(false);
+    expect(wrapper.get('h1').text()).toBe('Mon 4 Jan');
+    await card.get('button').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.find('[role="status"]').exists()).toBe(false);
+    expect(wrapper.get('[role="alert"]').text()).toContain('You stopped it before it was ready.');
+  });
+
+  it('shows the not-started page, with no date header and no Try again', async () => {
     setClock(BEFORE_EPOCH);
 
     const { wrapper } = await mountAt('/');
 
-    expect(wrapper.get('[role="alert"]').text()).toMatch(/first daily is on Mon 7 Dec/);
-    expect(
-      wrapper
-        .get('.daily-unavailable')
-        .findAll('button')
-        .map((button) => button.text()),
-    ).toEqual(['Play a random puzzle']);
+    expect(wrapper.get('h1').text()).toBe('The first daily is on its way');
+    expect(wrapper.text()).toContain('Daily puzzles start on Monday 7 December 2026.');
+    expect(wrapper.find('.daily-heading').exists()).toBe(false);
+    expect(wrapper.findAll('button').map((button) => button.text())).toEqual([
+      'Play a random puzzle',
+    ]);
   });
 
   it('shows the first-run card above the daily until it is dismissed', async () => {
@@ -217,6 +271,8 @@ describe('PlayView on the daily routes', () => {
 
     const { wrapper } = await mountAt('/');
     expect(wrapper.find('.first-run-card').exists()).toBe(true);
+    expect(wrapper.get('.first-run-card h2').text()).toBe('Learn the game in a minute');
+    expect(wrapper.get('.first-run-link').text()).toBe('Start tutorial');
     await wrapper.get('.first-run-dismiss').trigger('click');
 
     expect(wrapper.find('.first-run-card').exists()).toBe(false);
