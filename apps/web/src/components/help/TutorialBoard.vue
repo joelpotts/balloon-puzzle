@@ -216,6 +216,10 @@ h2 {
 }
 
 .tutorial-board {
+  /* Page margin, the tutorial card's padding and border, and this block's padding: the board sits
+     inside the card, so the default (page width) would be too wide and push the page sideways. */
+  --board-avail-w: calc(100vw - 2rem - 3.5rem);
+
   display: flex;
   justify-content: center;
   padding: 0.25rem 0.25rem 0.5rem;

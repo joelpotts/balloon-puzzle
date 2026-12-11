@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
@@ -97,6 +98,12 @@ test.describe('updates', () => {
       await expect(banner).toBeVisible();
       await expect(page.getByText('New version available —')).toBeVisible();
       expect(await page.evaluate(() => 'stillTheSamePage' in window)).toBe(true);
+      // The banner is announced politely and has no accessibility violations (BP-36).
+      await expect(
+        page.getByRole('status').filter({ hasText: 'New version available' }),
+      ).toHaveCount(1);
+      const scan = await new AxeBuilder({ page }).analyze();
+      expect(scan.violations).toEqual([]);
 
       await banner.click();
 

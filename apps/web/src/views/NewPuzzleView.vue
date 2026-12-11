@@ -23,6 +23,8 @@ const continueGame = findContinueGame();
 <style scoped>
 .new-puzzle-view {
   display: grid;
+  /* minmax(0, …) lets a wide child shrink instead of widening the page (WCAG 1.4.10 reflow). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
 }
 

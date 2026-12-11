@@ -50,6 +50,47 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
+// The other two themes get the same two baselines (BP-36); the balloons ones are above.
+for (const themeId of ['plain', 'bubblewrap']) {
+  for (const viewport of VIEWPORTS) {
+    test(`example board looks as expected in the ${themeId} theme at ${viewport.name}`, async ({
+      page,
+    }, testInfo) => {
+      test.skip(
+        testInfo.project.name !== 'desktop-chromium',
+        'baselines come from desktop-chromium',
+      );
+      await page.addInitScript((id) => {
+        localStorage.setItem(
+          'bp:v1:settings',
+          JSON.stringify({
+            themeId: id,
+            inputMode: 'tool',
+            sound: false,
+            reducedMotion: 'system',
+            showTimer: true,
+            showGrid: true,
+            pieceOutlines: false,
+            clueProgress: true,
+            lastSize: 6,
+            lastTier: 'easy',
+          }),
+        );
+      }, themeId);
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+
+      await page.goto(`/${EXAMPLE5}`);
+      await expect(page.locator('button.piece-view')).toHaveCount(14);
+
+      await expect(page).toHaveScreenshot(`example5-${themeId}-${viewport.name}.png`, {
+        animations: 'disabled',
+        maxDiffPixelRatio: 0.02,
+        mask: [page.locator('[role="timer"]')],
+      });
+    });
+  }
+}
+
 /** The smallest cell on the board: a 1×1 piece is one cell less its 2 px margins. */
 async function smallestCellPx(page: Page): Promise<number> {
   const sizes = await page

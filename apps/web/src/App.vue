@@ -2,7 +2,10 @@
 import LiveRegion from './components/LiveRegion.vue';
 import TopBar from './components/TopBar.vue';
 import UpdateBanner from './components/UpdateBanner.vue';
+import { useMotionAttribute } from './composables/useMotionAttribute';
 import ThemeProvider from './themes/ThemeProvider.vue';
+
+useMotionAttribute();
 </script>
 
 <template>
