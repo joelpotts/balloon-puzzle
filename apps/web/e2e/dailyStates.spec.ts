@@ -64,8 +64,10 @@ test.describe('daily: creating', () => {
 
     const card = page.getByRole('status').filter({ hasText: 'Making today’s puzzle…' });
     await expect(card).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Mon 4 Jan', level: 1 })).toBeVisible();
-    await expect(page.getByText('Daily #29')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /^(Mon|Monday) 4 Jan$/, level: 1 }),
+    ).toBeVisible();
+    await expect(page.getByText('Daily #29').first()).toBeVisible();
     await expect(page.getByText('6×6 · Easy')).toBeVisible();
     await expect(
       page.getByText('Big puzzles can take a few seconds on some phones.'),
@@ -127,7 +129,9 @@ test.describe('daily: couldn’t be made', () => {
     await expect(
       alert.getByRole('button', { name: 'Play a random puzzle 6×6 · Easy, your last choice' }),
     ).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Mon 4 Jan', level: 1 })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /^(Mon|Monday) 4 Jan$/, level: 1 }),
+    ).toBeVisible();
   });
 
   test('looks as designed at 390×844 and has no accessibility violations', async ({

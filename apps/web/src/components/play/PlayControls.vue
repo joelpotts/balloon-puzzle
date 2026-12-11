@@ -168,7 +168,7 @@ function handleConfirmReset(): void {
       </UiButton>
       <UiButton
         class="action"
-        aria-label="Check for mistakes"
+        :aria-label="desktop ? undefined : 'Check for mistakes'"
         aria-keyshortcuts="C"
         :disabled="!canAssist"
         @click="emit('check')"

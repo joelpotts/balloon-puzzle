@@ -624,6 +624,7 @@ watch(tool, (next) => {
 
 .keys-link {
   justify-self: start;
+  color: var(--color-ink);
   font-weight: 700;
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;

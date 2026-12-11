@@ -47,9 +47,19 @@ From 1024 px wide, lay the play screen out in two columns as designed, and make 
 - Icons: `PlayIcon`/`playIcons.ts` has `hint`, `close`, `arrow`, `screen`, `warning` and the control icons.
 
 ## Acceptance criteria
-- [ ] At 1280×820 the layout matches the desktop board; at 1023 px it falls back to the phone layout (E2E screenshots).
-- [ ] The status card shows the focused piece while arrow-keying, and is `aria-hidden` (unit test).
-- [ ] Shortcut hints show `⌘` on macOS and `Ctrl` elsewhere (unit test of the helper).
-- [ ] `clueShortText` covers all four statuses (unit test); the clue list is open on desktop and collapsed on phone.
-- [ ] Keyboard-only solve E2E passes at desktop size.
-- [ ] `pnpm lint && pnpm typecheck && pnpm test` and `pnpm --filter @game/web e2e` green.
+- [x] At 1280×820 the layout matches the desktop board; at 1023 px it falls back to the phone layout (E2E screenshots: `e2e/playDesktop.spec.ts`).
+- [x] The status card shows the focused piece while arrow-keying, and is `aria-hidden` (unit tests: `StatusCard.test.ts`, `PlayView.desktop.test.ts`).
+- [x] Shortcut hints show `⌘` on macOS and `Ctrl` elsewhere (unit tests: `a11y/platform.test.ts`, `PlayControls.test.ts`).
+- [x] `clueShortText` covers all four statuses (unit test); the clue list is open on desktop and collapsed on phone (`PlayView.desktop.test.ts`, `PlayView.screen.test.ts`).
+- [x] Keyboard-only solve E2E passes at desktop size (`keyboard.spec.ts` and `playDesktop.spec.ts`).
+- [x] `pnpm lint && pnpm typecheck && pnpm test` and `pnpm --filter @game/web e2e` green.
+
+## As built in BP-50
+- **Breakpoint:** `useIsDesktop()` (`composables/useMediaQuery.ts`, query `(min-width: 64rem)`) decides in JS, and `PlayView` puts `play--split` on the section. No CSS media query repeats it, so markup and layout cannot disagree. `.play-fold` becomes `display: contents` and its children join a grid on `.play--split`: the board spans every row in column 1, the rest sit in column 2.
+- **Heading:** `play/PlayTitle.vue` (label line plus `h1`) is shared by `PlayHeader` and `DailyHeading`. On desktop the label is the meta line (`playMeta()`, with a spoken variant that says "harder half") and the `h1` is `formatWeekdayDate` ("Thursday 10 Dec", as in the design). `formatLongDate` ("Monday 7 December 2026") would not fit the 44 px heading, so it is not used. The chips are not shown on desktop; the meta line replaces them. `DailyHeading` follows, so the heading does not jump when the board arrives.
+- **Status card:** `play/StatusCard.vue`, `aria-hidden`, replaces `StatusLine` on desktop. "Focused:" shows only for keyboard focus (`composables/useFocusedPiece.ts`, `:focus-visible`), so a mouse click leaves the move's announcement on the card. It stays empty while the hint card is open (the card says it already). The slot keeps two lines of height so the controls do not move.
+- **Controls:** `PlayControls` has `desktop` and `isApple` props. On desktop it drops the icons, adds `kbd` key caps (`aria-hidden`, from `a11y/platform.ts`) and the "Click to" label with its help text. Check's `aria-label` ("Check for mistakes") is dropped on desktop: it no longer contained the visible text (axe `label-content-name-mismatch`).
+- **Hint:** `HintSheet` has a `card` prop: in the page flow, all corners rounded, no `resize` reports. `PlayView` renders it after the controls in the DOM (the phone sheet is `position: fixed`, so nothing moves there).
+- **Clue list:** `ClueList` has a `visible` prop: Rows and Columns `ol`s in short text (`clueShortStatus`), each `li` named by the full `clueLabel`. The phone list and its keyboard navigation are unchanged. The "Keyboard shortcuts" button stays in the phone `<details>`; desktop has the `#/help#keys` link under it.
+- **Win sheet:** not centred on desktop. It stays the docked bottom sheet (max 40 rem), which is already horizontally centred on the page.
+- **Tests:** happy-dom is 1024 px wide, so `mountPlayView` (`views/testHelpers.ts`) now stubs `matchMedia` and mounts a phone unless `{ desktop: true }`. The board baselines in `theme.spec.ts` use a 1000×900 viewport, so they stay phone-layout images. `DAILY_HEADING` accepts the long weekday.
