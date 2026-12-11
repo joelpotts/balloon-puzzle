@@ -53,6 +53,83 @@ test.describe('axe on states no other spec scans', () => {
   });
 });
 
+const SETTINGS_KEY = 'bp:v1:settings';
+
+/** Stores settings with the given Reduce motion value before the app starts. */
+async function startWithReducedMotionSetting(page: Page, reducedMotion: string): Promise<void> {
+  await page.addInitScript(
+    ([key, value]) => {
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          themeId: 'balloons',
+          inputMode: 'tool',
+          sound: false,
+          reducedMotion: value,
+          showTimer: true,
+          showGrid: true,
+          pieceOutlines: false,
+          clueProgress: true,
+          lastSize: 6,
+          lastTier: 'easy',
+        }),
+      );
+    },
+    [SETTINGS_KEY, reducedMotion],
+  );
+}
+
+/** Adds an endless one-second spinner like the app's own loaders and reports how it would run. */
+async function endlessAnimationAsPlayed(page: Page): Promise<{ duration: string; count: string }> {
+  await page.addStyleTag({
+    content:
+      '@keyframes probe { to { transform: rotate(1turn); } } #probe { animation: probe 1s linear infinite; }',
+  });
+  return page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.id = 'probe';
+    document.body.append(probe);
+    const style = getComputedStyle(probe);
+    return { duration: style.animationDuration, count: style.animationIterationCount };
+  });
+}
+
+test.describe('Reduce motion setting', () => {
+  test('"on" stops endless CSS animations without an operating-system preference', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await startWithReducedMotionSetting(page, 'on');
+    await open(page, '/#/');
+
+    const played = await endlessAnimationAsPlayed(page);
+
+    expect(played.count).toBe('1');
+  });
+
+  test('"off" lets them run even when the operating system asks for less motion', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await startWithReducedMotionSetting(page, 'off');
+    await open(page, '/#/');
+
+    const played = await endlessAnimationAsPlayed(page);
+
+    expect(played).toEqual({ duration: '1s', count: 'infinite' });
+  });
+
+  test('"system" follows the operating system', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await startWithReducedMotionSetting(page, 'system');
+    await open(page, '/#/');
+
+    const played = await endlessAnimationAsPlayed(page);
+
+    expect(played.count).toBe('1');
+  });
+});
+
 test.describe('reflow and target size', () => {
   for (const route of ROUTES) {
     test(`${route} does not scroll sideways at 320 px wide`, async ({ page }) => {
