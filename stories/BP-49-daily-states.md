@@ -59,6 +59,13 @@ Show each non-playing state of the daily as designed, inside the page rather tha
 - `FirstRunCard` was restyled only; its content and behaviour are unchanged.
 - The loading and failure states still use the old plain paragraphs and `h1`. The daily `h1` is now the short date ("Thu 10 Dec"); E2E tests match it with `DAILY_HEADING` in `e2e/support/dailyExpectations.ts`, which also accepts "Daily puzzle" while loading.
 
+### As built in BP-51 and BP-53 (read before starting)
+- `GeneratingOverlay` now takes optional `title` and `indicator` (`'spinner'` default, or `'bar'`, the striped indeterminate bar) props, and its Cancel is a `UiButton`. Reuse the bar's look for the in-page creating card rather than drawing a second one; New puzzle and the tutorial keep the modal.
+- Help deep links work: `#/help#tutorial` scrolls to the tutorial and focuses its heading (`help/jumpToSection.ts`, reading `route.hash`). `FirstRunCard` still links to `/help` and an E2E asserts that `href`; change both to the tutorial deep link.
+- Theme illustrations: `themes/types.ts` gained an optional `StreakIllustration` (BP-52). Add `illustrations.creating` the same optional way; themes without it draw nothing.
+- `tierLabel` is exported from `daily/formatDaily.ts` (BP-51); use it for the "{N}×{N} · {Tier}, your last choice" subtitle.
+- Icons: `PlayIcon`/`playIcons.ts` has `arrow`, `screen` and `warning`.
+
 ## Acceptance criteria
 - [ ] Each state matches its frame at 390×844 (E2E screenshots: mocked slow generation, a forced failure, the first visit, and a date before `DAILY_EPOCH`).
 - [ ] `useDailyPuzzle` exposes the failure reason; unit tests for timeout, cancel and error.

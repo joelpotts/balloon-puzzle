@@ -44,6 +44,11 @@ All titles and bodies above go into `src/hints/hintSheetText.ts`, using theme st
 - Toasts are `UiToast`, driven by the hint/share `notice`, inside an `aria-hidden` wrapper (the announcer already speaks them). `.play-fold` sets `--toast-bottom` to 11 rem (tool row shown) or 7.5 rem (cycle mode); raise it while the sheet is open. The auto-dismiss timers live in `useHints` (4 s) and `useShare` (2 s), not in `UiToast`'s `durationMs`.
 - The play screen's parts are in `components/play/` (`PlayHeader`, `PlayChips`, `AnalysisNote`, `StatusLine`, `PlayControls`, `PlayIcon`/`playIcons.ts`). Heights come from `useRemainingHeight` (`--play-fold-h`) and the `.board-area` size container (`--board-avail-h`).
 
+### As built in BP-45, BP-51 and BP-53 (read before starting)
+- `HintBanner.vue` is now the **only** user of the legacy tokens `--accent`, `--page-bg` and `--page-fg`. When you remove it, also remove those tokens from `src/styles/tokens.css` and the `'--accent'` entries in the themes' `index.ts` (grep first to confirm nothing else uses them).
+- Icons: `PlayIcon`/`playIcons.ts` now also has `arrow`, `screen` and `warning` (BP-51). Add a bulb icon there if you need one.
+- `BoardView` on the play screen gets `showGrid` and `outlined` from the settings store (BP-45).
+
 ## Acceptance criteria
 - [ ] The four outcomes render with the titles and actions above (component tests).
 - [ ] The apply label follows the step's decisions (unit test).
