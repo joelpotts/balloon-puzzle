@@ -4,10 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { themeGlobal } from '../components/board/testHelpers';
 import { SETTINGS_KEY } from '../persistence/storage';
+import { initInstallPrompt, resetInstallPrompt } from '../pwa/installPrompt';
+import type { InstallEnvironment } from '../pwa/installPrompt';
 import { useSettingsStore } from '../stores/settingsStore';
 import SettingsView from './SettingsView.vue';
 
 enableAutoUnmount(afterEach);
+afterEach(resetInstallPrompt);
 
 const reload = vi.fn();
 
@@ -127,5 +130,85 @@ describe('SettingsView', () => {
     expect(localStorage.getItem('bp:v1:game:abc')).not.toBeNull();
     expect(wrapper.find('dialog').exists()).toBe(false);
     expect(reload).not.toHaveBeenCalled();
+  });
+});
+
+describe('SettingsView install card', () => {
+  const FIREFOX = 'Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0';
+  const IPHONE =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
+  const MAC_SAFARI =
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15';
+
+  function startInstall(userAgent: string, standalone = false): EventTarget {
+    const target = new EventTarget();
+    const env: InstallEnvironment = {
+      target,
+      matchMedia: () => ({ matches: standalone }),
+      navigatorStandalone: undefined,
+      userAgentInfo: { userAgent, maxTouchPoints: 0 },
+    };
+    initInstallPrompt(env);
+    return target;
+  }
+
+  function installHeading(wrapper: Awaited<ReturnType<typeof mountView>>) {
+    return wrapper.findAll('h2').find((heading) => heading.text() === 'Install the app');
+  }
+
+  it('sits directly above Your data, named by its heading', async () => {
+    startInstall(FIREFOX);
+    const wrapper = await mountView();
+
+    const headings = wrapper.findAll('h2').map((heading) => heading.text());
+    expect(headings.indexOf('Install the app')).toBe(headings.indexOf('Your data') - 1);
+    const section = wrapper.get('[aria-labelledby="settings-install-h"]');
+    expect(section.text()).toContain(
+      'Play offline and open it from your home screen, like any other app.',
+    );
+  });
+
+  it('offers an Install button that prompts when the browser allows it', async () => {
+    const target = startInstall(FIREFOX);
+    const prompt = vi.fn(() => Promise.resolve());
+    target.dispatchEvent(
+      Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+        prompt,
+        userChoice: Promise.resolve({ outcome: 'accepted' }),
+      }),
+    );
+    const wrapper = await mountView();
+
+    const install = wrapper.findAll('button').find((button) => button.text() === 'Install');
+    await install?.trigger('click');
+    await flushPromises();
+
+    expect(prompt).toHaveBeenCalledOnce();
+    // The event is single-use, so the card falls back to the instructions afterwards.
+    expect(wrapper.findAll('button').some((button) => button.text() === 'Install')).toBe(false);
+  });
+
+  it.each([
+    ['iPhone', IPHONE, 'In Safari, tap Share, then Add to Home Screen.'],
+    ['Safari on a Mac', MAC_SAFARI, 'In Safari, choose File, then Add to Dock.'],
+    [
+      'Firefox',
+      FIREFOX,
+      "Use your browser's menu to install this app. In Chrome or Edge, look for Install in the address bar or menu.",
+    ],
+  ])('shows the instructions for %s when there is no prompt', async (_name, agent, text) => {
+    startInstall(agent);
+    const wrapper = await mountView();
+
+    expect(wrapper.get('[aria-labelledby="settings-install-h"]').text()).toContain(text);
+    expect(wrapper.findAll('button').some((button) => button.text() === 'Install')).toBe(false);
+  });
+
+  it('is hidden when the app already runs installed', async () => {
+    startInstall(FIREFOX, true);
+    const wrapper = await mountView();
+
+    expect(installHeading(wrapper)).toBeUndefined();
+    expect(wrapper.text()).not.toContain('home screen');
   });
 });

@@ -11,11 +11,20 @@ import UiChoiceGroup from '../components/ui/UiChoiceGroup.vue';
 import UiSwitch from '../components/ui/UiSwitch.vue';
 import { useTheme } from '../composables/useTheme';
 import { clearAll } from '../persistence/storage';
+import { InstallHelpKind, useInstallPrompt } from '../pwa/installPrompt';
 import { useSettingsStore } from '../stores/settingsStore';
 import type { InputMode, ReducedMotion } from '../stores/settingsStore';
 
 const { settings } = useSettingsStore();
 const { strings } = useTheme();
+const { canPrompt, isInstalled, helpKind, promptInstall } = useInstallPrompt();
+
+const INSTALL_HELP_TEXT: Readonly<Record<InstallHelpKind, string>> = {
+  [InstallHelpKind.Ios]: 'In Safari, tap Share, then Add to Home Screen.',
+  [InstallHelpKind.MacSafari]: 'In Safari, choose File, then Add to Dock.',
+  [InstallHelpKind.Browser]:
+    "Use your browser's menu to install this app. In Chrome or Edge, look for Install in the address bar or menu.",
+};
 
 const REDUCED_MOTION_OPTIONS: readonly ChoiceOption<ReducedMotion>[] = [
   { value: 'system', label: 'Like device' },
@@ -130,6 +139,29 @@ function handleClearAll(): void {
         v-model="settings.showTimer"
         label="Show timer"
       />
+    </UiCard>
+
+    <UiCard
+      v-if="!isInstalled"
+      labelledBy="settings-install-h"
+    >
+      <template #heading>
+        <h2 id="settings-install-h">Install the app</h2>
+      </template>
+      <p class="note">Play offline and open it from your home screen, like any other app.</p>
+      <UiButton
+        v-if="canPrompt"
+        variant="primary"
+        @click="promptInstall"
+      >
+        Install
+      </UiButton>
+      <p
+        v-else
+        class="note"
+      >
+        {{ INSTALL_HELP_TEXT[helpKind] }}
+      </p>
     </UiCard>
 
     <section aria-labelledby="settings-data-h">
