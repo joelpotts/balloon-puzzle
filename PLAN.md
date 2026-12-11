@@ -703,7 +703,7 @@ App
 │  ├─ RulesSection         (our own wording; never copied from Nikoli)
 │  ├─ TutorialBoard        (interactive 4×4, original puzzle)
 │  └─ CreditsSection       (Tilepaint / Nikoli attribution, §13.3)
-└─ SettingsView            (theme, input mode, sound, reduced motion, show timer, clear data)
+└─ SettingsView            (top to bottom: title; Theme `ThemeChoice` with per-theme piece previews and the theme's words; Board card with Grid lines and "{Piece} borders" switches and a live `BoardPreview` (tutorial 4×4, locked, inert, `aria-hidden`); "Tapping a {piece}" input mode; Reduce motion (Like device / On / Off); Sound and timer switches; Your data with the Clear all data confirm)
 ```
 
 ### 6.3 State (Pinia stores)
@@ -714,7 +714,7 @@ App
   - Actions: `load`, `act(piece, action)`, `undo`, `redo`, `reset`, `check`, `hint`.
   - Every mutation goes through engine functions (`applyBatch`, `pushBatch`, …). The store adds no game logic.
 - **`useDailyStore`**: the `results` map from date to `DailyResult`, and getters `currentStreak`, `maxStreak`, `todayResult`.
-- **`useSettingsStore`**: `themeId`, `inputMode` (`'tool' | 'cycle'`), `sound`, `reducedMotion` (`'system'|'on'|'off'`), `showTimer`.
+- **`useSettingsStore`**: `themeId`, `inputMode` (`'tool' | 'cycle'`), `sound`, `reducedMotion` (`'system'|'on'|'off'`), `showTimer`, `showGrid` (default `true`), `pieceOutlines` (default `false`; both are passed to every `BoardView`), plus `lastSize` and `lastTier`. Fields added after the first release are optional in saved settings and get their defaults; a corrupt value makes the whole saved object fall back to the defaults, and loading never throws.
 
 **Win:** when `isSolved` becomes true, stop the timer, set `completedAt`, record the daily result if relevant, and play the theme's win animation. **Reset** is pushed to the history as one compound entry so that it can be undone. The engine history works in batches (`MoveBatch`), so one reset or one drag-paint stroke undoes in one step.
 

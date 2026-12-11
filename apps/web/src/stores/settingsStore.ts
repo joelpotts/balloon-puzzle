@@ -17,6 +17,10 @@ export interface Settings {
   sound: boolean;
   reducedMotion: ReducedMotion;
   showTimer: boolean;
+  /** Faint grid lines across the board. */
+  showGrid: boolean;
+  /** A dark outline round every standing piece. */
+  pieceOutlines: boolean;
   /** Size last chosen on the New puzzle panel. */
   lastSize: number;
   /** Difficulty last chosen on the New puzzle panel. */
@@ -46,12 +50,15 @@ export const DEFAULT_SETTINGS: Settings = {
   sound: false,
   reducedMotion: 'system',
   showTimer: true,
+  showGrid: true,
+  pieceOutlines: false,
   lastSize: 6,
   lastTier: 'easy',
 };
 
 /** The stored shape: settings added after the first release may be missing and get defaults. */
-type StoredSettings = Omit<Settings, 'lastSize' | 'lastTier'> & Partial<Settings>;
+type StoredSettings = Omit<Settings, 'showGrid' | 'pieceOutlines' | 'lastSize' | 'lastTier'> &
+  Partial<Settings>;
 
 function isSettings(value: unknown): value is StoredSettings {
   if (typeof value !== 'object' || value === null) {
@@ -66,6 +73,8 @@ function isSettings(value: unknown): value is StoredSettings {
       candidate.reducedMotion === 'on' ||
       candidate.reducedMotion === 'off') &&
     typeof candidate.showTimer === 'boolean' &&
+    (candidate.showGrid === undefined || typeof candidate.showGrid === 'boolean') &&
+    (candidate.pieceOutlines === undefined || typeof candidate.pieceOutlines === 'boolean') &&
     (candidate.lastSize === undefined || isSize(candidate.lastSize)) &&
     (candidate.lastTier === undefined || isTier(candidate.lastTier))
   );

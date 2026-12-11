@@ -1,25 +1,55 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
+import BoardPreview from '../components/settings/BoardPreview.vue';
+import ThemeChoice from '../components/settings/ThemeChoice.vue';
 import ModalDialog from '../components/ModalDialog.vue';
+import type { ChoiceOption } from '../components/ui/choiceOption';
+import UiButton from '../components/ui/UiButton.vue';
+import UiCard from '../components/ui/UiCard.vue';
+import UiChoiceGroup from '../components/ui/UiChoiceGroup.vue';
+import UiSwitch from '../components/ui/UiSwitch.vue';
+import { useTheme } from '../composables/useTheme';
 import { clearAll } from '../persistence/storage';
 import { useSettingsStore } from '../stores/settingsStore';
 import type { InputMode, ReducedMotion } from '../stores/settingsStore';
-import { THEME_OPTIONS } from '../themes/registry';
 
 const { settings } = useSettingsStore();
+const { strings } = useTheme();
 
-const INPUT_MODES: readonly { value: InputMode; label: string }[] = [
-  { value: 'tool', label: 'Tool and long-press' },
-  { value: 'cycle', label: 'Tap cycles' },
-];
-const REDUCED_MOTION_OPTIONS: readonly { value: ReducedMotion; label: string }[] = [
-  { value: 'system', label: 'Follow system' },
+const REDUCED_MOTION_OPTIONS: readonly ChoiceOption<ReducedMotion>[] = [
+  { value: 'system', label: 'Like device' },
   { value: 'on', label: 'On' },
   { value: 'off', label: 'Off' },
 ];
 
+const inputModeOptions = computed<readonly ChoiceOption<InputMode>[]>(() => [
+  {
+    value: 'tool',
+    label: 'Tool and long-press',
+    description: 'A tap uses the tool you picked. A long-press does the other action.',
+  },
+  {
+    value: 'cycle',
+    label: 'Tap cycles',
+    description: `Each tap goes: standing, ${strings.value.removed}, ${strings.value.kept}, then back.`,
+  },
+]);
+
+const themeWords = computed(
+  () => `${strings.value.piece}, ${strings.value.remove}, ${strings.value.keep}`,
+);
+const bordersLabel = computed(() => `${capitalize(strings.value.piece)} borders`);
+const bordersDescription = computed(
+  () => `Draw a dark outline round every ${strings.value.piece}.`,
+);
+const inputHeading = computed(() => `Tapping a ${strings.value.piece}`);
+
 const isClearDialogOpen = ref(false);
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 function handleClearAll(): void {
   clearAll();
@@ -28,81 +58,101 @@ function handleClearAll(): void {
 </script>
 
 <template>
-  <section class="settings-view">
+  <div class="settings-view">
     <h1>Settings</h1>
+    <p class="intro">Changes save straight away.</p>
 
-    <div class="setting">
-      <label for="setting-theme">Theme</label>
-      <select
-        id="setting-theme"
+    <section aria-labelledby="settings-theme-h">
+      <h2 id="settings-theme-h">Theme</h2>
+      <ThemeChoice
         v-model="settings.themeId"
-      >
-        <option
-          v-for="option in THEME_OPTIONS"
-          :key="option.id"
-          :value="option.id"
-        >
-          {{ option.label }}
-        </option>
-      </select>
-    </div>
-
-    <fieldset class="setting">
-      <legend>Input mode</legend>
-      <label
-        v-for="mode in INPUT_MODES"
-        :key="mode.value"
-      >
-        <input
-          v-model="settings.inputMode"
-          type="radio"
-          name="setting-input-mode"
-          :value="mode.value"
-        />
-        {{ mode.label }}
-      </label>
-    </fieldset>
-
-    <fieldset class="setting">
-      <legend>Reduced motion</legend>
-      <label
-        v-for="option in REDUCED_MOTION_OPTIONS"
-        :key="option.value"
-      >
-        <input
-          v-model="settings.reducedMotion"
-          type="radio"
-          name="setting-reduced-motion"
-          :value="option.value"
-        />
-        {{ option.label }}
-      </label>
-    </fieldset>
-
-    <label class="setting-toggle">
-      <input
-        v-model="settings.sound"
-        type="checkbox"
+        labelledBy="settings-theme-h"
       />
-      Sound
-    </label>
+      <p class="note">Words change too: {{ themeWords }}.</p>
+    </section>
 
-    <label class="setting-toggle">
-      <input
+    <UiCard labelledBy="settings-board-h">
+      <template #heading>
+        <h2 id="settings-board-h">Board</h2>
+      </template>
+      <div class="switch-row">
+        <UiSwitch
+          v-model="settings.showGrid"
+          label="Grid lines"
+          description="Show the lines between squares."
+        />
+      </div>
+      <UiSwitch
+        v-model="settings.pieceOutlines"
+        :label="bordersLabel"
+        :description="bordersDescription"
+      />
+      <BoardPreview
+        :showGrid="settings.showGrid"
+        :outlined="settings.pieceOutlines"
+      />
+    </UiCard>
+
+    <section aria-labelledby="settings-input-h">
+      <h2 id="settings-input-h">{{ inputHeading }}</h2>
+      <UiChoiceGroup
+        v-model="settings.inputMode"
+        :options="inputModeOptions"
+        labelledBy="settings-input-h"
+        :columns="1"
+      />
+    </section>
+
+    <section aria-labelledby="settings-motion-h">
+      <h2 id="settings-motion-h">Reduce motion</h2>
+      <UiChoiceGroup
+        v-model="settings.reducedMotion"
+        :options="REDUCED_MOTION_OPTIONS"
+        labelledBy="settings-motion-h"
+        :columns="3"
+      />
+    </section>
+
+    <UiCard labelledBy="settings-sound-h">
+      <h2
+        id="settings-sound-h"
+        class="visually-hidden"
+      >
+        Sound and timer
+      </h2>
+      <div class="switch-row">
+        <UiSwitch
+          v-model="settings.sound"
+          label="Sound"
+        />
+      </div>
+      <UiSwitch
         v-model="settings.showTimer"
-        type="checkbox"
+        label="Show timer"
       />
-      Show timer
-    </label>
+    </UiCard>
 
-    <div class="setting">
-      <button
-        type="button"
-        @click="isClearDialogOpen = true"
-      >
+    <section aria-labelledby="settings-data-h">
+      <h2 id="settings-data-h">Your data</h2>
+      <p class="note">Everything stays on this device. Nothing is sent anywhere.</p>
+      <UiButton @click="isClearDialogOpen = true">
+        <template #icon>
+          <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+          </svg>
+        </template>
         Clear all data
-      </button>
-    </div>
+      </UiButton>
+    </section>
 
     <ModalDialog
       v-if="isClearDialogOpen"
@@ -116,73 +166,63 @@ function handleClearAll(): void {
         Clear all data?
       </h2>
       <p>
-        This deletes your saved progress, daily results and streaks, and your settings. It cannot be
-        undone.
+        This deletes your saved games, daily results, streaks and settings. It can't be undone. The
+        app then starts fresh.
       </p>
       <div class="dialog-actions">
-        <button
-          type="button"
+        <UiButton @click="isClearDialogOpen = false">Cancel</UiButton>
+        <UiButton
+          variant="ink"
           @click="handleClearAll"
         >
-          Clear all data
-        </button>
-        <button
-          type="button"
-          @click="isClearDialogOpen = false"
-        >
-          Cancel
-        </button>
+          Clear everything
+        </UiButton>
       </div>
     </ModalDialog>
-  </section>
+  </div>
 </template>
 
 <style scoped>
 .settings-view {
-  display: grid;
-  gap: 1rem;
-  justify-items: start;
-}
-
-h1,
-h2 {
-  margin: 0;
-}
-
-h2 {
-  margin-bottom: 0.5rem;
-}
-
-.setting {
-  display: grid;
-  gap: 0.25rem;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-legend {
-  padding: 0;
-  font-weight: 700;
-}
-
-.setting-toggle,
-fieldset label {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 40rem;
+  margin: 0 auto;
 }
 
-select,
-button {
-  min-height: 2.75rem;
-  padding: 0 1rem;
+h1 {
+  margin: 0;
+  font-size: var(--text-page-title);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+h2 {
+  margin: 0 0 0.625rem;
+  font-size: var(--text-section);
+}
+
+.intro {
+  margin: -1rem 0 0;
+}
+
+.note {
+  margin: 0.5rem 0 0.75rem;
+  font-size: 0.9375rem;
+}
+
+section > .note:last-child {
+  margin-bottom: 0;
+}
+
+.switch-row {
+  border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 20%, transparent);
 }
 
 .dialog-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.75rem;
 }
 </style>

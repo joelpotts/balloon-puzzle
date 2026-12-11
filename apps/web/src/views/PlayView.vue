@@ -336,6 +336,8 @@ watch(
             :mistakes="shownMistakes"
             :touchTool="touchTool"
             dragPaint
+            :showGrid="settings.showGrid"
+            :outlined="settings.pieceOutlines"
             @pieceAction="handlePieceAction"
             @strokeStart="game.strokeBegin"
             @strokeOver="game.strokeOver"

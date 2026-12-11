@@ -33,6 +33,34 @@ describe('useSettingsStore', () => {
     expect([lastSize, lastTier]).toEqual([6, 'easy']);
   });
 
+  it('fills in the board display settings for settings saved without them', () => {
+    const { showGrid, pieceOutlines, ...older } = DEFAULT_SETTINGS;
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...older, sound: true }));
+
+    expect(useSettingsStore().settings).toEqual({ ...DEFAULT_SETTINGS, sound: true });
+    expect([showGrid, pieceOutlines]).toEqual([true, false]);
+  });
+
+  it('keeps stored board display settings', () => {
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({ ...DEFAULT_SETTINGS, showGrid: false, pieceOutlines: true }),
+    );
+
+    const { settings } = useSettingsStore();
+
+    expect([settings.showGrid, settings.pieceOutlines]).toEqual([false, true]);
+  });
+
+  it.each([{ showGrid: 'no' }, { pieceOutlines: 1 }])(
+    'falls back to the defaults for a corrupt board display setting %j',
+    (corrupt) => {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...DEFAULT_SETTINGS, ...corrupt }));
+
+      expect(useSettingsStore().settings).toEqual(DEFAULT_SETTINGS);
+    },
+  );
+
   it('falls back to the defaults when the stored size is out of range', () => {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...DEFAULT_SETTINGS, lastSize: 99 }));
 

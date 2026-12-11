@@ -188,7 +188,7 @@ test.describe('sharing a daily result', () => {
   test('the bubble wrap theme shares its own glyphs', async ({ page }) => {
     await setClock(page, `${MONDAY}T12:00:00`);
     await page.goto('/#/settings');
-    await page.getByLabel('Theme').selectOption('bubblewrap');
+    await page.getByRole('radio', { name: 'Bubble wrap' }).click();
     await openDailyBoard(page, '/#/');
     await solveDaily(page, MONDAY, false);
 
