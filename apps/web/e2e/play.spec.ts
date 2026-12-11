@@ -54,6 +54,35 @@ test.describe('playing the example', () => {
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'New puzzle' })).toBeVisible();
     await expect(dialog.getByRole('button', { name: "Today's daily" })).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: 'Solved!' })).toBeFocused();
+    await expect(dialog.getByText('5×5 · Medium')).toBeVisible();
+    await expect(dialog.getByText('Time')).toBeVisible();
+    await expect(dialog.getByText('Hints')).toBeVisible();
+    await expect(dialog.getByText('Checks')).toBeVisible();
+    await expect(dialog.getByRole('list', { name: 'This week' })).toHaveCount(0);
+  });
+
+  test('the share toast shows and is announced inside the win sheet', async ({
+    page,
+    context,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'desktop-chromium',
+      'clipboard permissions are granted for desktop Chromium only',
+    );
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+    });
+    await page.goto(EXAMPLE5);
+    for (const pieceId of WINNING_PIECES) {
+      await activate(page, pieceId, Boolean(testInfo.project.use.hasTouch));
+    }
+    const dialog = page.getByRole('dialog', { name: /solved/i });
+
+    await dialog.getByRole('button', { name: 'Share puzzle' }).click();
+
+    await expect(dialog.getByRole('status')).toHaveText('Link copied!');
   });
 
   test('the board is locked and undo is disabled after the win', async ({ page }, testInfo) => {
@@ -62,12 +91,29 @@ test.describe('playing the example', () => {
       await activate(page, pieceId, Boolean(testInfo.project.use.hasTouch));
     }
 
-    await page.getByRole('button', { name: 'View board' }).click();
+    await page.getByRole('button', { name: 'Look at the solved board' }).click();
 
-    await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+    // The controls give way to the solved bar, so there is nothing left to undo.
+    await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0);
+    await expect(page.getByText(/^Solved in \d+:\d{2}$/)).toBeVisible();
     // B stays in the solution, so the win leaves it undecided.
     await piece(page, 1).click({ force: true });
     await expect(piece(page, 1)).toHaveAccessibleName(/undecided/);
+  });
+
+  test('a finished puzzle opens on the solved bar, without the win sheet', async ({
+    page,
+  }, testInfo) => {
+    await page.goto(EXAMPLE5);
+    for (const pieceId of WINNING_PIECES) {
+      await activate(page, pieceId, Boolean(testInfo.project.use.hasTouch));
+    }
+    await expect(page.getByRole('dialog', { name: /solved/i })).toBeVisible();
+
+    await page.reload();
+
+    await expect(page.getByText(/^Solved in \d+:\d{2}$/)).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
   test('marks are restored after a reload in the middle of a solve', async ({ page }, testInfo) => {
