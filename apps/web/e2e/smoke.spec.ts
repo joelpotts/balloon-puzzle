@@ -10,7 +10,7 @@ const ROUTES = [
   { path: '#/new', heading: 'New puzzle' },
   { path: '#/p/AQUFEBEAGACANCFCNDIt', heading: /^5×5$/ },
   { path: '#/stats', heading: 'Stats' },
-  { path: '#/help', heading: 'Help' },
+  { path: '#/help', heading: 'How to play' },
   { path: '#/settings', heading: 'Settings' },
 ];
 

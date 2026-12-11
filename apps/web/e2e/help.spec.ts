@@ -54,7 +54,7 @@ async function completeTutorial(page: Page, isMobile: boolean): Promise<void> {
   const done = tutorialStep(page).getByText("You've got it!");
   for (let step = 0; step < MAX_TUTORIAL_STEPS && !(await done.isVisible()); step++) {
     const prompt = (await tutorialStep(page).textContent()) ?? '';
-    const isKeep = /Mark the highlighted .* as /.test(prompt);
+    const isKeep = /Mark the .* as kept/.test(prompt);
     // Read the ids first: each move shrinks what is highlighted.
     const pieceIds = await highlightedPieces(page).evaluateAll((pieces) =>
       pieces.map((piece) => piece.getAttribute('data-piece-id')),
@@ -70,17 +70,68 @@ test.describe('Help', () => {
   test('lists the rules, the shortcuts and the credits', async ({ page }) => {
     await page.goto('/#/help');
 
+    await expect(page.getByRole('heading', { name: 'How to play' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Rules' })).toBeVisible();
+    await expect(page.locator('#rules ol li')).toHaveCount(6);
+    await expect(page.getByText('Keyboard shortcuts', { exact: true })).toBeVisible();
+    await expect(page.locator('#keys details')).not.toHaveAttribute('open', '');
     await expect(page.getByRole('heading', { name: 'Credits' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'About this app' })).toBeVisible();
     await expect(page.getByText('The puzzles are not made by AI')).toBeVisible();
-    await expect(page.getByText('how many of its squares must still be covered')).toBeVisible();
+    await expect(page.getByText('how many of its squares should still have')).toBeVisible();
     await expect(
       page.getByText('Balloons is not affiliated with or endorsed by Nikoli.'),
     ).toBeVisible();
     await expect(
       page.getByRole('link', { name: 'https://www.nikoli.co.jp/en/puzzles/tilepaint/' }),
     ).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  test('shows the tutorial board above the fold on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/help');
+
+    const heading = await page.getByRole('heading', { name: 'Tutorial' }).boundingBox();
+    const board = await page.getByRole('application', { name: /Puzzle board/ }).boundingBox();
+
+    expect(heading).not.toBeNull();
+    expect(board).not.toBeNull();
+    expect((board?.y ?? 0) + (board?.height ?? 0)).toBeLessThanOrEqual(844);
+  });
+
+  test('jumps with the in-page links, moving focus and keeping the route', async ({ page }) => {
+    await page.goto('/#/help');
+    const nav = page.getByRole('navigation', { name: 'On this page' });
+
+    for (const [link, heading] of [
+      ['Rules', 'Rules'],
+      ['Credits', 'Credits'],
+      ['About', 'About this app'],
+      ['Tutorial', 'Tutorial'],
+    ] as const) {
+      await nav.getByRole('link', { name: link }).click();
+
+      await expect(page.getByRole('heading', { name: heading })).toBeFocused();
+      expect(new URL(page.url()).hash).toBe('#/help');
+    }
+    await nav.getByRole('link', { name: 'Keyboard' }).click();
+    await expect(page.locator('#keys summary')).toBeFocused();
+    expect(new URL(page.url()).hash).toBe('#/help');
+  });
+
+  test('opens #/help#tutorial on the tutorial heading', async ({ page }) => {
+    await page.goto('/#/help#tutorial');
+
+    await expect(page.getByRole('heading', { name: 'Tutorial' })).toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Tutorial' })).toBeInViewport();
+  });
+
+  test('opens the keyboard card and lists every shortcut', async ({ page }) => {
+    await page.goto('/#/help');
+
+    await page.locator('#keys summary').click();
+
+    await expect(page.locator('#keys kbd')).toHaveCount(12);
   });
 
   test('serves the generated license list', async ({ page }) => {
@@ -92,7 +143,8 @@ test.describe('Help', () => {
 
   test('has no accessibility violations', async ({ page }) => {
     await page.goto('/#/help');
-    await expect(page.getByRole('heading', { name: 'Try it' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tutorial' })).toBeVisible();
+    await page.locator('#keys summary').click();
 
     const results = await new AxeBuilder({ page }).analyze();
 
@@ -104,7 +156,7 @@ test.describe('Help', () => {
     isMobile,
   }) => {
     await page.goto('/#/help');
-    await expect(tutorialStep(page)).toContainText(/^Step 1 of \d/);
+    await expect(page.locator('#tutorial')).toContainText(/Step 1 of \d/);
 
     await completeTutorial(page, isMobile);
     await page.getByRole('button', { name: 'Start a 6×6 easy puzzle' }).click();
@@ -134,7 +186,7 @@ test.describe('Help', () => {
     await page.locator('[data-piece-id="0"]').click();
     await page.getByRole('link', { name: 'Help' }).click();
     // Leaving the play screen writes its game one last time; the tutorial starts after that.
-    await expect(page.getByRole('heading', { name: 'Try it' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tutorial' })).toBeVisible();
     await page.waitForTimeout(SAVE_DEBOUNCE_WAIT_MS);
     const before = await savedGames(page);
 
@@ -162,7 +214,7 @@ test.describe('Help', () => {
     // Step 1 keeps pieces, so K is right; the move sticks and the live region says so. A kept piece
     // in the step's lines stays "involved", so its label still ends with the hint words.
     await expect(piece).toHaveAccessibleName(/kept(, part of the hint)?$/);
-    await expect(page.locator('[aria-live="polite"]')).not.toBeEmpty();
+    await expect(page.getByRole('status').filter({ hasText: /Kept/ })).not.toBeEmpty();
   });
 });
 

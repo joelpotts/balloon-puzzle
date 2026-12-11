@@ -699,10 +699,12 @@ App
 │  ├─ ClueList             ("All clues as text", collapsed `<details>` on phones; also holds the shortcuts button)
 │  └─ WinDialog            (time, stats, ShareButton, next actions)
 ├─ StatsView               (streak, max streak, solve-time per weekday, calendar)
-├─ HelpView
-│  ├─ RulesSection         (our own wording; never copied from Nikoli)
-│  ├─ TutorialBoard        (interactive 4×4, original puzzle)
-│  └─ CreditsSection       (Tilepaint / Nikoli attribution, §13.3)
+├─ HelpView                (h1 "How to play", in-page chips that scroll and focus without touching the route)
+│  ├─ TutorialBoard        (interactive 4×4, original puzzle; segmented progress, per-input instructions)
+│  ├─ RulesSection         (six numbered rules in our own wording, never copied from Nikoli; clue legend drawn with ClueCell)
+│  ├─ KeyboardSection      (collapsed `<details>` holding ShortcutList)
+│  ├─ CreditsSection       (Tilepaint / Nikoli attribution, §13.3)
+│  └─ AboutSection         (AI-assistance note, §13.4)
 └─ SettingsView            (theme, input mode, sound, reduced motion, show timer, clear data)
 ```
 

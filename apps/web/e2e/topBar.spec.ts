@@ -8,7 +8,7 @@ const DESKTOP_VIEWPORT = { width: 1280, height: 820 };
 const NAV_PAGES = [
   { linkName: 'New puzzle', heading: 'New puzzle' },
   { linkName: 'Stats', heading: 'Stats' },
-  { linkName: 'Help', heading: 'Help' },
+  { linkName: 'Help', heading: 'How to play' },
   { linkName: 'Settings', heading: 'Settings' },
 ];
 
