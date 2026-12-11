@@ -26,7 +26,8 @@ watch(isUpdateReady, (isReady) => {
   <UiCard
     v-if="isUpdateReady"
     variant="highlight"
-    as="div"
+    as="aside"
+    aria-label="App update"
     class="update-banner"
   >
     <p class="update-banner__text">{{ UPDATE_MESSAGE }} &mdash;</p>
