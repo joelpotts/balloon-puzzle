@@ -45,8 +45,11 @@ export function isDailyResults(value: unknown): value is DailyResults {
   );
 }
 
-/** Whether a day's result extends a streak: solved on the day itself (archive solves never do). */
-function countsForStreak(result: DailyResult | undefined): boolean {
+/**
+ * Whether a day's result is a solve on that day itself: the only kind that extends a streak and
+ * shows as solved in the share text and the week strip (archive solves never do).
+ */
+export function isSolvedOnDay(result: DailyResult | undefined): boolean {
   return result !== undefined && result.solved && result.completedOnDay;
 }
 
@@ -55,9 +58,9 @@ function countsForStreak(result: DailyResult | undefined): boolean {
  * is not solved yet the count starts from yesterday, so an open today does not break it.
  */
 export function currentStreak(results: Readonly<DailyResults>, today: string): number {
-  let date = countsForStreak(results[today]) ? today : addDays(today, -1);
+  let date = isSolvedOnDay(results[today]) ? today : addDays(today, -1);
   let streak = 0;
-  while (countsForStreak(results[date])) {
+  while (isSolvedOnDay(results[date])) {
     streak += 1;
     date = addDays(date, -1);
   }
@@ -67,7 +70,7 @@ export function currentStreak(results: Readonly<DailyResults>, today: string): n
 /** The longest run of consecutive days solved on the day, ever. */
 export function maxStreak(results: Readonly<DailyResults>): number {
   const dates = Object.keys(results)
-    .filter((date) => countsForStreak(results[date]))
+    .filter((date) => isSolvedOnDay(results[date]))
     .sort();
   let longest = 0;
   let run = 0;
