@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { useStartPuzzle } from '../../composables/useStartPuzzle';
 import { DONE_TEXT, useTutorial } from '../../help/useTutorial';
+import { useSettingsStore } from '../../stores/settingsStore';
 import BoardView from '../board/BoardView.vue';
 import GeneratingOverlay from '../GeneratingOverlay.vue';
 
 /** The size and difficulty of the puzzle the final button starts. */
 const FIRST_PUZZLE_SIZE = 6;
 
+const { settings } = useSettingsStore();
 const tutorial = useTutorial();
 const { game, prompt, progress, highlight, touchTool, mistakes, feedback } = tutorial;
 const { isOverlayVisible, failureMessage, start, cancel } = useStartPuzzle();
@@ -73,6 +75,8 @@ function handleStartPuzzle(): void {
         :highlight="highlight"
         :mistakes="mistakes"
         :touchTool="touchTool"
+        :showGrid="settings.showGrid"
+        :outlined="settings.pieceOutlines"
         @pieceAction="tutorial.handlePieceAction"
         @pieceClear="tutorial.handlePieceClear"
       />
