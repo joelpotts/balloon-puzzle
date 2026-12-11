@@ -124,7 +124,11 @@ test('an 8x8 daily at 390x844 shows the whole board and every control without sc
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.install({ time: new Date('2026-12-10T12:00:00') });
-  await page.addInitScript(() => localStorage.setItem('bp:v1:intro-dismissed', 'true'));
+  // The install reminder has its own tests; it would push the controls below the fold here.
+  await page.addInitScript(() => {
+    localStorage.setItem('bp:v1:intro-dismissed', 'true');
+    localStorage.setItem('bp:v1:install-reminder-dismissed', 'true');
+  });
 
   await page.goto('/#/');
 
