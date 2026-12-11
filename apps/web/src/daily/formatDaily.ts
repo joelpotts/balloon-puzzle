@@ -1,5 +1,7 @@
 import type { Tier } from '@game/engine';
 
+import type { CalendarDayStatus } from './monthCalendar';
+
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
   weekday: 'short',
   day: 'numeric',
@@ -77,6 +79,31 @@ export function difficultyDescription(info: DifficultyInfo): string {
     }
   }
   return parts.join(', ');
+}
+
+const dayLabelFormat = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
+
+const STATUS_WORDS: Record<CalendarDayStatus, string> = {
+  'solved-on-day': 'solved on the day',
+  'solved-later': 'solved later',
+  missed: 'missed',
+  open: 'open',
+  unavailable: 'no puzzle',
+};
+
+/** A calendar day's full spoken label, e.g. "Thursday 10 December: open, today". */
+export function calendarDayLabel(
+  isoDate: string,
+  status: CalendarDayStatus,
+  isToday: boolean,
+): string {
+  const date = dayLabelFormat.format(utcMidday(isoDate)).replace(',', '');
+  return `${date}: ${STATUS_WORDS[status]}${isToday ? ', today' : ''}`;
 }
 
 /** A month for people, e.g. "December 2026". */

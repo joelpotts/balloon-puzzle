@@ -98,9 +98,13 @@ test.describe('daily puzzle', () => {
     await page.goto('/#/stats');
 
     await expect(page.getByText('Dailies solved')).toBeVisible();
-    await expect(page.locator('dd').nth(2)).toHaveText('1');
-    await expect(page.locator('dd').nth(0)).toHaveText(/0/);
-    await expect(page.getByRole('link', { name: /2027-01-02, solved later/ })).toBeVisible();
+    await expect(
+      page.locator('.stat-tile', { hasText: 'Dailies solved' }).locator('dd'),
+    ).toHaveText('1');
+    await expect(page.locator('.streak-card__value')).toHaveText('0 days');
+    await expect(
+      page.getByRole('link', { name: 'Saturday 2 January: solved later' }),
+    ).toBeVisible();
   });
 
   test('#/daily, a future date and a date before the first daily all lead to #/', async ({
@@ -148,7 +152,7 @@ test.describe('daily puzzle', () => {
     const daily = await new AxeBuilder({ page }).analyze();
 
     await page.goto('/#/stats');
-    await expect(page.getByRole('table', { name: /January 2027/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'January 2027' })).toBeVisible();
     const stats = await new AxeBuilder({ page }).analyze();
 
     expect(daily.violations).toEqual([]);

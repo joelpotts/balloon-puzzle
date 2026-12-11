@@ -51,6 +51,8 @@ export interface Theme {
   logo: Component;
   /** Optional decoration shown inside the win dialog (confetti, a sound); takes no props. */
   WinEffect?: Component;
+  /** Optional decorative picture for the streak card on the stats page; takes no props. */
+  StreakIllustration?: Component;
   /** Decorative fill colours, picked by `pieceId % palette.length`. */
   palette: string[];
   removeAnimationMs: number;

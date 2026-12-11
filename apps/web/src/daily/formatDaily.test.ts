@@ -2,7 +2,24 @@ import { describe, expect, it } from 'vitest';
 
 import { dailyParams } from '@game/engine';
 
-import { difficultyDescription, difficultyLabel, formatDailyDate } from './formatDaily';
+import {
+  calendarDayLabel,
+  difficultyDescription,
+  difficultyLabel,
+  formatDailyDate,
+} from './formatDaily';
+
+describe('calendarDayLabel', () => {
+  it('writes the weekday, date, status and whether it is today', () => {
+    expect(calendarDayLabel('2026-12-10', 'open', true)).toBe('Thursday 10 December: open, today');
+    expect(calendarDayLabel('2026-12-09', 'solved-later', false)).toBe(
+      'Wednesday 9 December: solved later',
+    );
+    expect(calendarDayLabel('2026-12-01', 'unavailable', false)).toBe(
+      'Tuesday 1 December: no puzzle',
+    );
+  });
+});
 
 /** A week of dates, Monday 2027-01-04 to Sunday 2027-01-10, and whether the day is the harder half. */
 const WEEK = [

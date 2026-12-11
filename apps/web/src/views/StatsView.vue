@@ -4,172 +4,243 @@ import { computed, ref } from 'vue';
 import { DAILY_EPOCH } from '@game/engine';
 
 import MonthCalendar from '../components/stats/MonthCalendar.vue';
+import UiCard from '../components/ui/UiCard.vue';
 import { formatElapsed } from '../composables/useGameTimer';
 import { useTheme } from '../composables/useTheme';
 import { averageTimeByWeekday } from '../daily/dailyResults';
-import { WEEKDAY_NAMES, formatMonth } from '../daily/formatDaily';
+import { WEEKDAY_NAMES } from '../daily/formatDaily';
 import { buildMonthCalendar } from '../daily/monthCalendar';
+import { monthIndexOf, monthName, monthNavLabels, yearAndMonthOf } from '../daily/monthNav';
+import { weekdaySchedule } from '../daily/weekdaySchedule';
 import { useDailyStore } from '../stores/dailyStore';
 
-const MONTHS_PER_YEAR = 12;
+const SHORT_WEEKDAY_LENGTH = 3;
 
-const { strings } = useTheme();
+const { theme } = useTheme();
 const daily = useDailyStore();
 
-/** The month on show as a `YYYY-MM` index: year * 12 + (month - 1). */
-function monthIndexOf(isoDate: string): number {
-  return Number(isoDate.slice(0, 4)) * MONTHS_PER_YEAR + Number(isoDate.slice(5, 7)) - 1;
-}
-
-const shownMonth = ref(monthIndexOf(daily.today));
+const firstMonth = monthIndexOf(DAILY_EPOCH);
 const latestMonth = computed(() => monthIndexOf(daily.today));
+const shownMonth = ref(monthIndexOf(daily.today));
 
-const shownYear = computed(() => Math.floor(shownMonth.value / MONTHS_PER_YEAR));
-const shownMonthNumber = computed(() => (shownMonth.value % MONTHS_PER_YEAR) + 1);
-const monthTitle = computed(() => formatMonth(shownYear.value, shownMonthNumber.value));
-const weeks = computed(() =>
-  buildMonthCalendar({
-    year: shownYear.value,
-    month: shownMonthNumber.value,
+const weeks = computed(() => {
+  const { year, month } = yearAndMonthOf(shownMonth.value);
+  return buildMonthCalendar({
+    year,
+    month,
     results: daily.results,
     today: daily.today,
     first: DAILY_EPOCH,
-  }),
-);
+  });
+});
+const navLabels = computed(() => monthNavLabels(shownMonth.value, firstMonth, latestMonth.value));
+
+const schedule = weekdaySchedule();
 const weekdayRows = computed(() =>
   averageTimeByWeekday(daily.results).map((timeMs, index) => ({
-    name: WEEKDAY_NAMES[index],
-    average: timeMs === null ? '–' : formatElapsed(timeMs),
+    name: (WEEKDAY_NAMES[index] ?? '').slice(0, SHORT_WEEKDAY_LENGTH),
+    fullName: WEEKDAY_NAMES[index] ?? '',
+    schedule: schedule[index] ?? '',
+    average: timeMs === null ? null : formatElapsed(timeMs),
   })),
 );
-const canGoBack = computed(() => shownMonth.value > monthIndexOf(DAILY_EPOCH));
-const canGoForward = computed(() => shownMonth.value < latestMonth.value);
 
-function handlePreviousMonth(): void {
-  shownMonth.value -= 1;
-}
-
-function handleNextMonth(): void {
-  shownMonth.value += 1;
+function days(count: number): string {
+  return `${count} ${count === 1 ? 'day' : 'days'}`;
 }
 </script>
 
 <template>
   <section class="stats-view">
-    <h1>Stats</h1>
-    <dl class="stat-list">
+    <header>
+      <h1>Stats</h1>
+      <p>Daily puzzles only.</p>
+    </header>
+
+    <UiCard
+      variant="accent"
+      labelledBy="streak-label"
+      class="streak-card"
+    >
       <div>
-        <dt>Current streak</dt>
-        <dd>
-          <span aria-hidden="true">{{ strings.streakGlyph }}</span>
-          {{ daily.currentStreak }}
-        </dd>
+        <p
+          id="streak-label"
+          class="streak-card__label"
+        >
+          Current streak
+        </p>
+        <p class="streak-card__value">{{ days(daily.currentStreak) }}</p>
       </div>
-      <div>
-        <dt>Max streak</dt>
-        <dd>{{ daily.maxStreak }}</dd>
-      </div>
-      <div>
+      <component
+        :is="theme.StreakIllustration"
+        v-if="theme.StreakIllustration"
+      />
+    </UiCard>
+
+    <dl class="stat-tiles">
+      <UiCard
+        as="div"
+        class="stat-tile"
+      >
+        <dt>Longest streak</dt>
+        <dd>{{ days(daily.maxStreak) }}</dd>
+      </UiCard>
+      <UiCard
+        as="div"
+        class="stat-tile"
+      >
         <dt>Dailies solved</dt>
         <dd>{{ daily.solvedCount }}</dd>
-      </div>
+      </UiCard>
     </dl>
 
-    <h2>Average time per weekday</h2>
-    <table class="weekday-table">
-      <thead>
-        <tr>
-          <th scope="col">Weekday</th>
-          <th scope="col">Average time</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr
+    <MonthCalendar
+      :weeks="weeks"
+      :title="monthName(shownMonth)"
+      :today="daily.today"
+      :navLabels="navLabels"
+      :canGoBack="shownMonth > firstMonth"
+      :canGoForward="shownMonth < latestMonth"
+      @previous="shownMonth -= 1"
+      @next="shownMonth += 1"
+    />
+
+    <UiCard labelledBy="average-title">
+      <template #heading>
+        <h2 id="average-title">Average time by weekday</h2>
+      </template>
+      <p class="average-note">Each weekday has its own size and difficulty.</p>
+      <dl class="average-list">
+        <div
           v-for="row in weekdayRows"
           :key="row.name"
         >
-          <th scope="row">{{ row.name }}</th>
-          <td>{{ row.average }}</td>
-        </tr>
-      </tbody>
-    </table>
-
-    <h2>Calendar</h2>
-    <div class="calendar-nav">
-      <button
-        type="button"
-        :disabled="!canGoBack"
-        @click="handlePreviousMonth"
-      >
-        Previous month
-      </button>
-      <button
-        type="button"
-        :disabled="!canGoForward"
-        @click="handleNextMonth"
-      >
-        Next month
-      </button>
-    </div>
-    <MonthCalendar
-      :weeks="weeks"
-      :title="monthTitle"
-    />
-    <p class="calendar-legend">✓ solved on the day · ↻ solved later · ✗ missed · • open today</p>
+          <dt>
+            <span aria-hidden="true">{{ row.name }}</span>
+            <span class="visually-hidden">{{ row.fullName }}</span>
+          </dt>
+          <dd class="average-list__schedule">{{ row.schedule }}</dd>
+          <dd :class="['average-list__time', { 'average-list__time--none': row.average === null }]">
+            {{ row.average ?? 'none' }}
+          </dd>
+        </div>
+      </dl>
+    </UiCard>
   </section>
 </template>
 
 <style scoped>
 .stats-view {
   display: grid;
-  gap: 1rem;
-  justify-items: start;
+  gap: 1.125rem;
+  max-width: 28rem;
 }
 
-h1,
-h2 {
+h1 {
   margin: 0;
+  font-size: var(--text-page-title);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
 }
 
-.stat-list {
+header p {
+  margin: 0.25rem 0 0;
+}
+
+.streak-card {
   display: flex;
-  flex-wrap: wrap;
-  gap: 1rem 2rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.streak-card__label {
+  margin: 0;
+  font-size: var(--text-label);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.streak-card__value {
+  margin: 0.25rem 0 0;
+  font-size: 3.25rem;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
   margin: 0;
 }
 
-.stat-list dt {
+.stat-tiles .stat-tile {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  padding: 0.75rem 0.875rem;
+  box-shadow: none;
+}
+
+.stat-tile dt {
   font-size: 0.875rem;
+  font-weight: 600;
 }
 
-.stat-list dd {
+.stat-tile dd {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.875rem;
   font-weight: 700;
 }
 
-.weekday-table {
-  border-collapse: collapse;
+.average-note {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
 }
 
-.weekday-table th,
-.weekday-table td {
-  padding: 0.25rem 1rem 0.25rem 0;
-  text-align: left;
+.average-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0.625rem 0 0;
+}
+
+.average-list > div {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 40px;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 20%, transparent);
+}
+
+.average-list > div:last-child {
+  border-bottom: 0;
+}
+
+.average-list dt {
+  width: 2.75rem;
+  font-weight: 700;
+}
+
+.average-list dd {
+  margin: 0;
+}
+
+.average-list__schedule {
+  flex: 1;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.average-list__time {
+  font-size: 1.0625rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-.calendar-nav {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.calendar-nav button {
-  min-height: 2.75rem;
-  padding: 0 1rem;
-}
-
-.calendar-legend {
-  margin: 0;
+.average-list__time--none {
+  color: var(--color-muted);
 }
 </style>
