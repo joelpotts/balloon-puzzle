@@ -9,7 +9,6 @@ import type { HistoryStep } from '../a11y/announcements';
 import { isTextEntry, shortcutFor } from '../a11y/shortcuts';
 import type { Shortcut } from '../a11y/shortcuts';
 import BoardView from '../components/board/BoardView.vue';
-import ClueList from '../components/board/ClueList.vue';
 import { pieceLabel } from '../components/board/boardLabels';
 import type { PieceAction } from '../components/board/pieceAction';
 import DailyCreating from '../components/daily/DailyCreating.vue';
@@ -30,7 +29,6 @@ import WinSheet from '../components/play/WinSheet.vue';
 import { playHeading, playMeta } from '../components/play/playHeading';
 import { toolStatus } from '../components/play/toolStatus';
 import ShareFallbackDialog from '../components/ShareFallbackDialog.vue';
-import UiButton from '../components/ui/UiButton.vue';
 import UiToast from '../components/ui/UiToast.vue';
 import { useAnnouncer } from '../composables/useAnnouncer';
 import { useFirstRun } from '../composables/useFirstRun';
@@ -438,23 +436,6 @@ watch(tool, (next) => {
           @resize="hintSheetHeightPx = $event"
         />
       </div>
-      <details
-        class="clue-details"
-        :open="isDesktop"
-      >
-        <summary>All clues as text</summary>
-        <ClueList
-          :evaluation="game.evaluation"
-          :visible="isDesktop"
-        />
-        <UiButton
-          v-if="!isDesktop"
-          class="help-button"
-          @click="isHelpOpen = true"
-        >
-          Keyboard shortcuts
-        </UiButton>
-      </details>
       <RouterLink
         v-if="isDesktop"
         class="keys-link"
@@ -554,22 +535,6 @@ watch(tool, (next) => {
   margin-top: auto;
 }
 
-.clue-details {
-  margin-top: 0.75rem;
-}
-
-.clue-details summary {
-  min-height: 2.75rem;
-  display: flex;
-  align-items: center;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.help-button {
-  margin-top: 0.75rem;
-}
-
 /*
  * Desktop (1024 px up, BP-50): two columns. The board card is on the left and the rest of the
  * screen is stacked on the right, so `.play-fold` stops being a box and its children join the grid.
@@ -590,7 +555,6 @@ watch(tool, (next) => {
 }
 
 .play--split .play-fold > *,
-.play--split > .clue-details,
 .play--split > .keys-link {
   grid-column: 2;
   margin: 0 0 1.125rem;
@@ -606,20 +570,6 @@ watch(tool, (next) => {
   min-height: 0;
   margin: 0;
   container-type: normal;
-}
-
-.play--split .clue-details {
-  border: var(--border);
-  border-radius: var(--radius-card);
-  background: var(--color-paper);
-}
-
-.play--split .clue-details summary {
-  padding: 0 1rem;
-}
-
-.play--split .clue-details :deep(.clue-text) {
-  padding: 0 1rem 0.875rem;
 }
 
 .keys-link {

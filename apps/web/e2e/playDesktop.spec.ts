@@ -51,9 +51,7 @@ test.describe('play screen on desktop', () => {
     expect((board?.x ?? 0) + (board?.width ?? 0)).toBeLessThan(heading?.x ?? 0);
     expect(hint?.x ?? 0).toBeGreaterThan((board?.x ?? 0) + (board?.width ?? 0));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Thursday 10 Dec');
-    await expect(page.getByText('All clues as text')).toBeVisible();
-    await expect(page.getByRole('list', { name: 'Rows' })).toBeVisible();
-    await expect(page.getByRole('list', { name: 'Columns' })).toBeVisible();
+    await expect(page.getByText('All clues as text')).toHaveCount(0);
     await expect(page.getByRole('link', { name: /Keyboard shortcuts/ })).toHaveAttribute(
       'href',
       '#/help#keys',
@@ -77,8 +75,6 @@ test.describe('play screen on desktop', () => {
     await page.setViewportSize(JUST_UNDER_DESKTOP);
     await openDaily(page);
 
-    await expect(page.getByRole('list', { name: 'Rows' })).toHaveCount(0);
-    await expect(page.locator('details.clue-details')).not.toHaveAttribute('open', '');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Thu 10 Dec');
     await expect(page.getByRole('button', { name: 'Keyboard shortcuts' })).toBeHidden();
 

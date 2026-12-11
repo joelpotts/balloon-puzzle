@@ -46,14 +46,9 @@ describe('PlayView on desktop', () => {
     expect(wrapper.find('.hint-sheet--card').exists()).toBe(false);
   });
 
-  it('opens the clue list with Rows and Columns, and links to the keyboard help', async () => {
+  it('links to the keyboard help', async () => {
     const wrapper = await mountPlayView(undefined, { desktop: true });
-    const details = wrapper.get<HTMLDetailsElement>('details.clue-details');
 
-    expect(details.element.open).toBe(true);
-    expect(details.get('ol[aria-label="Rows"]').findAll('li')).toHaveLength(5);
-    expect(details.get('ol[aria-label="Columns"]').findAll('li')).toHaveLength(5);
-    expect(details.find('button').exists()).toBe(false);
     expect(wrapper.get('a.keys-link').attributes('href')).toBe('/help#keys');
   });
 
