@@ -272,6 +272,7 @@ function labelOf(day: CalendarDay): string {
   flex: none;
   width: 26px;
   max-width: 26px;
+  height: 26px;
   font-size: 0.8125rem;
 }
 
