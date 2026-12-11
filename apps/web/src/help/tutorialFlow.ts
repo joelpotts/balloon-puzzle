@@ -53,22 +53,72 @@ function countOf(step: Step, value: Mark): number {
   return step.decisions.filter((decision) => decision.value === value).length;
 }
 
-/** How to make the step's moves with each input, in the theme's words. */
-export function stepInstruction(step: Step, strings: ThemeStrings): string {
-  const parts: string[] = [];
+/** How to carry out a step: a one-line summary, then what to do with each kind of input. */
+export interface StepInstruction {
+  /** What to do, in the theme's words, e.g. "Pop the balloon with the thick ring." */
+  summary: string;
+  touch: string;
+  mouse: string;
+  keyboard: string;
+}
+
+/** The wording of one kind of move (removing or keeping), before it is joined into the lists. */
+interface MoveWording {
+  summary: string;
+  touch: string;
+  mouse: string;
+  keyboard: string;
+}
+
+function removeWording(count: number, strings: ThemeStrings): MoveWording {
+  const target = count === 1 ? withRing(strings.piece) : withRing(strings.pieces);
+  return {
+    summary: `${capitalize(strings.remove)} the ${target}.`,
+    touch: `Tap ${count === 1 ? 'it' : 'each one'}. The tool is already on ${capitalize(strings.remove)}.`,
+    mouse: `Click ${count === 1 ? 'it' : 'each one'}.`,
+    keyboard: `Arrow to ${count === 1 ? 'it' : 'each one'}, then press Space.`,
+  };
+}
+
+function keepWording(count: number, strings: ThemeStrings): MoveWording {
+  const target = count === 1 ? withRing(strings.piece) : withRing(strings.pieces);
+  return {
+    summary: `Mark the ${target} as ${strings.kept}.`,
+    touch: `Tap ${count === 1 ? 'it' : 'each one'}. The tool is already on ${capitalize(strings.keep)}.`,
+    mouse: `Right-click ${count === 1 ? 'it' : 'each one'}.`,
+    keyboard: `Arrow to ${count === 1 ? 'it' : 'each one'}, then press K.`,
+  };
+}
+
+/** What the highlighted piece or pieces of a step look like on the board (the thick ring). */
+function withRing(noun: string): string {
+  return `${noun} with the thick ring`;
+}
+
+/**
+ * How to make the step's moves, in the theme's words. A step that both removes and keeps names
+ * each action at the start of its line.
+ */
+export function stepInstruction(step: Step, strings: ThemeStrings): StepInstruction {
+  const moves: { label: string; wording: MoveWording }[] = [];
   const removeCount = countOf(step, Mark.REMOVED);
   const keepCount = countOf(step, Mark.KEPT);
   if (removeCount > 0) {
-    parts.push(
-      `${capitalize(strings.remove)} the highlighted ${removeCount === 1 ? strings.piece : strings.pieces}: ` +
-        'click or tap, or move to one with the arrow keys and press Space.',
-    );
+    moves.push({ label: capitalize(strings.remove), wording: removeWording(removeCount, strings) });
   }
   if (keepCount > 0) {
-    parts.push(
-      `Mark the highlighted ${keepCount === 1 ? strings.piece : strings.pieces} as ${strings.kept}: ` +
-        'tap, right-click, or move to one with the arrow keys and press K.',
-    );
+    moves.push({ label: capitalize(strings.keep), wording: keepWording(keepCount, strings) });
   }
-  return parts.join(' ');
+  const join = (pick: (wording: MoveWording) => string): string =>
+    moves
+      .map(({ label, wording }) =>
+        moves.length > 1 ? `${label}: ${pick(wording)}` : pick(wording),
+      )
+      .join(' ');
+  return {
+    summary: moves.map(({ wording }) => wording.summary).join(' '),
+    touch: join((wording) => wording.touch),
+    mouse: join((wording) => wording.mouse),
+    keyboard: join((wording) => wording.keyboard),
+  };
 }

@@ -14,10 +14,16 @@ const paragraphs = computed<string[]>(() => [
 
 <template>
   <section
+    id="about"
     class="about"
     aria-labelledby="about-title"
   >
-    <h2 id="about-title">About this app</h2>
+    <h2
+      id="about-title"
+      tabindex="-1"
+    >
+      About this app
+    </h2>
     <p
       v-for="paragraph in paragraphs"
       :key="paragraph"
@@ -28,7 +34,21 @@ const paragraphs = computed<string[]>(() => [
 </template>
 
 <style scoped>
+.about {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  scroll-margin-top: 1rem;
+}
+
 h2 {
-  margin-top: 0;
+  margin: 0;
+  font-size: var(--text-section);
+}
+
+p {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
 }
 </style>

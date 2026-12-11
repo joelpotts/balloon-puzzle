@@ -21,6 +21,7 @@ import {
   stepNeedsKeep,
   tutorialPlan,
 } from './tutorialFlow';
+import type { StepInstruction } from './tutorialFlow';
 import { loadTutorialPuzzle } from './tutorialPuzzle';
 
 /** How long a wrong move stays on the board before it is taken back. */
@@ -39,13 +40,24 @@ function isSameStep(a: Step | null, b: Step | null): boolean {
   return a?.technique === b?.technique && JSON.stringify(a?.lines) === JSON.stringify(b?.lines);
 }
 
+/** Where the player is in the plan. `number` stays at the last step once everything is done. */
+export interface TutorialProgress {
+  number: number;
+  count: number;
+  done: number;
+}
+
 /** What `useTutorial()` returns. */
 export interface UseTutorial {
   game: ReturnType<typeof useTutorialGameStore>;
-  /** The open step's explanation and how to play it, or `null` once solved. */
+  /** Why the open step's moves are right, or `null` once solved. */
+  explanation: ComputedRef<string | null>;
+  /** How to make the open step's moves, per input, or `null` once solved. */
+  instruction: ComputedRef<StepInstruction | null>;
+  /** The explanation and the instruction's summary as one sentence run, for announcements. */
   prompt: ComputedRef<string | null>;
-  /** "Step 2 of 5", or `null` once solved. */
-  progress: ComputedRef<string | null>;
+  /** Which step the player is on: `number` from 1, of `count`; `done` steps are finished. */
+  progress: ComputedRef<TutorialProgress>;
   highlight: ComputedRef<BoardHighlight>;
   /** What a touch tap does for the open step. */
   touchTool: ComputedRef<PieceAction>;
@@ -75,16 +87,21 @@ export function useTutorial(): UseTutorial {
   const step = shallowRef<Step | null>(null);
   let undoTimer: ReturnType<typeof setTimeout> | null = null;
 
+  const explanation = computed(() =>
+    step.value === null ? null : explain(step.value, board, strings.value),
+  );
+  const instruction = computed(() =>
+    step.value === null ? null : stepInstruction(step.value, strings.value),
+  );
   const prompt = computed(() =>
-    step.value === null
+    explanation.value === null || instruction.value === null
       ? null
-      : `${explain(step.value, board, strings.value)} ${stepInstruction(step.value, strings.value)}`,
+      : `${explanation.value} ${instruction.value.summary}`,
   );
-  const progress = computed(() =>
-    step.value === null
-      ? null
-      : `Step ${Math.min(completedStepCount(plan, game.marks) + 1, plan.length)} of ${plan.length}`,
-  );
+  const progress = computed<TutorialProgress>(() => {
+    const done = completedStepCount(plan, game.marks);
+    return { number: Math.min(done + 1, plan.length), count: plan.length, done };
+  });
   const highlight = computed(() =>
     step.value === null ? NO_HIGHLIGHT : highlightFromStep(board, game.marks, step.value),
   );
@@ -180,6 +197,8 @@ export function useTutorial(): UseTutorial {
 
   return {
     game,
+    explanation,
+    instruction,
     prompt,
     progress,
     highlight,

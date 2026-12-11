@@ -71,11 +71,38 @@ describe('TutorialBoard', () => {
     const wrapper = await mountTutorial();
     const [first] = plan;
 
-    expect(wrapper.text()).toContain(`Step 1 of ${plan.length}`);
+    expect(wrapper.get('.tutorial-count').text()).toBe(`Step 1 of ${plan.length}`);
     expect(wrapper.get('.tutorial-prompt').text()).toMatch(/^(Row|Column) \d/);
     for (const { piece: pieceId } of first?.decisions ?? []) {
       expect(piece(wrapper, pieceId).attributes('aria-label')).toContain('part of the hint');
     }
+  });
+
+  it('shows one progress segment per step, the open one in accent', async () => {
+    const wrapper = await mountTutorial();
+    const [first] = plan;
+
+    expect(wrapper.findAll('.tutorial-segment')).toHaveLength(plan.length);
+    expect(wrapper.findAll('.tutorial-segment--current')).toHaveLength(1);
+    expect(wrapper.get('.tutorial-bar').attributes('aria-hidden')).toBe('true');
+
+    await playStep(wrapper, first!);
+
+    expect(wrapper.findAll('.tutorial-segment--done')).toHaveLength(1);
+    expect(wrapper.get('.tutorial-count').text()).toBe(`Step 2 of ${plan.length}`);
+  });
+
+  it('says how to make the move with touch, mouse and keyboard', async () => {
+    const wrapper = await mountTutorial();
+    const list = wrapper.get('ul.tutorial-inputs');
+
+    expect(list.attributes('aria-label')).toMatch(/^How to (remove|keep) it$/);
+    expect(list.findAll('li').map((item) => item.find('span').text())).toEqual([
+      'Touch',
+      'Mouse',
+      'Keyboard',
+    ]);
+    expect(wrapper.get('.tutorial-prompt strong').text()).toMatch(/thick ring/);
   });
 
   it('takes back a wrong move after saying "Not quite, try again."', async () => {
