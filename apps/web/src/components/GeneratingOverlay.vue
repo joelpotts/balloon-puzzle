@@ -1,5 +1,15 @@
 <script setup lang="ts">
 import ModalDialog from './ModalDialog.vue';
+import UiButton from './ui/UiButton.vue';
+
+interface Props {
+  /** What the status line says. */
+  title?: string;
+  /** `spinner` is the default; `bar` swaps it for a striped indeterminate bar under the title. */
+  indicator?: 'spinner' | 'bar';
+}
+
+const { title = 'Creating puzzle…', indicator = 'spinner' } = defineProps<Props>();
 
 const emit = defineEmits<{
   cancel: [];
@@ -17,17 +27,23 @@ const emit = defineEmits<{
       role="status"
     >
       <span
+        v-if="indicator === 'spinner'"
         class="spinner"
         aria-hidden="true"
       ></span>
-      Creating puzzle…
+      {{ title }}
     </p>
-    <button
-      type="button"
+    <div
+      v-if="indicator === 'bar'"
+      class="bar"
+      aria-hidden="true"
+    ></div>
+    <UiButton
+      :size="44"
       @click="emit('cancel')"
     >
       Cancel
-    </button>
+    </UiButton>
   </ModalDialog>
 </template>
 
@@ -56,8 +72,31 @@ const emit = defineEmits<{
   }
 }
 
-button {
-  min-height: 2.75rem;
-  padding: 0 1rem;
+.bar {
+  box-sizing: border-box;
+  width: 100%;
+  height: 1rem;
+  margin-bottom: 1rem;
+  border: var(--border);
+  border-radius: 999px;
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-accent) 0 8px,
+    var(--color-paper) 8px 16px
+  );
+  background-size: 22.63px 22.63px;
+  animation: slide 0.8s linear infinite;
+}
+
+@keyframes slide {
+  to {
+    background-position-x: 22.63px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    animation: none;
+  }
 }
 </style>

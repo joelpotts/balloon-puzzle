@@ -51,6 +51,11 @@ function knownTier({ tier }: DifficultyInfo): Tier | null {
   return tier === undefined || tier === null || tier === 'unrated' ? null : tier;
 }
 
+/** A tier's name for people, e.g. "Medium". */
+export function tierLabel(tier: Tier): string {
+  return capitalise(tier);
+}
+
 /** The size and difficulty chip text, e.g. "8×8 · Medium+" ("+" marks the harder half) or "8×8". */
 export function difficultyLabel(info: DifficultyInfo): string {
   const sizeText = `${info.size}×${info.size}`;
@@ -58,7 +63,7 @@ export function difficultyLabel(info: DifficultyInfo): string {
   if (tier === null) {
     return sizeText;
   }
-  return `${sizeText} · ${capitalise(tier)}${info.minScore === undefined ? '' : '+'}`;
+  return `${sizeText} · ${tierLabel(tier)}${info.minScore === undefined ? '' : '+'}`;
 }
 
 /** The chip's spoken label, e.g. "8 by 8, medium, harder half". */

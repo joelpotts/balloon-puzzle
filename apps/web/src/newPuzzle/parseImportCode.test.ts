@@ -22,6 +22,6 @@ describe('parseImportCode', () => {
   ])('rejects %s', (_name, text) => {
     const result = parseImportCode(text);
 
-    expect(result.ok).toBe(false);
+    expect(result).toEqual({ ok: false, message: "That isn't a puzzle code or share link." });
   });
 });

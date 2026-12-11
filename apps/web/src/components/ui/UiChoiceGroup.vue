@@ -9,6 +9,7 @@ const {
   labelledBy,
   columns = undefined,
   selectedVariant = 'highlight',
+  unavailableStyle = 'faded',
 } = defineProps<{
   options: readonly ChoiceOption<T>[];
   /** Id of the element that names the group. */
@@ -17,6 +18,8 @@ const {
   columns?: number;
   /** Fill of the selected option. */
   selectedVariant?: 'highlight' | 'accent';
+  /** How a disabled option looks: faded, or striped with a dashed border (not just a colour change). */
+  unavailableStyle?: 'faded' | 'striped';
 }>();
 
 const model = defineModel<T>({ required: true });
@@ -117,6 +120,7 @@ function handleKeydown(event: KeyboardEvent, index: number): void {
           'ui-choice--selected': option.value === model,
           'ui-choice--accent': selectedVariant === 'accent',
           'ui-choice--disabled': !isEnabled(option),
+          'ui-choice--striped': !isEnabled(option) && unavailableStyle === 'striped',
           'ui-choice--still': isReduced,
         },
       ]"
@@ -195,6 +199,12 @@ function handleKeydown(event: KeyboardEvent, index: number): void {
   box-shadow: none;
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+.ui-choice--striped {
+  border: 2px dashed var(--color-muted);
+  background: var(--hatch-unavailable);
+  opacity: 1;
 }
 
 .ui-choice--still,

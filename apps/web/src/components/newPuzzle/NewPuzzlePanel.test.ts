@@ -6,6 +6,7 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 import { buildBoard, decodeCode } from '@game/engine';
 import type { Tier } from '@game/engine';
 
+import { tierLabel } from '../../daily/formatDaily';
 import { useGameStore } from '../../stores/gameStore';
 import { DEFAULT_SETTINGS, useSettingsStore } from '../../stores/settingsStore';
 import { themeGlobal } from '../board/testHelpers';
@@ -33,8 +34,19 @@ vi.mock('../../newPuzzle/offered', () => ({
   isOffered: (size: number, tier: Tier) => !(size === 12 && tier === 'expert'),
 }));
 
-function radio(wrapper: ReturnType<typeof mount>, name: string, value: string | number) {
-  return wrapper.get<HTMLInputElement>(`input[name="${name}"][value="${value}"]`);
+/** The radio whose visible text starts with `label` ("6×", "Easy"). */
+function radio(wrapper: ReturnType<typeof mount>, label: string | number) {
+  const found = wrapper
+    .findAll('[role="radio"]')
+    .find((candidate) => candidate.text().startsWith(String(label)));
+  if (found === undefined) {
+    throw new Error(`no radio named ${label}`);
+  }
+  return found;
+}
+
+function isChecked(radioWrapper: ReturnType<typeof radio>): boolean {
+  return radioWrapper.attributes('aria-checked') === 'true';
 }
 
 async function mountPanel() {
@@ -61,30 +73,48 @@ describe('NewPuzzlePanel', () => {
   it('starts with the last-used size and difficulty', async () => {
     const { wrapper } = await mountPanel();
 
-    expect(radio(wrapper, 'puzzle-size', DEFAULT_SETTINGS.lastSize).element.checked).toBe(true);
-    expect(radio(wrapper, 'puzzle-difficulty', DEFAULT_SETTINGS.lastTier).element.checked).toBe(
-      true,
-    );
+    expect(isChecked(radio(wrapper, `${DEFAULT_SETTINGS.lastSize}×`))).toBe(true);
+    expect(isChecked(radio(wrapper, tierLabel(DEFAULT_SETTINGS.lastTier)))).toBe(true);
   });
 
-  it('disables a combination that is not offered and explains why', async () => {
+  it('marks a combination that is not offered as unavailable, with the reason in its name', async () => {
     const { wrapper } = await mountPanel();
 
-    await radio(wrapper, 'puzzle-size', 12).setValue();
+    await radio(wrapper, '12×').trigger('click');
 
-    const expert = radio(wrapper, 'puzzle-difficulty', 'expert');
-    expect(expert.element.disabled).toBe(true);
-    expect(expert.element.closest('label')?.getAttribute('title')).toBe(
-      'Not available at this size',
-    );
-    expect(radio(wrapper, 'puzzle-difficulty', 'hard').element.disabled).toBe(false);
+    const expert = radio(wrapper, 'Expert');
+    expect(expert.attributes('aria-disabled')).toBe('true');
+    expect(expert.text()).toContain('Not at 12×12');
+    // The spoken name is the label plus the hidden suffix; the visible "Not at" line is aria-hidden.
+    expect(expert.get('.tier-label').text()).toBe('Expert, not available at this size');
+    expect(expert.get('.tier-note').attributes('aria-hidden')).toBe('true');
+    expect(radio(wrapper, 'Hard').attributes('aria-disabled')).toBeUndefined();
+  });
+
+  it('does not select an unavailable difficulty', async () => {
+    const { wrapper } = await mountPanel();
+    await radio(wrapper, '12×').trigger('click');
+
+    await radio(wrapper, 'Expert').trigger('click');
+
+    expect(useSettingsStore().settings.lastTier).not.toBe('expert');
+  });
+
+  it('skips an unavailable difficulty with the arrow keys', async () => {
+    const { wrapper } = await mountPanel();
+    await radio(wrapper, '12×').trigger('click');
+    await radio(wrapper, 'Hard').trigger('click');
+
+    await radio(wrapper, 'Hard').trigger('keydown', { key: 'ArrowRight' });
+
+    expect(useSettingsStore().settings.lastTier).toBe('easy');
   });
 
   it('moves the difficulty choice when the new size does not offer it', async () => {
     const { wrapper } = await mountPanel();
     useSettingsStore().settings.lastTier = 'expert';
 
-    await radio(wrapper, 'puzzle-size', 12).setValue();
+    await radio(wrapper, '12×').trigger('click');
 
     expect(useSettingsStore().settings.lastTier).toBe('easy');
   });
@@ -93,15 +123,26 @@ describe('NewPuzzlePanel', () => {
     const { wrapper } = await mountPanel();
     expect(wrapper.find('.size-note').exists()).toBe(false);
 
-    await radio(wrapper, 'puzzle-size', 11).setValue();
+    await radio(wrapper, '11×').trigger('click');
 
-    expect(wrapper.get('.size-note').text()).toBe('Best on a bigger screen');
+    expect(wrapper.get('.size-note').text()).toBe(
+      'Best on a bigger screen. On a phone the squares get small.',
+    );
+  });
+
+  it('labels Start with the chosen size and difficulty', async () => {
+    const { wrapper } = await mountPanel();
+
+    await radio(wrapper, '8×').trigger('click');
+    await radio(wrapper, 'Hard').trigger('click');
+
+    expect(wrapper.get('button[type="submit"]').text()).toBe('Make a 8×8 hard puzzle');
   });
 
   it('Start generates, opens the puzzle and the game store does not analyse it again', async () => {
     const { wrapper, router } = await mountPanel();
-    await radio(wrapper, 'puzzle-size', 6).setValue();
-    await radio(wrapper, 'puzzle-difficulty', 'easy').setValue();
+    await radio(wrapper, '6×').trigger('click');
+    await radio(wrapper, 'Easy').trigger('click');
 
     await wrapper.get('form').trigger('submit');
     await vi.waitFor(() => {
@@ -124,8 +165,8 @@ describe('NewPuzzlePanel', () => {
   it('remembers the chosen size and difficulty in settings', async () => {
     const { wrapper } = await mountPanel();
 
-    await radio(wrapper, 'puzzle-size', 8).setValue();
-    await radio(wrapper, 'puzzle-difficulty', 'hard').setValue();
+    await radio(wrapper, '8×').trigger('click');
+    await radio(wrapper, 'Hard').trigger('click');
 
     const stored: unknown = JSON.parse(localStorage.getItem('bp:v1:settings') ?? 'null');
     expect(stored).toMatchObject({ lastSize: 8, lastTier: 'hard' });

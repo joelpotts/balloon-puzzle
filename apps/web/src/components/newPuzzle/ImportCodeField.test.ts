@@ -1,8 +1,9 @@
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { EXAMPLE5_CODE } from '../board/testHelpers';
+import { setUpMotion } from '../ui/uiTestHelpers';
 import ImportCodeField from './ImportCodeField.vue';
 
 async function mountField() {
@@ -17,6 +18,8 @@ async function mountField() {
   const wrapper = mount(ImportCodeField, { global: { plugins: [router] } });
   return { wrapper, router };
 }
+
+beforeEach(() => setUpMotion());
 
 describe('ImportCodeField', () => {
   it.each([
@@ -41,8 +44,19 @@ describe('ImportCodeField', () => {
     await wrapper.get('input').setValue('not a puzzle!');
     await wrapper.get('form').trigger('submit');
 
-    expect(wrapper.get('[role="alert"]').text()).toContain("isn't a valid");
+    const alert = wrapper.get('[role="alert"]');
+    expect(alert.text()).toBe("That isn't a puzzle code or share link.");
     expect(wrapper.get('input').attributes('aria-invalid')).toBe('true');
+    expect(wrapper.get('input').attributes('aria-describedby')).toBe(alert.attributes('id'));
     expect(router.currentRoute.value.fullPath).toBe('/');
+  });
+
+  it('asks mobile keyboards for a URL field without autocorrect', async () => {
+    const { wrapper } = await mountField();
+
+    const input = wrapper.get('input');
+    expect(input.attributes('inputmode')).toBe('url');
+    expect(input.attributes('autocorrect')).toBe('off');
+    expect(input.attributes('autocapitalize')).toBe('off');
   });
 });
