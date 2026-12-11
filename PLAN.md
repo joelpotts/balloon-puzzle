@@ -695,7 +695,7 @@ App
 │  │  └─ PieceView ×P      (button; delegates rendering to theme.PieceSkin)
 │  ├─ StatusLine           (aria-hidden copy of the latest announcement)
 │  ├─ PlayControls         (tool row "Tap to" [Pop|Keep]; Undo, Redo, Reset, Check, Hint; "Start over?" dialog)
-│  ├─ HintBanner           (explanation text + highlight)
+│  ├─ play/HintSheet       (bottom sheet: title, explanation, one main action; text from hints/hintSheetText.ts)
 │  ├─ GeneratingOverlay    (modal: spinner after 150 ms, Cancel; New puzzle and the tutorial only. Dailies use DailyCreating)
 │  ├─ UiToast              (Copied!, Link copied!, Check results)
 │  ├─ ClueList             ("All clues as text", collapsed `<details>` on phones; also holds the shortcuts button)
@@ -862,7 +862,7 @@ The look is "neobrutal": flat colour, thick ink outlines and hard offset shadows
 | `--scrim` | 50 % ink | modal backdrop |
 | `--hatch-warning` | 135° stripes of highlight and highlight-soft, 4 px each | clues that are under target or have too many kept squares |
 
-**Theme tokens** are applied to `:root` by `ThemeProvider` from `Theme.tokens`. `--color-accent` (main actions, pieces) is one of them: Balloons `#FF4F8B`, Bubble wrap `#7C83FF`, Plain `#858585`. Each accent must give ink text at least 4.5:1 and, as an outline on paper, at least 3:1 (`accentContrast.test.ts`). Balloons' pink on ink is 5.9:1 and on paper 3.1:1. The focus ring has a 3 px offset, so it sits against the ground or paper and not against the accent. It is 4.5:1 on mint and 5.3:1 on paper, but only 1.7:1 on pink if it were ever drawn directly on it. A pale accent that passes 3:1 against the ring cannot also pass 3:1 as an outline on paper, so the offset is the rule. The legacy tokens `--page-bg`, `--page-fg` and `--accent` stay until the pages move to the new controls (BP-43 onwards).
+**Theme tokens** are applied to `:root` by `ThemeProvider` from `Theme.tokens`. `--color-accent` (main actions, pieces) is one of them: Balloons `#FF4F8B`, Bubble wrap `#7C83FF`, Plain `#858585`. Each accent must give ink text at least 4.5:1 and, as an outline on paper, at least 3:1 (`accentContrast.test.ts`). Balloons' pink on ink is 5.9:1 and on paper 3.1:1. The focus ring has a 3 px offset, so it sits against the ground or paper and not against the accent. It is 4.5:1 on mint and 5.3:1 on paper, but only 1.7:1 on pink if it were ever drawn directly on it. A pale accent that passes 3:1 against the ring cannot also pass 3:1 as an outline on paper, so the offset is the rule.
 
 **Type:** Space Grotesk, **self-hosted** as a variable `woff2` in `apps/web/public/fonts/` (licence: SIL OFL 1.1, recorded in `fonts/LICENSES.md` and in `licenses.txt`), loaded with `font-display: swap` and a `system-ui` fallback. The font is never loaded from Google or any other host (§6.11); the CSP is unchanged. Scale: 52 (win title), 32 (page title), 22 (section), 17 (body, line height 1.45), 13 bold caps with 0.08em tracking (labels). Numbers that change use tabular figures.
 

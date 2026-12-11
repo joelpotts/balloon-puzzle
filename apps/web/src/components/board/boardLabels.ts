@@ -105,7 +105,8 @@ export function stateWord(state: Mark, strings: ThemeStrings): string {
   }[state];
 }
 
-function range(label: string, start: number, length: number): string {
+/** "row 3" or "columns 2 to 4": a 1-based span of `length` that starts at 0-based `start`. */
+export function range(label: string, start: number, length: number): string {
   if (length === 1) {
     return `${label} ${start + 1}`;
   }

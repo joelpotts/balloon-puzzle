@@ -7,9 +7,11 @@ interface Props {
   /** Id of the element inside the sheet that names it. */
   labelledBy: string;
   variant?: 'paper' | 'highlight';
+  /** A fixed accessible name for a plain region; it replaces `labelledBy` there. */
+  label?: string;
 }
 
-const { modal, labelledBy, variant = 'paper' } = defineProps<Props>();
+const { modal, labelledBy, variant = 'paper', label = undefined } = defineProps<Props>();
 
 const emit = defineEmits<{
   close: [];
@@ -34,7 +36,8 @@ function handleKeydown(event: KeyboardEvent): void {
   <section
     v-else
     :class="['ui-sheet', `ui-sheet--${variant}`]"
-    :aria-labelledby="labelledBy"
+    :aria-label="label"
+    :aria-labelledby="label === undefined ? labelledBy : undefined"
     @keydown="handleKeydown"
   >
     <slot />

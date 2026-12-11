@@ -27,9 +27,6 @@ export const bubblewrapTheme: Theme = {
   },
   tokens: {
     '--color-accent': '#7c83ff',
-    // Legacy: pages not yet moved to the new controls (BP-43 onwards) still read --accent.
-    // It stays dark enough for light text and outlines on paper. Remove it with the last page.
-    '--accent': '#0f766e',
     '--board-bg': 'var(--color-paper)',
     // Corner radius of a piece body and of the overlays that follow its shape (BP-44).
     '--piece-radius': '999px',
