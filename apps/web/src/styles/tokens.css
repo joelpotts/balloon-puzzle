@@ -62,9 +62,4 @@
   --text-section: 1.375rem;
   --text-body: 1.0625rem;
   --text-label: 0.8125rem;
-
-  /* Legacy names used by pages that have not moved to the new tokens yet (BP-43 onwards). */
-  --page-bg: var(--color-paper);
-  --page-fg: var(--color-ink);
-  /* --accent is still set by each theme (in its index.ts) until the pages move. */
 }

@@ -29,9 +29,6 @@ export const balloonsTheme: Theme = {
   },
   tokens: {
     '--color-accent': '#ff4f8b',
-    // Legacy: pages not yet moved to the new controls (BP-43 onwards) still read --accent.
-    // It stays dark enough for light text and outlines on paper. Remove it with the last page.
-    '--accent': '#1d4ed8',
     '--board-bg': 'var(--color-paper)',
     // Corner radius of a piece body and of the overlays that follow its shape (BP-44).
     '--piece-radius': '999px',
