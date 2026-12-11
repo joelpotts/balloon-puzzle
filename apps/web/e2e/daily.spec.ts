@@ -63,18 +63,47 @@ test.describe('daily puzzle', () => {
     await solveDaily(page, MONDAY, Boolean(testInfo.project.use.hasTouch));
 
     const dialog = page.getByRole('dialog', { name: /solved/i });
-    await expect(dialog).toContainText('Daily streak: 1');
+    await expect(dialog).toContainText('1-day streak');
+    await expect(dialog).toContainText('Daily #29 · Mon 4 Jan · 6×6 · Easy');
+    const week = dialog.getByRole('list', { name: 'This week' });
+    await expect(week.getByRole('listitem')).toHaveCount(7);
+    await expect(week.getByRole('listitem').first()).toHaveAccessibleName('Monday, today: solved');
+    await expect(week.getByRole('listitem').last()).toHaveAccessibleName('Sunday: not yet');
     await expect(dialog.getByRole('button', { name: "Today's daily" })).toHaveCount(0);
-    await dialog.getByRole('button', { name: 'View board' }).click();
+    await dialog.getByRole('button', { name: 'Look at the solved board' }).click();
 
-    await expect(page.getByText('1-day streak')).toBeVisible();
+    await expect(page.getByText(/^Solved in \d+:\d{2} · 1-day streak$/)).toBeVisible();
+    await expect(page.locator('.play-chips').getByText('1-day streak')).toBeVisible();
+  });
+
+  test('reloading a solved daily shows the solved bar and no win sheet', async ({
+    page,
+  }, testInfo) => {
+    await setClock(page, `${MONDAY}T12:00:00`);
+    await openDailyBoard(page, '/#/');
+    await solveDaily(page, MONDAY, Boolean(testInfo.project.use.hasTouch));
+
+    await page.reload();
+
+    await expect(page.getByText(/^Solved in \d+:\d{2} · 1-day streak$/)).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test("an archive daily offers Today's daily in its win sheet", async ({ page }, testInfo) => {
+    await setClock(page, `${TUESDAY}T12:00:00`);
+    await openDailyBoard(page, `/#/daily/${MONDAY}`);
+    await solveDaily(page, MONDAY, Boolean(testInfo.project.use.hasTouch));
+
+    const dialog = page.getByRole('dialog', { name: /solved/i });
+    await expect(dialog.getByRole('button', { name: "Today's daily" })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Share result' })).toBeVisible();
   });
 
   test('the next day shows the next daily and keeps the streak', async ({ page }, testInfo) => {
     await setClock(page, `${MONDAY}T12:00:00`);
     await openDailyBoard(page, '/#/');
     await solveDaily(page, MONDAY, Boolean(testInfo.project.use.hasTouch));
-    await page.getByRole('button', { name: 'View board' }).click();
+    await page.getByRole('button', { name: 'Look at the solved board' }).click();
     await expect(page.getByText(`Daily #${MONDAY_NUMBER}`)).toBeVisible();
 
     await page.clock.fastForward('24:00:00');
@@ -178,7 +207,7 @@ test.describe('sharing a daily result', () => {
     await openDailyBoard(page, '/#/');
     await solveDaily(page, MONDAY, false);
 
-    await page.getByRole('button', { name: 'Share result' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Share result' }).click();
 
     await expect(page.locator('[aria-live="polite"]')).toHaveText('Copied!');
     // The page behind the modal is inert, so the confirmation must also show inside the dialog.
@@ -196,7 +225,7 @@ test.describe('sharing a daily result', () => {
     await openDailyBoard(page, '/#/');
     await solveDaily(page, MONDAY, false);
 
-    await page.getByRole('button', { name: 'Share result' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Share result' }).click();
 
     await expect(page.locator('[aria-live="polite"]')).toHaveText('Copied!');
     const copied = await page.evaluate(() => navigator.clipboard.readText());
@@ -224,7 +253,7 @@ test.describe('sharing a daily result', () => {
     await openDailyBoard(page, '/#/');
     await solveDaily(page, MONDAY, false);
 
-    await page.getByRole('button', { name: 'Share result' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Share result' }).click();
 
     const dialog = page.getByRole('dialog', { name: 'Copy this text' });
     await expect(dialog).toBeVisible();

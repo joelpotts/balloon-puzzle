@@ -1,6 +1,7 @@
 import { addDays } from '@game/engine';
 import type { DailyParams } from '@game/engine';
 
+import { isSolvedOnDay } from '../daily/dailyResults';
 import type { DailyResult, DailyResults } from '../daily/dailyResults';
 import type { Theme } from '../themes/types';
 
@@ -55,11 +56,6 @@ export function formatShareTime(timeMs: number): string {
     Math.floor((totalSeconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE),
   ).padStart(PAD_DIGITS, '0');
   return `${hours}:${minutes}:${seconds}`;
-}
-
-/** Whether a day's result is a solve on that day itself: the only kind that shows as solved. */
-function isSolvedOnDay(result: DailyResult | undefined): boolean {
-  return result !== undefined && result.solved && result.completedOnDay;
 }
 
 /**

@@ -22,13 +22,14 @@ import HintSheet from '../components/play/HintSheet.vue';
 import PlayChips from '../components/play/PlayChips.vue';
 import PlayControls from '../components/play/PlayControls.vue';
 import PlayHeader from '../components/play/PlayHeader.vue';
+import SolvedBar from '../components/play/SolvedBar.vue';
 import StatusLine from '../components/play/StatusLine.vue';
+import WinSheet from '../components/play/WinSheet.vue';
 import { playHeading } from '../components/play/playHeading';
 import { toolStatus } from '../components/play/toolStatus';
 import ShareFallbackDialog from '../components/ShareFallbackDialog.vue';
 import UiButton from '../components/ui/UiButton.vue';
 import UiToast from '../components/ui/UiToast.vue';
-import WinDialog from '../components/WinDialog.vue';
 import { useAnnouncer } from '../composables/useAnnouncer';
 import { useFirstRun } from '../composables/useFirstRun';
 import { useGameTimer } from '../composables/useGameTimer';
@@ -36,6 +37,7 @@ import { useHints } from '../composables/useHints';
 import { useRemainingHeight } from '../composables/useRemainingHeight';
 import { useShare } from '../composables/useShare';
 import { useTheme } from '../composables/useTheme';
+import { useWinSheet } from '../composables/useWinSheet';
 import { useDailyPuzzle } from '../daily/useDailyPuzzle';
 import { useDailyStore } from '../stores/dailyStore';
 import { useGameStore } from '../stores/gameStore';
@@ -78,7 +80,7 @@ const tool = ref<PieceAction>('primary');
 const touchTool = computed<PieceAction>(() =>
   settings.inputMode === 'cycle' ? 'primary' : tool.value,
 );
-const isWinDialogOpen = ref(false);
+const { isOpen: isWinSheetOpen, close: closeWinSheet } = useWinSheet();
 const isHelpOpen = ref(false);
 
 const isDailyRoute = computed(() => dailyStatus.value !== 'idle');
@@ -281,13 +283,6 @@ watch(
 watch(tool, (next) => {
   announce(toolStatus(next, strings.value));
 });
-
-watch(
-  () => game.locked,
-  (isLocked, wasLocked) => {
-    isWinDialogOpen.value = isLocked && !wasLocked;
-  },
-);
 </script>
 
 <template>
@@ -378,7 +373,14 @@ watch(
           @close="handleCloseHint"
           @resize="hintSheetHeightPx = $event"
         />
+        <SolvedBar
+          v-if="game.locked"
+          class="fold-controls"
+          @shareResult="shareDailyResult"
+          @sharePuzzle="sharePuzzle"
+        />
         <PlayControls
+          v-else
           ref="controls"
           v-model:tool="tool"
           class="fold-controls"
@@ -417,10 +419,10 @@ watch(
         v-if="isHelpOpen"
         @close="isHelpOpen = false"
       />
-      <WinDialog
-        v-if="isWinDialogOpen"
+      <WinSheet
+        v-if="isWinSheetOpen"
         :shareNotice="shareNotice"
-        @close="isWinDialogOpen = false"
+        @close="closeWinSheet"
         @shareResult="shareDailyResult"
         @sharePuzzle="sharePuzzle"
       />
