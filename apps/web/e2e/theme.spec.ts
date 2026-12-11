@@ -3,6 +3,11 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
 const EXAMPLE5 = '/#/p/AQUFEBEAGACANCFCNDIt';
+/**
+ * The board baselines are drawn in the phone layout (under 1024 px wide, at the height they were
+ * first drawn at), so the two-column desktop layout of BP-50 does not change them.
+ */
+const BASELINE_VIEWPORT = { width: 1000, height: 900 };
 /** Pieces to remove to solve the example: A D F G I J L (solution keep = 01101001001011). */
 const WINNING_PIECES = [0, 3, 5, 6, 8, 9, 11];
 const MAX_REDUCED_MOTION_MS = 150;
@@ -101,7 +106,7 @@ test.describe('balloons theme', () => {
 
   test('undecided, removed and kept pieces differ in grayscale', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop-chromium', 'baselines come from desktop-chromium');
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.setViewportSize(BASELINE_VIEWPORT);
     await page.goto(EXAMPLE5);
     await removePiece(page, 2);
     await page.locator('[data-piece-id="0"]').click({ button: 'right' });
@@ -125,7 +130,7 @@ function skipUnlessBaselineProject(projectName: string): void {
 
 /** Opens the example in a theme, at the desktop size the baselines are drawn at. */
 async function openExampleInTheme(page: Page, themeId: string): Promise<void> {
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setViewportSize(BASELINE_VIEWPORT);
   await page.addInitScript((id) => {
     const settings = {
       themeId: id,

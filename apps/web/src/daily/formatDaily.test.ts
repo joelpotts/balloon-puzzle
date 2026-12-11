@@ -8,6 +8,7 @@ import {
   difficultyLabel,
   formatDailyDate,
   formatLongDate,
+  formatWeekdayDate,
 } from './formatDaily';
 
 describe('formatLongDate', () => {
@@ -75,5 +76,11 @@ describe('difficultyDescription', () => {
 describe('formatDailyDate', () => {
   it('formats the weekday, day and month', () => {
     expect(formatDailyDate('2026-12-10')).toBe('Thu 10 Dec');
+  });
+});
+
+describe('formatWeekdayDate', () => {
+  it('writes the weekday in full and the month short', () => {
+    expect(formatWeekdayDate('2026-12-10')).toBe('Thursday 10 Dec');
   });
 });

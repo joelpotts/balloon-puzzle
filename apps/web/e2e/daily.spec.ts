@@ -50,10 +50,10 @@ test.describe('daily puzzle', () => {
     await openDailyBoard(page, '/#/');
 
     await expect(page.getByRole('heading', { name: DAILY_HEADING })).toBeVisible();
-    await expect(page.getByText(`Daily #${MONDAY_NUMBER}`)).toBeVisible();
-    await expect(page.getByText('Mon 4 Jan')).toBeVisible();
+    await expect(page.getByText(`Daily #${MONDAY_NUMBER}`).first()).toBeVisible();
+    await expect(page.getByText(/^(Mon|Monday) 4 Jan$/)).toBeVisible();
     await expect(page.getByText('6×6 · Easy')).toBeVisible();
-    await expect(page.getByText('0-day streak')).toBeVisible();
+    await expect(page.getByText('0-day streak').first()).toBeVisible();
     expect(await readCodeAfterAMove(page, MONDAY)).toBe(goldenCode(MONDAY));
   });
 
@@ -73,7 +73,9 @@ test.describe('daily puzzle', () => {
     await dialog.getByRole('button', { name: 'Look at the solved board' }).click();
 
     await expect(page.getByText(/^Solved in \d+:\d{2} · 1-day streak$/)).toBeVisible();
-    await expect(page.locator('.play-chips').getByText('1-day streak')).toBeVisible();
+    await expect(
+      page.locator('.play-chips, .play-title').getByText('1-day streak').first(),
+    ).toBeVisible();
   });
 
   test('reloading a solved daily shows the solved bar and no win sheet', async ({
@@ -104,13 +106,13 @@ test.describe('daily puzzle', () => {
     await openDailyBoard(page, '/#/');
     await solveDaily(page, MONDAY, Boolean(testInfo.project.use.hasTouch));
     await page.getByRole('button', { name: 'Look at the solved board' }).click();
-    await expect(page.getByText(`Daily #${MONDAY_NUMBER}`)).toBeVisible();
+    await expect(page.getByText(`Daily #${MONDAY_NUMBER}`).first()).toBeVisible();
 
     await page.clock.fastForward('24:00:00');
 
-    await expect(page.getByText(`Daily #${MONDAY_NUMBER + 1}`)).toBeVisible();
-    await expect(page.getByText('Tue 5 Jan')).toBeVisible();
-    await expect(page.getByText('1-day streak')).toBeVisible();
+    await expect(page.getByText(`Daily #${MONDAY_NUMBER + 1}`).first()).toBeVisible();
+    await expect(page.getByText(/^(Tue|Tuesday) 5 Jan$/)).toBeVisible();
+    await expect(page.getByText('1-day streak').first()).toBeVisible();
     await expect(page.locator('[data-piece-id="0"]')).toBeVisible();
     const tuesdayCode = await readCodeAfterAMove(page, TUESDAY);
     expect(tuesdayCode).toBe(expectedDaily(TUESDAY).code);
@@ -144,7 +146,7 @@ test.describe('daily puzzle', () => {
     for (const path of ['/#/daily', '/#/daily/2027-01-06', '/#/daily/2026-12-06']) {
       await openDailyBoard(page, path);
       await expect(page).toHaveURL(/#\/$/);
-      await expect(page.getByText(`Daily #${MONDAY_NUMBER}`)).toBeVisible();
+      await expect(page.getByText(`Daily #${MONDAY_NUMBER}`).first()).toBeVisible();
     }
   });
 

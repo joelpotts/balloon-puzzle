@@ -34,11 +34,11 @@ test.describe('offline', () => {
     await context.setOffline(true);
     await page.reload();
     await expect(page.locator('[data-piece-id="0"]')).toBeVisible();
-    await expect(page.getByText('Mon 4 Jan')).toBeVisible();
+    await expect(page.getByText(/^(Mon|Monday) 4 Jan$/)).toBeVisible();
 
     // Never opened before, so nothing of it can be in any cache.
     await page.goto('/#/daily/2027-01-02');
-    await expect(page.getByText('Sat 2 Jan')).toBeVisible();
+    await expect(page.getByText(/^(Sat|Saturday) 2 Jan$/)).toBeVisible();
     await expect(page.locator('[data-piece-id="0"]')).toBeVisible();
 
     await page.goto('/#/new');

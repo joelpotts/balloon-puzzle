@@ -2,20 +2,26 @@
 import { computed } from 'vue';
 
 import { formatElapsed, formatElapsedWords } from '../../composables/useGameTimer';
+import UiButton from '../ui/UiButton.vue';
 import UiIconButton from '../ui/UiIconButton.vue';
 import PlayIcon from './PlayIcon.vue';
+import PlayTitle from './PlayTitle.vue';
 
 interface Props {
-  /** The small uppercase line above the title: "Daily #4" or "Puzzle". */
+  /** The small uppercase line above the title: "Daily #4" or "Puzzle"; on desktop the meta line. */
   label: string;
   /** The page's `h1`: the daily's date, or the puzzle size. */
   title: string;
   elapsedMs: number;
   /** The "Show timer" setting. The timer counts either way. */
   showTimer: boolean;
+  /** Desktop: a larger heading, and "Share puzzle" as a text button. */
+  desktop?: boolean;
+  /** What a screen reader says for `label` when the written text reads badly. */
+  spokenLabel?: string | undefined;
 }
 
-const { elapsedMs } = defineProps<Props>();
+const { elapsedMs, desktop = false, spokenLabel = undefined } = defineProps<Props>();
 
 const emit = defineEmits<{
   sharePuzzle: [];
@@ -27,11 +33,13 @@ const timeLabel = computed(() => `Time played: ${formatElapsedWords(elapsedMs)}`
 </script>
 
 <template>
-  <div class="play-header">
-    <div class="play-header__title">
-      <p class="play-header__label">{{ label }}</p>
-      <h1 class="play-header__heading">{{ title }}</h1>
-    </div>
+  <div :class="['play-header', { 'play-header--desktop': desktop }]">
+    <PlayTitle
+      :label="label"
+      :title="title"
+      :spokenLabel="spokenLabel"
+      :size="desktop ? 'large' : 'default'"
+    />
     <div class="play-header__tools">
       <div
         v-if="showTimer"
@@ -45,7 +53,15 @@ const timeLabel = computed(() => `Time played: ${formatElapsedWords(elapsedMs)}`
         />
         <span class="tabular">{{ timeText }}</span>
       </div>
+      <UiButton
+        v-if="desktop"
+        :size="44"
+        @click="emit('sharePuzzle')"
+      >
+        Share puzzle
+      </UiButton>
       <UiIconButton
+        v-else
         label="Share puzzle"
         @click="emit('sharePuzzle')"
       >
@@ -63,20 +79,8 @@ const timeLabel = computed(() => `Time played: ${formatElapsedWords(elapsedMs)}`
   gap: 0.75rem;
 }
 
-.play-header__label {
-  margin: 0;
-  font-size: var(--text-label);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.play-header__heading {
-  margin: 0.125rem 0 0;
-  font-size: 1.875rem;
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
+.play-header--desktop {
+  flex-wrap: wrap;
 }
 
 .play-header__tools {

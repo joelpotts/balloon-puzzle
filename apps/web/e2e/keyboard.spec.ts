@@ -106,6 +106,8 @@ test.describe('keyboard play', () => {
   test('the clue list opens from "All clues as text" and its items take focus', async ({
     page,
   }) => {
+    // Below 1024 px: the phone layout, where the list is collapsed (BP-50 opens it on desktop).
+    await page.setViewportSize({ width: 1000, height: 800 });
     await page.goto(EXAMPLE5);
     const clues = page.getByRole('list', { name: 'Clues' });
     await expect(clues).toBeHidden();

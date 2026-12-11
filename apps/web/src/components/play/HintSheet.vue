@@ -14,9 +14,11 @@ import PlayIcon from './PlayIcon.vue';
 interface Props {
   hint: HintView;
   board: Board;
+  /** Desktop: a card in the right column, not a sheet docked to the bottom edge. */
+  card?: boolean;
 }
 
-const { hint, board } = defineProps<Props>();
+const { hint, board, card = false } = defineProps<Props>();
 
 const emit = defineEmits<{
   apply: [];
@@ -61,7 +63,8 @@ let observer: ResizeObserver | undefined;
 onMounted(() => {
   void focusFirstAction();
   const element = content.value;
-  if (typeof ResizeObserver !== 'undefined' && element !== null) {
+  // A card in the page does not cover the toast, so only the docked sheet reports its height.
+  if (!card && typeof ResizeObserver !== 'undefined' && element !== null) {
     // The sheet is the content plus its padding, so a change of the content is a change of the sheet.
     observer = new ResizeObserver(() => {
       emit('resize', Math.round(element.parentElement?.getBoundingClientRect().height ?? 0));
@@ -77,7 +80,7 @@ watch(() => text.value.title, focusFirstAction);
 
 <template>
   <UiSheet
-    class="hint-sheet"
+    :class="['hint-sheet', { 'hint-sheet--card': card }]"
     :modal="false"
     label="Hint"
     labelledBy="hint-sheet-title"
@@ -146,6 +149,16 @@ watch(() => text.value.title, focusFirstAction);
   max-width: 40rem;
   margin-inline: auto;
   padding: 1rem 1rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Desktop: a card in the right column, in the flow, with all four corners rounded. */
+.ui-sheet.hint-sheet--card {
+  position: static;
+  max-width: none;
+  margin-inline: 0;
+  padding: 1rem 1.25rem;
+  border-bottom: var(--border);
+  border-radius: var(--radius-card);
 }
 
 .hint-sheet__content {
