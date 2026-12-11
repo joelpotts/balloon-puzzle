@@ -1,113 +1,284 @@
 <script setup lang="ts">
-import { WEEKDAY_NAMES } from '../../daily/formatDaily';
-import type { CalendarDayStatus, CalendarWeek } from '../../daily/monthCalendar';
+import { computed } from 'vue';
+
+import { calendarDayLabel } from '../../daily/formatDaily';
+import type { CalendarDay, CalendarDayStatus, CalendarWeek } from '../../daily/monthCalendar';
+import type { MonthNavLabels } from '../../daily/monthNav';
+import UiCard from '../ui/UiCard.vue';
+import UiIconButton from '../ui/UiIconButton.vue';
 
 interface Props {
   weeks: CalendarWeek[];
-  /** The month's name, used as the table caption. */
+  /** The month's name, e.g. "December 2026". */
   title: string;
+  /** Today as `YYYY-MM-DD`, marked with `aria-current="date"`. */
+  today: string;
+  /** Accessible names of the month buttons, naming the month each leads to. */
+  navLabels: MonthNavLabels;
+  canGoBack: boolean;
+  canGoForward: boolean;
 }
 
-defineProps<Props>();
+const { weeks, title, today, navLabels, canGoBack, canGoForward } = defineProps<Props>();
 
-/** Each status has a symbol and words, so none is told apart by colour alone. */
-const STATUS_SYMBOL: Record<CalendarDayStatus, string> = {
-  'solved-on-day': '✓',
-  'solved-later': '↻',
-  missed: '✗',
-  open: '•',
-  unavailable: '',
-};
+const emit = defineEmits<{
+  previous: [];
+  next: [];
+}>();
 
-const STATUS_TEXT: Record<CalendarDayStatus, string> = {
-  'solved-on-day': 'solved on the day',
-  'solved-later': 'solved later',
-  missed: 'missed',
-  open: 'not solved yet',
-  unavailable: 'no puzzle',
-};
+/** Weekday letters, Monday first. They repeat the grid's columns for sighted users only. */
+const WEEKDAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'] as const;
+
+/** The legend: every status has its own shape, so none relies on colour. */
+const LEGEND: { status: CalendarDayStatus; text: string }[] = [
+  { status: 'solved-on-day', text: 'Solved on the day' },
+  { status: 'solved-later', text: 'Solved later' },
+  { status: 'missed', text: 'Missed' },
+  { status: 'open', text: 'Open today' },
+  { status: 'unavailable', text: 'No puzzle' },
+];
+
+/** The month's cells in reading order; `null` is a blank before or after the month. */
+const cells = computed(() => weeks.flat());
+
+function labelOf(day: CalendarDay): string {
+  return calendarDayLabel(day.date, day.status, day.date === today);
+}
 </script>
 
 <template>
-  <table class="month-calendar">
-    <caption>
-      {{
-        title
-      }}
-    </caption>
-    <thead>
-      <tr>
-        <th
-          v-for="name in WEEKDAY_NAMES"
-          :key="name"
-          scope="col"
-          :abbr="name"
-        >
-          {{ name.slice(0, 3) }}
-        </th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr
-        v-for="week in weeks"
-        :key="week.find((day) => day !== null)?.date"
+  <UiCard
+    class="month-calendar"
+    labelledBy="calendar-title"
+  >
+    <div class="month-calendar__header">
+      <UiIconButton
+        :label="navLabels.previous"
+        :disabled="!canGoBack"
+        @click="emit('previous')"
       >
-        <template
-          v-for="(day, index) in week"
-          :key="day?.date ?? `blank-${index}`"
+        <svg
+          viewBox="0 0 24 24"
+          class="month-calendar__chevron"
+          aria-hidden="true"
+          focusable="false"
         >
-          <td v-if="day === null" />
-          <td
-            v-else
-            :class="`calendar-day calendar-day--${day.status}`"
+          <path d="m15 6-6 6 6 6" />
+        </svg>
+      </UiIconButton>
+      <h2
+        id="calendar-title"
+        aria-live="polite"
+        class="month-calendar__title"
+      >
+        {{ title }}
+      </h2>
+      <UiIconButton
+        :label="navLabels.next"
+        :disabled="!canGoForward"
+        @click="emit('next')"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          class="month-calendar__chevron"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="m9 6 6 6-6 6" />
+        </svg>
+      </UiIconButton>
+    </div>
+
+    <div
+      class="month-calendar__weekdays"
+      aria-hidden="true"
+    >
+      <span
+        v-for="(letter, index) in WEEKDAY_LETTERS"
+        :key="index"
+      >
+        {{ letter }}
+      </span>
+    </div>
+
+    <ol class="month-calendar__days">
+      <template
+        v-for="(day, index) in cells"
+        :key="day?.date ?? `blank-${index}`"
+      >
+        <li
+          v-if="day === null"
+          aria-hidden="true"
+        />
+        <li v-else>
+          <RouterLink
+            v-if="day.isPlayable"
+            :to="`/daily/${day.date}`"
+            :aria-label="labelOf(day)"
+            :aria-current="day.date === today ? 'date' : undefined"
+            :class="['day', `day--${day.status}`]"
           >
-            <RouterLink
-              v-if="day.isPlayable"
-              :to="`/daily/${day.date}`"
-            >
-              {{ day.dayOfMonth }}
-              <span aria-hidden="true">{{ STATUS_SYMBOL[day.status] }}</span>
-              <span class="visually-hidden">{{ day.date }}, {{ STATUS_TEXT[day.status] }}</span>
-            </RouterLink>
-            <span v-else>{{ day.dayOfMonth }}</span>
-          </td>
-        </template>
-      </tr>
-    </tbody>
-  </table>
+            {{ day.dayOfMonth }}
+          </RouterLink>
+          <span
+            v-else
+            :class="['day', 'day--unavailable']"
+          >
+            <span aria-hidden="true">{{ day.dayOfMonth }}</span>
+            <span class="visually-hidden">{{ labelOf(day) }}</span>
+          </span>
+        </li>
+      </template>
+    </ol>
+
+    <ul
+      class="month-calendar__legend"
+      aria-label="What the days mean"
+    >
+      <li
+        v-for="item in LEGEND"
+        :key="item.status"
+      >
+        <span
+          :class="['swatch', `day--${item.status}`]"
+          aria-hidden="true"
+        >
+          {{ item.status === 'unavailable' ? '0' : '' }}
+        </span>
+        {{ item.text }}
+      </li>
+    </ul>
+    <p class="month-calendar__note">
+      Tap a day to play it. Solving an old day doesn’t add to your streak.
+    </p>
+  </UiCard>
 </template>
 
 <style scoped>
 .month-calendar {
-  border-collapse: collapse;
-  width: 100%;
-  max-width: 28rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-inline: 0.75rem;
+}
+
+.month-calendar__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.month-calendar__title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.month-calendar__chevron {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.month-calendar__weekdays,
+.month-calendar__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.month-calendar__weekdays {
   text-align: center;
-}
-
-caption {
+  font-size: var(--text-label);
   font-weight: 700;
-  padding-bottom: 0.5rem;
 }
 
-td {
+.month-calendar__days {
+  margin: 0;
   padding: 0;
-  border: 1px solid var(--board-bg);
+  list-style: none;
 }
 
-td a,
-td span {
-  display: block;
-  min-height: 2.75rem;
-  padding: 0.25rem;
+.month-calendar__days li {
+  display: flex;
+  justify-content: center;
 }
 
-.calendar-day--solved-on-day {
-  background: var(--board-bg);
+/* One shape per status. Colour only adds to it, so the shapes also read in grayscale. */
+.day {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 42px;
+  aspect-ratio: 1;
+  color: var(--color-ink);
   font-weight: 700;
+  text-decoration: none;
 }
 
-.calendar-day--solved-later {
-  border-style: dashed;
+.day--solved-on-day {
+  border: var(--border);
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.day--solved-later {
+  border: 4px double var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-paper);
+}
+
+.day--missed {
+  border: 2px dashed var(--color-muted);
+  border-radius: 50%;
+  background: var(--color-paper);
+}
+
+.day--open {
+  border: 3px solid var(--color-ink);
+  border-radius: 8px;
+  background: var(--color-highlight);
+}
+
+.day--unavailable {
+  color: var(--color-muted);
+  font-weight: 500;
+}
+
+.month-calendar__legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem 0.75rem;
+  margin: 0.25rem 0 0;
+  padding: 0.875rem 0.25rem 0;
+  border-top: var(--border);
+  list-style: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.month-calendar__legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.swatch {
+  flex: none;
+  width: 26px;
+  max-width: 26px;
+  font-size: 0.8125rem;
+}
+
+.month-calendar__note {
+  margin: 0;
+  padding: 0 0.25rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
 }
 </style>
