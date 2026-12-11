@@ -80,27 +80,6 @@ export function clueLabel(line: LineEval, strings: ThemeStrings): string {
   return `${needs}, ${line.standing} standing, ${delta} too many`;
 }
 
-/**
- * What a line still needs, in few words, for the desktop clue list: "needs 4, 2 too many",
- * "needs 4, done", "needs 4, 1 short" or "needs 4, kept already too many". Counts are squares.
- */
-export function clueShortStatus(line: LineEval): string {
-  const { kind, delta } = clueDisplay(line);
-  const needs = `needs ${line.target}`;
-  if (kind === 'exact') {
-    return `${needs}, done`;
-  }
-  if (kind === 'under') {
-    return `${needs}, ${delta} short`;
-  }
-  return kind === 'brokenKept' ? `${needs}, kept already too many` : `${needs}, ${delta} too many`;
-}
-
-/** A clue as one short line, e.g. "Row 3: needs 4, 2 too many". `clueLabel` stays the accessible name. */
-export function clueShortText(line: LineEval): string {
-  return `${lineName(line)}: ${clueShortStatus(line)}`;
-}
-
 /** Short status of a line for announcements, e.g. "Row 1: satisfied" or "Column 2: 1 square too many". */
 export function lineStatusLabel(line: LineEval, strings: ThemeStrings): string {
   const name = lineName(line);

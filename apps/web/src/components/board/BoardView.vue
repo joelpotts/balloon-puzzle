@@ -29,6 +29,8 @@ interface Props {
   locked?: boolean;
   /** What a touch tap does; see `PieceView`. */
   touchTool?: PieceAction;
+  /** What a mouse click does; see `PieceView`. */
+  clickTool?: PieceAction;
   /**
    * Press and drag paints the same change onto every piece crossed (PLAN §6.4), reported as
    * `strokeStart`, `strokeOver` and `strokeEnd`. Off by default: then only `pieceAction` is emitted.
@@ -48,6 +50,7 @@ const {
   mistakes = [],
   locked = false,
   touchTool = 'primary',
+  clickTool = 'primary',
   dragPaint = false,
   showGrid = true,
   outlined = false,
@@ -89,6 +92,7 @@ const stroke = useStrokeInput({
   isEnabled: () => !locked,
   canPaint: () => dragPaint,
   touchTool: () => touchTool,
+  clickTool: () => clickTool,
   onAct: (pieceId, action) => emit('pieceAction', pieceId, action),
   onStrokeStart: (pieceId, action) => emit('strokeStart', pieceId, action),
   onStrokeOver: (pieceId) => emit('strokeOver', pieceId),
@@ -286,6 +290,7 @@ watch(
         :locked="locked"
         :tabbable="piece.id === focusedPieceId"
         :touchTool="touchTool"
+        :clickTool="clickTool"
         @pieceAction="(id, action) => emit('pieceAction', id, action)"
         @pieceFocus="handlePieceFocus"
       />

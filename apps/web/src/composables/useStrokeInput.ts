@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 import type { Ref } from 'vue';
 
+import { otherAction } from '../components/board/pieceAction';
 import type { PieceAction } from '../components/board/pieceAction';
 import { LONG_PRESS_MOVE_TOLERANCE_PX, useLongPress } from './useLongPress';
 
@@ -17,6 +18,8 @@ export interface StrokeInputOptions {
   canPaint: () => boolean;
   /** What a touch drag or tap does (the toolbar's tool). */
   touchTool: () => PieceAction;
+  /** What a mouse press or drag with the main button does; the right button does the other. */
+  clickTool: () => PieceAction;
   /** A single action with no stroke (a long-press when painting is off). */
   onAct: (pieceId: number, action: PieceAction) => void;
   onStrokeStart: (pieceId: number, action: PieceAction) => void;
@@ -61,7 +64,7 @@ export function useStrokeInput(options: StrokeInputOptions) {
     if (press === null) {
       return;
     }
-    const action = options.touchTool() === 'primary' ? 'secondary' : 'primary';
+    const action = otherAction(options.touchTool());
     if (options.canPaint()) {
       beginStroke(action);
     } else {
@@ -94,9 +97,9 @@ export function useStrokeInput(options: StrokeInputOptions) {
 
   function mouseAction(event: PointerEvent): PieceAction | null {
     if (event.button === 2 || (event.button === 0 && event.ctrlKey)) {
-      return 'secondary';
+      return otherAction(options.clickTool());
     }
-    return event.button === 0 ? 'primary' : null;
+    return event.button === 0 ? options.clickTool() : null;
   }
 
   function handlePointerDown(event: PointerEvent): void {

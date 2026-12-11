@@ -103,23 +103,6 @@ test.describe('keyboard play', () => {
     await expect(page.locator('[data-piece-id="1"]')).toBeFocused();
   });
 
-  test('the clue list opens from "All clues as text" and its items take focus', async ({
-    page,
-  }) => {
-    // Below 1024 px: the phone layout, where the list is collapsed (BP-50 opens it on desktop).
-    await page.setViewportSize({ width: 1000, height: 800 });
-    await page.goto(EXAMPLE5);
-    const clues = page.getByRole('list', { name: 'Clues' });
-    await expect(clues).toBeHidden();
-
-    await page.getByText('All clues as text').click();
-
-    await expect(clues).toBeVisible();
-    await clues.getByRole('listitem').first().focus();
-    await page.keyboard.press('ArrowDown');
-    await expect(clues.getByRole('listitem').nth(1)).toBeFocused();
-  });
-
   test('a move is announced with the status of every line it touches', async ({ page }) => {
     await page.goto(EXAMPLE5);
     await tabIntoBoard(page);

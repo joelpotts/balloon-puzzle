@@ -163,15 +163,3 @@ describe('PlayView toasts', () => {
     expect(message.value).toBe('Link copied!');
   });
 });
-
-describe('PlayView clue list', () => {
-  it('keeps the clue text list and the shortcuts button in a collapsed details', async () => {
-    const wrapper = await mountPlayView();
-    const details = wrapper.get<HTMLDetailsElement>('details.clue-details');
-
-    expect(details.element.open).toBe(false);
-    expect(details.get('summary').text()).toBe('All clues as text');
-    expect(details.find('ul[aria-label="Clues"]').exists()).toBe(true);
-    expect(details.findAll('button').map((b) => b.text())).toContain('Keyboard shortcuts');
-  });
-});

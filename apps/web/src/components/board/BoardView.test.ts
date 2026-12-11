@@ -111,6 +111,20 @@ describe('BoardView', () => {
     ]);
   });
 
+  it('follows clickTool on a mouse click, and does the other action on a right-click', async () => {
+    const wrapper = mountBoard('00000000000000', { clickTool: 'secondary' });
+    const button = nth(wrapper.findAll('button'), 3);
+
+    await button.trigger('pointerdown', { pointerType: 'mouse' });
+    await button.trigger('click', { detail: 1 });
+    await button.trigger('contextmenu');
+
+    expect(wrapper.emitted('pieceAction')).toEqual([
+      [3, 'secondary'],
+      [3, 'primary'],
+    ]);
+  });
+
   it('emits pieceFocus when a piece gets focus', async () => {
     const wrapper = mountBoard('00000000000000');
 
