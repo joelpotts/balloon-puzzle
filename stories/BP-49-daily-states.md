@@ -62,7 +62,7 @@ Show each non-playing state of the daily as designed, inside the page rather tha
 ### As built in BP-51 and BP-53 (read before starting)
 - `GeneratingOverlay` now takes optional `title` and `indicator` (`'spinner'` default, or `'bar'`, the striped indeterminate bar) props, and its Cancel is a `UiButton`. Reuse the bar's look for the in-page creating card rather than drawing a second one; New puzzle and the tutorial keep the modal.
 - Help deep links work: `#/help#tutorial` scrolls to the tutorial and focuses its heading (`help/jumpToSection.ts`, reading `route.hash`). `FirstRunCard` still links to `/help` and an E2E asserts that `href`; change both to the tutorial deep link.
-- Theme illustrations: `themes/types.ts` gained an optional `StreakIllustration` (BP-52). Add `illustrations.creating` the same optional way; themes without it draw nothing.
+- Theme illustrations: BP-52 added a top-level optional `StreakIllustration` component to `Theme` in `themes/types.ts` (not an `illustrations` object). Add the creating art the same way (e.g. `CreatingIllustration`) rather than the `illustrations.creating` shape named above; themes without it draw nothing.
 - `tierLabel` is exported from `daily/formatDaily.ts` (BP-51); use it for the "{N}×{N} · {Tier}, your last choice" subtitle.
 - Icons: `PlayIcon`/`playIcons.ts` has `arrow`, `screen` and `warning`.
 
