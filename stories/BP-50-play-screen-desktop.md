@@ -38,6 +38,14 @@ From 1024 px wide, lay the play screen out in two columns as designed, and make 
 - The desktop header (logo, title and five text links, from 768 px) is done in `components/TopBar.vue`. Don't rebuild it.
 - `BoardView` sizes its cells from `--board-avail-h` and caps them at 58 px; it draws its own `UiCard` frame.
 
+### As built in BP-47, BP-48 and BP-49 (read before starting)
+- The hint sheet is `components/play/HintSheet.vue`: a non-modal `UiSheet` (`label="Hint"`), `position: fixed` to the bottom edge, `max-width: 40rem`. It emits `resize` (its height) so `PlayView` can raise `--toast-bottom` on the `.toast-slot` wrapper. On desktop, render the same component as a card in the right column (a prop or class on `HintSheet`, not a second component); its content, events and focus behaviour stay. Its wording is in `hints/hintSheetText.ts`.
+- The win sheet is `components/play/WinSheet.vue` (modal `UiSheet`, docked at the bottom, max 40 rem). Decide whether to centre it on desktop and report the choice. `components/play/SolvedBar.vue` replaces `PlayControls` once the puzzle is solved (`v-if="game.locked"`); on desktop it takes the action row's place in the right column.
+- `composables/useWinSheet.ts` decides when the win sheet opens; `useSolvedSummary.ts` holds the solved time and streak.
+- Daily loading, failure and not-started states are `components/daily/*` (`DailyHeading`, `DailyCreating`, `DailyFailed`, `DailyNotStarted`) and `FirstRunCard`. `DailyHeading` repeats `PlayHeader`'s label and `h1` styles; the desktop meta line and long-date `h1` should be shared with it rather than added a third time. `formatLongDate` ("Monday 7 December 2026") is in `daily/formatDaily.ts`.
+- The status line under the board (`components/play/StatusLine.vue`, `aria-hidden`) now repeats the hint sheet's text while a hint is open. On desktop it becomes the status card; don't show the hint text twice there.
+- Icons: `PlayIcon`/`playIcons.ts` has `hint`, `close`, `arrow`, `screen`, `warning` and the control icons.
+
 ## Acceptance criteria
 - [ ] At 1280×820 the layout matches the desktop board; at 1023 px it falls back to the phone layout (E2E screenshots).
 - [ ] The status card shows the focused piece while arrow-keying, and is `aria-hidden` (unit test).
