@@ -55,15 +55,15 @@ test.describe('generating a puzzle', () => {
     }, WORKER_DELAY_MS);
     await page.goto('/#/new');
     await page.getByRole('radio', { name: '12×12' }).check();
-    await page.getByRole('radio', { name: 'expert' }).check();
-    await page.getByRole('button', { name: 'Start' }).click();
-    await expect(page.getByText('Creating puzzle…')).toBeVisible();
+    await page.getByRole('radio', { name: 'Expert' }).check();
+    await page.getByRole('button', { name: 'Make a 12×12 expert puzzle' }).click();
+    await expect(page.getByText('Making a 12×12 expert puzzle…')).toBeVisible();
 
     const startedAt = Date.now();
     await page.getByRole('button', { name: 'Cancel' }).click();
     const cancelledInMs = Date.now() - startedAt;
 
-    await expect(page.getByText('Creating puzzle…')).toBeHidden();
+    await expect(page.getByText('Making a 12×12 expert puzzle…')).toBeHidden();
     expect(cancelledInMs).toBeLessThan(300);
     await expect(page.getByRole('heading', { name: 'New puzzle', level: 1 })).toBeVisible();
     await page.getByRole('link', { name: 'Settings' }).click();

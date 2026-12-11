@@ -128,8 +128,8 @@ test.describe('Help', () => {
   test('does not touch saved games or the games index', async ({ page, isMobile }) => {
     await page.goto('/#/new');
     await page.getByRole('radio', { name: '6×6' }).check();
-    await page.getByRole('radio', { name: 'easy' }).check();
-    await page.getByRole('button', { name: 'Start' }).click();
+    await page.getByRole('radio', { name: 'Easy' }).check();
+    await page.getByRole('button', { name: 'Make a 6×6 easy puzzle' }).click();
     await expect(page).toHaveURL(PUZZLE_URL);
     await page.locator('[data-piece-id="0"]').click();
     await page.getByRole('link', { name: 'Help' }).click();

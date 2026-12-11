@@ -37,6 +37,21 @@ test.describe('new puzzle page', () => {
     await expect(page.locator('[data-piece-id="0"]')).toHaveAttribute('aria-label', /popped/);
   });
 
+  test('a tier that is not offered at the size is announced and skipped by the arrows', async ({
+    page,
+  }) => {
+    await page.goto('/#/new');
+    await page.getByRole('radio', { name: '5×5' }).check();
+
+    await expect(
+      page.getByRole('radio', { name: /Hard.*not available at this size$/ }),
+    ).toHaveCount(1);
+    await page.getByRole('radio', { name: 'Medium' }).check();
+    await page.getByRole('radio', { name: 'Medium' }).press('ArrowRight');
+
+    await expect(page.getByRole('radio', { name: 'Easy' })).toBeChecked();
+  });
+
   test('opens a puzzle from a pasted link', async ({ page }) => {
     await page.goto('/#/new');
     await page
