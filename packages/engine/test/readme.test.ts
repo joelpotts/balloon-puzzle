@@ -24,9 +24,9 @@ function readPlanCredit(): string {
   const quoted = section
     .split('\n')
     .filter((line) => line.startsWith('> '))
-    .slice(0, 2);
-  if (quoted.length !== 2) {
-    throw new Error('PLAN.md §13.3 no longer has a two-line credit blockquote');
+    .slice(0, 3);
+  if (quoted.length !== 3) {
+    throw new Error('PLAN.md §13.3 no longer has a three-line credit blockquote');
   }
   return quoted.join('\n');
 }

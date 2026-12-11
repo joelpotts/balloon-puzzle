@@ -1101,11 +1101,12 @@ Place this credit text (or an approved variant, Q20) in **Help → Credits**, th
 
 > Balloons is based on **Tilepaint**, a logic puzzle published by Nikoli Co., Ltd., with original puzzles and presentation. Learn the original: https://www.nikoli.co.jp/en/puzzles/tilepaint/.
 > Balloons is not affiliated with or endorsed by Nikoli.
+> Balloons was also inspired by a December 2026 puzzle from **Puzzled Pint**: https://puzzledpint.org/.
 
 Rules for the build:
 - Never use "Tilepaint", "Nikoli" or Nikoli artwork as our product name or branding.
 - Don't copy Nikoli's rules text, sample puzzles or images. The tutorial and all puzzles are our own.
-- The credit link is a plain `<a href>` with `rel="noopener"`. Load nothing from nikoli.co.jp at runtime, in line with the "no third-party calls" rule in §6.11.
+- The credit links (Nikoli and Puzzled Pint) are plain `<a href>`s with `rel="noopener"`. Load nothing from nikoli.co.jp or puzzledpint.org at runtime, in line with the "no third-party calls" rule in §6.11.
 
 ### 13.4 AI-assistance disclosure
 A simple note that AI helped make the app (BP-41), for players who would rather not use something made with AI's help. It is not a legal disclosure. Shown in **Help → About this app** (a section of its own, next to Credits; see brief §8.4) and under the heading "About / AI assistance" in the repository **README.md**. Nowhere else: not in share text, the board, the win moment or the first-run invitation.

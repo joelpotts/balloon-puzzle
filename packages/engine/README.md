@@ -499,3 +499,4 @@ A new platform or language port is correct when it:
 
 > Balloons is based on **Tilepaint**, a logic puzzle published by Nikoli Co., Ltd., with original puzzles and presentation. Learn the original: https://www.nikoli.co.jp/en/puzzles/tilepaint/.
 > Balloons is not affiliated with or endorsed by Nikoli.
+> Balloons was also inspired by a December 2026 puzzle from **Puzzled Pint**: https://puzzledpint.org/.

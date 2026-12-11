@@ -1,6 +1,8 @@
 <script setup lang="ts">
 /** The Tilepaint page, as written in PLAN §13.3. A plain link: nothing loads from it. */
 const ORIGINAL_URL = 'https://www.nikoli.co.jp/en/puzzles/tilepaint/';
+/** Puzzled Pint, whose December 2026 puzzle also inspired Balloons (PLAN §13.3). */
+const PUZZLED_PINT_URL = 'https://puzzledpint.org/';
 
 const licensesUrl = `${import.meta.env.BASE_URL}licenses.txt`;
 </script>
@@ -27,6 +29,13 @@ const licensesUrl = `${import.meta.env.BASE_URL}licenses.txt`;
         >{{ ORIGINAL_URL }}</a>.
       <br />
       Balloons is not affiliated with or endorsed by Nikoli.
+      <br />
+      Balloons was also inspired by a December 2026 puzzle from <strong>Puzzled Pint</strong>:
+      <a
+        :href="PUZZLED_PINT_URL"
+        target="_blank"
+        rel="noopener noreferrer"
+        >{{ PUZZLED_PINT_URL }}</a>.
     </p>
     <p>
       Sounds are made in your browser as you play, so there are no third-party sound files to

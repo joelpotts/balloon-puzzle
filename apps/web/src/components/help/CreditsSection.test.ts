@@ -12,7 +12,7 @@ const WEB_ROOT = join(REPO_ROOT, 'apps/web');
 const ORIGINAL_URL = 'https://www.nikoli.co.jp/en/puzzles/tilepaint/';
 
 /**
- * The credit blockquote of PLAN §13.3 as plain text: the same two lines BP-18's
+ * The credit blockquote of PLAN §13.3 as plain text: the same three lines BP-18's
  * `packages/engine/test/readme.test.ts` checks both READMEs against, without the `**` marks.
  */
 function readPlanCredit(): string {
@@ -21,9 +21,9 @@ function readPlanCredit(): string {
   const quoted = section
     .split('\n')
     .filter((line) => line.startsWith('> '))
-    .slice(0, 2);
-  if (quoted.length !== 2) {
-    throw new Error('PLAN.md §13.3 no longer has a two-line credit blockquote');
+    .slice(0, 3);
+  if (quoted.length !== 3) {
+    throw new Error('PLAN.md §13.3 no longer has a three-line credit blockquote');
   }
   return quoted.map((line) => line.slice(2).replaceAll('**', '')).join(' ');
 }
@@ -50,6 +50,14 @@ describe('CreditsSection', () => {
   it('links to the original with a plain new-tab link', () => {
     const wrapper = mount(CreditsSection);
     const link = wrapper.get(`a[href="${ORIGINAL_URL}"]`);
+
+    expect(link.attributes('target')).toBe('_blank');
+    expect(link.attributes('rel')).toBe('noopener noreferrer');
+  });
+
+  it('links to Puzzled Pint with a plain new-tab link', () => {
+    const wrapper = mount(CreditsSection);
+    const link = wrapper.get('a[href="https://puzzledpint.org/"]');
 
     expect(link.attributes('target')).toBe('_blank');
     expect(link.attributes('rel')).toBe('noopener noreferrer');
