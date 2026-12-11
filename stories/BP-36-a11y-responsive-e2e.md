@@ -22,46 +22,36 @@ A release-readiness pass: audit accessibility, tune the layout for real devices,
   - NVDA + Firefox (Windows) if available
 
   Script: open the daily, read the instructions, make 3 moves, use a hint, undo, win, share. Write the results to `docs/a11y-audit.md` (issue, severity, fix PR).
-- Target size: interactive controls ≥ 24×24 CSS px (WCAG 2.5.8). Board pieces get an exception note where smaller at 12×12 on phones (the tool mode plus undo mitigates this; document it).
+- Target size: interactive controls ≥ 24×24 CSS px (WCAG 2.5.8). Pieces are never under 24 px (PLAN §6.9), so no board exception is needed; inline links in running text are exempt.
 - Zoom: 200 % browser zoom and 320 px reflow without loss of function.
 
 ### 2. Responsive polish
 Test viewports 360×640, 390×844, 412×915, 768×1024, 1024×768 and 1440×900, in portrait and landscape:
-- The board is centred and fits without scroll on Play for N ≤ 10 on 360×640.
+- The board is centred. Cells are never under 24 px (PLAN §6.9, BP-46), so a 10×10 and a 12×12 scroll vertically a little at 360×640, and an 8×8 fits at 390×844. Nothing scrolls sideways at 320 px and up.
 - Toolbar reachable with the thumb on mobile (bottom placement under 600 px width).
 - Safe-area insets (`env(safe-area-inset-*)`) respected on iOS.
-- Commit screenshot baselines for Play at 360×640 and 1440×900 with both themes.
+- Commit screenshot baselines for Play at 360×640 and 1440×900 for each theme (balloons, bubblewrap, plain).
 
 ### 3. E2E completeness (PLAN §8, web E2E list)
 Verify that each exists, and add the missing ones:
-- [ ] solve the example by click → win
-- [ ] keyboard-only solve
-- [ ] reload restores state
-- [ ] daily with a mocked date, streak, share text snapshot
-- [ ] non-unique import banner
-- [ ] axe scans
-- [ ] tutorial completion
-- [ ] theme switch
-- [ ] drag-paint
-- [ ] generation cancel
+- [x] solve the example by click → win
+- [x] keyboard-only solve
+- [x] reload restores state
+- [x] daily with a mocked date, streak, share text snapshot
+- [x] non-unique import banner
+- [x] axe scans
+- [x] tutorial completion
+- [x] theme switch
+- [x] drag-paint
+- [x] generation cancel
 
 ### 4. Performance sanity
 - Interaction to next paint after a move < 100 ms on a throttled (4× CPU) Chromium profile.
 - Initial JS < 150 KB gzipped (themes are lazy).
 - Record both in the PR.
 
-## Known gaps from earlier stories (BP-28, BP-29)
-- The Reduced motion setting (System / On / Off) is saved but nothing reads it yet: make the pop animation and any transitions follow it (System = `prefers-reduced-motion`).
-- At 360×640 the toolbar wraps and the Hint button sits below the fold; check the mobile layout of the play view.
-- ContinueCard can't show difficulty because saves don't store the tier.
-- BP-35: a touch drag that starts on a piece blocks page scrolling from that piece (`preventDefault` on `touchmove`); scrolling from elsewhere works. Only synthetic touch events were tested: check on a real iPhone and Android phone.
-- BP-34: the Help page wasn't checked in dark mode or with reduced motion; on phones the shortcut list pushes "Try it" down. The first-run card stays until dismissed.
-- BP-33: `useMotionReduced` is duplicated in `themes/balloons` and `themes/bubblewrap` (move it to a shared theme folder). The under-clue wording "too many popped/pressed" reads oddly in both themes.
-
-- BP-30: check the Stats calendar (links with hidden text per day state), `DailyUnavailable` (`role="alert"`) and the loading message (`role="status"`). BP-40 replaced the Home DailyCard with `DailyHeader` above the board and `DailyUnavailable` now has Retry and `role="alert"`: check the loading message (`role="status"`), the generating overlay on a slow phone, the first-run card above the daily and the new header nav (Daily, New puzzle).
-
-- BP-31: audit "Share result" / "Share puzzle" (win dialog and toolbar), `ShareFallbackDialog` (read-only textarea, opens on top of the win dialog) and the "Copied!" status (visible note under the toolbar, plus a `role="status"` inside the win dialog because the page behind a modal is inert). The toolbar has no overflow menu yet.
-- BP-37: `UpdateBanner.vue` only appears when a new service worker is waiting, so axe has never seen it: check its contrast (white on accent) and announcement.
+## Known gaps from earlier stories
+Written before the M9 redesign (BP-42 to BP-53). Most are fixed or renamed since; the current status of each is in `docs/a11y-audit.md` §3.2. Still open: the Continue card shows no difficulty (saves store no tier), touch drag on the board blocks scrolling (needs real devices), and the manual screen-reader passes.
 
 ## Acceptance criteria
 - [ ] `docs/a11y-audit.md` committed, with all serious issues fixed, or ticketed with a justification.
