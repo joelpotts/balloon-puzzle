@@ -46,6 +46,13 @@
     var(--color-highlight-soft) 4px 8px
   );
 
+  /* Choices that are not available (a difficulty missing at this board size). */
+  --hatch-unavailable: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-ink) 8%, var(--color-paper)) 0 6px,
+    var(--color-paper) 6px 12px
+  );
+
   /* Type */
   --font-body:
     'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,

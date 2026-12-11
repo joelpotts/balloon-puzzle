@@ -43,8 +43,8 @@ test.describe('offline', () => {
 
     await page.goto('/#/new');
     await page.getByRole('radio', { name: '6×6' }).check();
-    await page.getByRole('radio', { name: 'easy' }).check();
-    await page.getByRole('button', { name: 'Start' }).click();
+    await page.getByRole('radio', { name: 'Easy' }).check();
+    await page.getByRole('button', { name: 'Make a 6×6 easy puzzle' }).click();
     await expect(page).toHaveURL(/#\/p\/[A-Za-z0-9_-]+$/);
     await expect(page.locator('[data-analysis="unique"]')).toBeVisible();
     await page.locator('[data-piece-id="0"]').click();

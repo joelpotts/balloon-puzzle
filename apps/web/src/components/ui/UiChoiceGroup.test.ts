@@ -145,6 +145,24 @@ describe('UiChoiceGroup', () => {
     expect(wrapper.get(`[id="${reasonId}"]`).text()).toBe('Needs a bigger board');
   });
 
+  it('marks disabled options as striped only when unavailableStyle is striped', () => {
+    const plain = mount(UiChoiceGroup, {
+      props: { options: OPTIONS, modelValue: 'easy', labelledBy: 'group-label' },
+    });
+    const striped = mount(UiChoiceGroup, {
+      props: {
+        options: OPTIONS,
+        modelValue: 'easy',
+        labelledBy: 'group-label',
+        unavailableStyle: 'striped',
+      },
+    });
+
+    expect(plain.findAll('.ui-choice--striped')).toHaveLength(0);
+    expect(striped.findAll('.ui-choice--striped')).toHaveLength(1);
+    expect(striped.findAll('[role="radio"]')[1]!.classes()).toContain('ui-choice--striped');
+  });
+
   it('describes an enabled option by its description', () => {
     const wrapper = mountTracked();
     const hard = radios(wrapper)[2]!;

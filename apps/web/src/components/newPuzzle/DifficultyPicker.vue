@@ -1,8 +1,13 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+
 import type { Tier } from '@game/engine';
 
+import { tierLabel } from '../../daily/formatDaily';
 import { isOffered } from '../../newPuzzle/offered';
 import { TIERS } from '../../stores/settingsStore';
+import UiChoiceGroup from '../ui/UiChoiceGroup.vue';
+import type { ChoiceOption } from '../ui/choiceOption';
 
 interface Props {
   size: number;
@@ -12,39 +17,83 @@ const { size } = defineProps<Props>();
 
 const tier = defineModel<Tier>({ required: true });
 
-const NOT_AVAILABLE_HINT = 'Not available at this size';
+const DIFFICULTY_COLUMNS = 2;
+const UNAVAILABLE_SUFFIX = ', not available at this size';
 
-function titleFor(option: Tier): string | undefined {
-  return isOffered(size, option) ? undefined : NOT_AVAILABLE_HINT;
-}
+const options = computed<ChoiceOption<Tier>[]>(() =>
+  TIERS.map((value) => ({
+    value,
+    label: tierLabel(value),
+    disabled: !isOffered(size, value),
+  })),
+);
 </script>
 
 <template>
-  <fieldset class="picker">
-    <legend>Difficulty</legend>
-    <label
-      v-for="option in TIERS"
-      :key="option"
-      class="picker-option"
-      :class="{ 'picker-option--disabled': !isOffered(size, option) }"
-      :title="titleFor(option)"
+  <div class="difficulty-picker">
+    <p
+      id="difficulty-label"
+      class="field-label"
     >
-      <input
-        v-model="tier"
-        type="radio"
-        name="puzzle-difficulty"
-        :value="option"
-        :disabled="!isOffered(size, option)"
-      />
-      <span class="picker-label">{{ option }}</span>
-      <span
-        v-if="!isOffered(size, option)"
-        class="visually-hidden"
-      >
-        ({{ NOT_AVAILABLE_HINT }})
-      </span>
-    </label>
-  </fieldset>
+      Difficulty
+    </p>
+    <!-- The slot builds the whole name so ", not available at this size" comes last. -->
+    <UiChoiceGroup
+      v-model="tier"
+      class="difficulty-group"
+      :options="options"
+      :columns="DIFFICULTY_COLUMNS"
+      selectedVariant="accent"
+      unavailableStyle="striped"
+      labelledBy="difficulty-label"
+    >
+      <template #option="{ option }">
+        <span
+          class="tier-label"
+          :class="{ 'tier-label--struck': option.disabled === true }"
+          >{{ option.label
+          }}<span
+            v-if="option.disabled === true"
+            class="visually-hidden"
+            >{{ UNAVAILABLE_SUFFIX }}</span
+          ></span
+        >
+        <span
+          v-if="option.disabled === true"
+          class="tier-note"
+          aria-hidden="true"
+        >
+          Not at {{ size }}×{{ size }}
+        </span>
+      </template>
+    </UiChoiceGroup>
+  </div>
 </template>
 
-<style scoped src="./picker.css"></style>
+<style scoped>
+.field-label {
+  margin: 0 0 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.difficulty-group :deep(.ui-choice) {
+  align-items: flex-start;
+  min-height: 4rem;
+  padding: 0 0.75rem;
+  text-align: left;
+}
+
+.tier-label {
+  font-size: 1.125rem;
+}
+
+.tier-label--struck {
+  text-decoration: line-through;
+}
+
+.tier-note {
+  font-size: var(--text-label);
+  font-weight: 600;
+}
+</style>

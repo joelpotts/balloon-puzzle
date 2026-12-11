@@ -13,6 +13,12 @@ export const PLAY_ICON_PATHS = {
     'M10 21h4',
     'M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z',
   ],
+  arrow: ['M5 12h14', 'm13 6 6 6-6 6'],
+  screen: [
+    'M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+    'M8 20h8M12 16v4',
+  ],
+  warning: ['M12 3 2 21h20L12 3Z', 'M12 10v5M12 18h.01'],
 } as const;
 
 export type PlayIconName = keyof typeof PLAY_ICON_PATHS;

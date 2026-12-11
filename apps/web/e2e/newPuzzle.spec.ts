@@ -7,8 +7,8 @@ const SAVE_DEBOUNCE_WAIT_MS = 500;
 async function startSmallPuzzle(page: Page): Promise<void> {
   await page.goto('/#/new');
   await page.getByRole('radio', { name: '6×6' }).check();
-  await page.getByRole('radio', { name: 'easy' }).check();
-  await page.getByRole('button', { name: 'Start' }).click();
+  await page.getByRole('radio', { name: 'Easy' }).check();
+  await page.getByRole('button', { name: 'Make a 6×6 easy puzzle' }).click();
   await expect(page).toHaveURL(PUZZLE_URL);
   await expect(page.locator('[data-analysis="unique"]')).toBeVisible();
 }
@@ -37,6 +37,21 @@ test.describe('new puzzle page', () => {
     await expect(page.locator('[data-piece-id="0"]')).toHaveAttribute('aria-label', /popped/);
   });
 
+  test('a tier that is not offered at the size is announced and skipped by the arrows', async ({
+    page,
+  }) => {
+    await page.goto('/#/new');
+    await page.getByRole('radio', { name: '5×5' }).check();
+
+    await expect(
+      page.getByRole('radio', { name: /Hard.*not available at this size$/ }),
+    ).toHaveCount(1);
+    await page.getByRole('radio', { name: 'Medium' }).check();
+    await page.getByRole('radio', { name: 'Medium' }).press('ArrowRight');
+
+    await expect(page.getByRole('radio', { name: 'Easy' })).toBeChecked();
+  });
+
   test('opens a puzzle from a pasted link', async ({ page }) => {
     await page.goto('/#/new');
     await page
@@ -52,7 +67,7 @@ test.describe('new puzzle page', () => {
     await page.getByLabel('Puzzle code or link').fill('nonsense!');
     await page.getByRole('button', { name: 'Open' }).click();
 
-    await expect(page.getByRole('alert')).toContainText("isn't a valid");
+    await expect(page.getByRole('alert')).toHaveText("That isn't a puzzle code or share link.");
   });
 });
 
@@ -71,12 +86,12 @@ test.describe('settings', () => {
   test('the last-used size and difficulty survive a reload', async ({ page }) => {
     await page.goto('/#/new');
     await page.getByRole('radio', { name: '9×9' }).check();
-    await page.getByRole('radio', { name: 'hard' }).check();
+    await page.getByRole('radio', { name: 'Hard' }).check();
 
     await page.reload();
 
     await expect(page.getByRole('radio', { name: '9×9' })).toBeChecked();
-    await expect(page.getByRole('radio', { name: 'hard' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Hard' })).toBeChecked();
   });
 
   test('Clear all data empties the bp: keys and removes the Continue card', async ({ page }) => {

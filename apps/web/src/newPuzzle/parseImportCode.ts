@@ -15,7 +15,7 @@ export function parseImportCode(text: string): ImportResult {
   const bare = BARE_CODE_PATTERN.test(trimmed) ? trimmed : null;
   const code = HASH_URL_PATTERN.exec(trimmed)?.[1] ?? bare;
   if (code === null || !decodeCode(code).ok) {
-    return { ok: false, message: "That isn't a valid puzzle code or link." };
+    return { ok: false, message: "That isn't a puzzle code or share link." };
   }
   return { ok: true, code };
 }

@@ -28,5 +28,14 @@ const continueGame = findContinueGame();
 
 h1 {
   margin: 0;
+  font-size: var(--text-page-title);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+@media (min-width: 48rem) {
+  .new-puzzle-view {
+    max-width: 32rem;
+  }
 }
 </style>
