@@ -49,11 +49,21 @@ All titles and bodies above go into `src/hints/hintSheetText.ts`, using theme st
 - Icons: `PlayIcon`/`playIcons.ts` now also has `arrow`, `screen` and `warning` (BP-51). Add a bulb icon there if you need one.
 - `BoardView` on the play screen gets `showGrid` and `outlined` from the settings store (BP-45).
 
+### As built in BP-47 (read before BP-48, BP-49 and BP-50)
+- `components/play/HintSheet.vue` (props `hint`, `board`; emits `apply`, `reveal`, `check`, `close`, `resize`) is a `UiSheet` in plain-region mode, `position: fixed` to the bottom edge (max 40 rem, centred), `z-index` 15 (the toast is 20). It no longer takes height from the board. **BP-50:** turn the fixed positioning into a right-column card with a class or a prop on `HintSheet`; the content, text and events stay.
+- `UiSheet` got an optional `label` prop (plain region only): a fixed `aria-label` that replaces `labelledBy`, so the region is named "Hint" while its `h2` is the outcome title.
+- All wording is in `src/hints/hintSheetText.ts`: `HintView` (now `{ kind, step, shownPieceId }`, no `text`), `hintSheetText()`, `applyLabel()`, `checkToastText()`/`checkToastMs()` and the labels. `useHints` announces "{title}. {body}" when the sheet opens or repeats.
+- The sheet moves focus to its first button (main action, or "Got it") when it opens and when the outcome changes. It covers the control that opened it, and "Show me" removes its own button. Escape, close, "Got it", apply and "Check" give focus back to the board.
+- `check()` closes an open hint. Toasts: "No mistakes so far" 2.2 s, "{n} mistake(s) found" 2.6 s (before, the mistakes toast stayed until the next move).
+- The toast wrapper in `PlayView` now carries `--toast-bottom` itself (`.toast-slot`, 11 rem, or 7.5 rem in cycle mode). Before, the variable was set on `.play-fold`, which does not contain the toast, so it had no effect. While a hint is open the wrapper sets it to the sheet's height plus 12 px (from `resize`).
+- Removed: `HintBanner.vue`, the legacy tokens `--accent`, `--page-bg`, `--page-fg` and the themes' `'--accent'` entries.
+- Added `close` to `playIcons.ts` (`hint` already existed).
+
 ## Acceptance criteria
-- [ ] The four outcomes render with the titles and actions above (component tests).
-- [ ] The apply label follows the step's decisions (unit test).
-- [ ] "Check" from the no-step outcome counts as a check and shows the check toast.
-- [ ] Escape and close return focus to the board (E2E).
-- [ ] Hint and check counters unchanged (existing tests).
-- [ ] `HintBanner.vue` removed; no dead code left.
-- [ ] `pnpm lint && pnpm typecheck && pnpm test` and `pnpm --filter @game/web e2e` green.
+- [x] The four outcomes render with the titles and actions above (component tests).
+- [x] The apply label follows the step's decisions (unit test).
+- [x] "Check" from the no-step outcome counts as a check and shows the check toast.
+- [x] Escape and close return focus to the board (E2E).
+- [x] Hint and check counters unchanged (existing tests).
+- [x] `HintBanner.vue` removed; no dead code left.
+- [x] `pnpm lint && pnpm typecheck && pnpm test` and `pnpm --filter @game/web e2e` green.
