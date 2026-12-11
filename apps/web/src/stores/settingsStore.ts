@@ -21,6 +21,11 @@ export interface Settings {
   showGrid: boolean;
   /** A dark outline round every standing piece. */
   pieceOutlines: boolean;
+  /**
+   * Whether clues show how far each line is from its number. Off is a harder game: clues show
+   * only the number and the player ticks lines by hand (PLAN §6.3).
+   */
+  clueProgress: boolean;
   /** Size last chosen on the New puzzle panel. */
   lastSize: number;
   /** Difficulty last chosen on the New puzzle panel. */
@@ -52,12 +57,16 @@ export const DEFAULT_SETTINGS: Settings = {
   showTimer: true,
   showGrid: true,
   pieceOutlines: false,
+  clueProgress: true,
   lastSize: 6,
   lastTier: 'easy',
 };
 
 /** The stored shape: settings added after the first release may be missing and get defaults. */
-type StoredSettings = Omit<Settings, 'showGrid' | 'pieceOutlines' | 'lastSize' | 'lastTier'> &
+type StoredSettings = Omit<
+  Settings,
+  'showGrid' | 'pieceOutlines' | 'clueProgress' | 'lastSize' | 'lastTier'
+> &
   Partial<Settings>;
 
 function isSettings(value: unknown): value is StoredSettings {
@@ -75,6 +84,7 @@ function isSettings(value: unknown): value is StoredSettings {
     typeof candidate.showTimer === 'boolean' &&
     (candidate.showGrid === undefined || typeof candidate.showGrid === 'boolean') &&
     (candidate.pieceOutlines === undefined || typeof candidate.pieceOutlines === 'boolean') &&
+    (candidate.clueProgress === undefined || typeof candidate.clueProgress === 'boolean') &&
     (candidate.lastSize === undefined || isSize(candidate.lastSize)) &&
     (candidate.lastTier === undefined || isTier(candidate.lastTier))
   );

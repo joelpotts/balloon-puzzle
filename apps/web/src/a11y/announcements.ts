@@ -9,6 +9,11 @@ export interface AnnouncementContext {
   board: Board;
   evaluation: Evaluation;
   strings: ThemeStrings;
+  /**
+   * Whether to say how the lines the move touched stand. False when clue progress is off, so
+   * screen-reader players get the same difficulty (PLAN §6.5). Defaults to true.
+   */
+  showLineStatus?: boolean;
 }
 
 /** Which way a history step went. */
@@ -16,7 +21,10 @@ export type HistoryStep = 'Undone' | 'Redone';
 
 /** "Row 1: satisfied. Column 2: remove 1 more." for the lines the given pieces touch. */
 function lineStatuses(context: AnnouncementContext, pieceIds: readonly number[]): string {
-  const { board, evaluation, strings } = context;
+  const { board, evaluation, strings, showLineStatus = true } = context;
+  if (!showLineStatus) {
+    return '';
+  }
   const lineIds = new Set(pieceIds.flatMap((pieceId) => board.pieceLines[pieceId] ?? []));
   return [...lineIds]
     .sort((a, b) => a - b)
@@ -32,7 +40,7 @@ export function moveAnnouncement(
   pieceId: number,
 ): string {
   const word = stateWord(marks[pieceId] ?? Mark.UNKNOWN, context.strings);
-  return `${capitalize(word)}. ${lineStatuses(context, [pieceId])}`;
+  return `${capitalize(word)}. ${lineStatuses(context, [pieceId])}`.trim();
 }
 
 /** Indices where two mark lists differ. */
@@ -63,5 +71,5 @@ export function historyAnnouncement(
   }
   const state = stateWord(after[pieceId] ?? Mark.UNKNOWN, strings);
   const lines = lineStatuses(context, [pieceId]);
-  return `${step}: row ${piece.row + 1}, column ${piece.col + 1} ${state}. ${lines}`;
+  return `${step}: row ${piece.row + 1}, column ${piece.col + 1} ${state}. ${lines}`.trim();
 }

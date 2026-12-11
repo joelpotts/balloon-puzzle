@@ -691,7 +691,7 @@ App
 │  ├─ FirstRunCard         (first visit only: "Start tutorial" links to #/help#tutorial; "Not now" dismisses)
 │  ├─ AnalysisNote         (several, no or unverified solutions)
 │  ├─ BoardView            (CSS grid, N+1 × N+1 incl. clue gutters)
-│  │  ├─ ClueCell ×2N      (target, status icon, delta; aria-live summary)
+│  │  ├─ ClueCell ×2N      (target, status icon, delta; aria-live summary. With clue progress off: a tick button, §6.5)
 │  │  └─ PieceView ×P      (button; delegates rendering to theme.PieceSkin)
 │  ├─ StatusLine           (aria-hidden copy of the latest announcement)
 │  ├─ PlayControls         (tool row "Tap to" [Pop|Keep]; Undo, Redo, Reset, Check, Hint; "Start over?" dialog)
@@ -707,18 +707,18 @@ App
 │  ├─ KeyboardSection      (collapsed `<details>` holding ShortcutList)
 │  ├─ CreditsSection       (Tilepaint / Nikoli attribution, §13.3)
 │  └─ AboutSection         (AI-assistance note, §13.4)
-└─ SettingsView            (top to bottom: title; Theme `ThemeChoice` with per-theme piece previews and the theme's words; Board card with Grid lines and "{Piece} borders" switches and a live `BoardPreview` (tutorial 4×4, locked, inert, `aria-hidden`); "Tapping a {piece}" input mode; Reduce motion (Like device / On / Off); Sound and timer switches; Your data with the Clear all data confirm)
+└─ SettingsView            (top to bottom: title; Theme `ThemeChoice` with per-theme piece previews and the theme's words; Board card with Grid lines, "{Piece} borders" and "Clue progress" switches and a live `BoardPreview` (tutorial 4×4, locked, inert, `aria-hidden`); "Tapping a {piece}" input mode; Reduce motion (Like device / On / Off); Sound and timer switches; Your data with the Clear all data confirm)
 ```
 
 ### 6.3 State (Pinia stores)
 
 - **`useGameStore`**:
-  - Fields: `board`, `marks`, `history`, `elapsedMs`, `timerRunning`, `source` (`{kind:'daily',date}` | `{kind:'code',code}`), `solution` (computed by the worker on load), `hintsUsed`, `checksUsed`, `completedAt`.
+  - Fields: `board`, `marks`, `history`, `elapsedMs`, `timerRunning`, `source` (`{kind:'daily',date}` | `{kind:'code',code}`), `solution` (computed by the worker on load), `hintsUsed`, `checksUsed`, `completedAt`, `lineTicks` (sorted ids of the lines the player ticked by hand, §6.5).
   - Getters: `evaluation = evaluate(board, marks)` (recomputed on change, cheap) and `solved`.
-  - Actions: `load`, `act(piece, action)`, `undo`, `redo`, `reset`, `check`, `hint`.
+  - Actions: `load`, `act(piece, action)`, `undo`, `redo`, `reset`, `check`, `hint`, `toggleLineTick(lineId)`. Ticks are the player's own notes: not in the undo history, cleared by `reset`, ignored once solved. The tutorial store never uses them.
   - Every mutation goes through engine functions (`applyBatch`, `pushBatch`, …). The store adds no game logic.
 - **`useDailyStore`**: the `results` map from date to `DailyResult`, and getters `currentStreak`, `maxStreak`, `todayResult`.
-- **`useSettingsStore`**: `themeId`, `inputMode` (`'tool' | 'cycle'`), `sound`, `reducedMotion` (`'system'|'on'|'off'`), `showTimer`, `showGrid` (default `true`), `pieceOutlines` (default `false`; both are passed to every `BoardView`), plus `lastSize` and `lastTier`. Fields added after the first release are optional in saved settings and get their defaults; a corrupt value makes the whole saved object fall back to the defaults, and loading never throws.
+- **`useSettingsStore`**: `themeId`, `inputMode` (`'tool' | 'cycle'`), `sound`, `reducedMotion` (`'system'|'on'|'off'`), `showTimer`, `showGrid` (default `true`), `pieceOutlines` (default `false`; both are passed to every `BoardView`), `clueProgress` (default `true`; whether clues show how far a line is from its number, §6.5; `PlayView` passes it to `BoardView` as `showClueProgress`, the tutorial board always shows progress), plus `lastSize` and `lastTier`. Fields added after the first release are optional in saved settings and get their defaults; a corrupt value makes the whole saved object fall back to the defaults, and loading never throws.
 
 **Win:** when `isSolved` becomes true, stop the timer, set `completedAt`, record the daily result if relevant, and play the theme's win animation. **Reset** is pushed to the history as one compound entry so that it can be undone. The engine history works in batches (`MoveBatch`), so one reset or one drag-paint stroke undoes in one step.
 
@@ -748,6 +748,15 @@ Each clue shows the target number plus a status that **does not rely on colour**
 
 The tags are `clueBadge` (the Help legend reuses it); the spoken labels are `clueLabel` and don't depend on the tag.
 
+**Clue progress off (Settings → Board → Clue progress, for a harder game).** `BoardView`'s `showClueProgress` is false on the play screen. The tutorial board always shows progress, since it teaches with the tags.
+- Each clue shows **only its target** in a plain box: no tag, no status class, colour or hatching. A hint still highlights its lines.
+- Each clue is a toggle `<button aria-pressed>` that the player presses to **tick** the line by hand. A ticked clue shows a "✓" under the number and the ink fill (the "exact" look), so ticked and not ticked differ without colour. Pressing again unticks.
+- SR text is `plainClueLabel`: "Row 3: needs 4 squares", plus ", ticked" when ticked, plus ", part of the hint" when highlighted. It never says how the line stands.
+- **Keyboard:** the clue buttons are one roving-tabindex group, a single tab stop after the board's pieces (the clues come after the pieces in the DOM). Arrow keys (Right/Down next, Left/Up previous), Home and End move between clues in DOM order (rows, then columns); Space and Enter toggle.
+- **Announcements** (`moveAnnouncement`, `historyAnnouncement`) leave out line statuses, so they say just "Popped." and screen-reader players get the same difficulty. The status line and the desktop status card show announcements, so they follow.
+- When the board is locked (solved) the clue buttons are disabled. The win is detected from the marks as always. Hints and Check are unchanged: they are explicit help.
+- Ticks are kept in `useGameStore.lineTicks` and saved (§6.7), and stay if the setting is turned back on (they are just not shown while progress is on).
+
 ### 6.6 Engine access and the Web Worker
 - **Main thread (synchronous):** `buildBoard`, `evaluate`, `applyMove`, history, `encodeCode`/`decodeCode`, `findMistakes`, `nextStep`. All are sub-millisecond to a few ms.
 - **Worker** (`src/engine/engine.worker.ts`, Vite `new Worker(new URL('./engine.worker.ts', import.meta.url), { type: 'module' })`): `generate` (free play **and the daily**: `generate(dailySeed(date), dailyParams(date))`), `countSolutions` + `solveLogically` for imported codes, and `grade`.
@@ -761,12 +770,13 @@ The tags are `clueBadge` (the Help legend reuses it); the spoken labels are `clu
 | Key | Content |
 |---|---|
 | `bp:v1:settings` | settings object |
-| `bp:v1:game:<puzzleKey>` | `{ marks: string /* "0120…" */, history, elapsedMs, hintsUsed, checksUsed, completedAt?, savedAt }` |
+| `bp:v1:game:<puzzleKey>` | `{ marks: string /* "0120…" */, history, elapsedMs, hintsUsed, checksUsed, completedAt?, savedAt, lineTicks?: number[] /* sorted line ids ticked by hand */ }` |
 | `bp:v1:games-index` | LRU list of puzzleKeys (keep 30; evict oldest *completed* first) |
 | `bp:v1:daily` | `{ [date]: { solved, timeMs, hintsUsed, checksUsed, completedOnDay: boolean, number } }` |
 
 - `puzzleKey` = `daily-YYYY-MM-DD` or the share code.
 - A daily save also stores the puzzle's share code. When a save exists, the app resumes that puzzle instead of generating again, so a generator update during the day never swaps the puzzle under a player.
+- `lineTicks` is optional. A save without it loads with no ticks; a value that is not a list of valid line ids is ignored (no ticks) and the rest of the save still loads.
 - Save is debounced (300 ms) after each move, and also on `visibilitychange: hidden` and `pagehide`.
 - A `storage.ts` adapter handles JSON parse failures (fall back to defaults, never crash), quota errors (evict from the LRU, then retry once), and schema migration (a `bp:schema` number plus a migrations array).
 - Timer: count only while the tab is visible and the game is unsolved. Persist `elapsedMs`, not timestamps.
@@ -822,7 +832,7 @@ export interface Theme {
 - **Screen reader:**
   - The board is `role="application"` with an `aria-roledescription` of "puzzle board" and instructions in `aria-describedby`.
   - Each PieceView is a `<button>` with a label like "Balloon, 2 wide by 1 tall, rows 1, columns 1 to 2, undecided".
-  - A polite live region announces the effect of each move: "Popped. Row 1: satisfied. Column 2: pop 1 more."
+  - A polite live region announces the effect of each move: "Popped. Row 1: satisfied. Column 2: pop 1 more." (just "Popped." with clue progress off, §6.5)
   - ClueCells carry full `aria-label`s (§6.5).
   - The win is announced through the live region and moves focus to the dialog.
 - All controls are reachable by keyboard and nothing depends on hover alone.

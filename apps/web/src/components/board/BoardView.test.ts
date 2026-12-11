@@ -383,4 +383,127 @@ describe('BoardView keyboard', () => {
 
     expect(wrapper.get(`[id="${id}"]`).text()).toMatch(/arrow keys/i);
   });
+
+  describe('without clue progress', () => {
+    const ticks = { showClueProgress: false, lineTicks: [] as number[] };
+
+    function clueButtons(wrapper: ReturnType<typeof mountBoard>) {
+      return wrapper.findAll<HTMLButtonElement>('button[data-line-id]');
+    }
+
+    it('shows each clue as a toggle button with only its target and no tag or status', () => {
+      const wrapper = mountBoard('00000000000000', ticks);
+
+      const buttons = clueButtons(wrapper);
+
+      expect(buttons).toHaveLength(10);
+      expect(nth(buttons, 0).attributes('aria-label')).toBe('Row 1: needs 3 squares');
+      expect(nth(buttons, 0).attributes('aria-pressed')).toBe('false');
+      expect(wrapper.find('.clue-badge').exists()).toBe(false);
+      expect(wrapper.find('.clue-cell--over').exists()).toBe(false);
+    });
+
+    it('looks the same whatever the marks say', () => {
+      const wrapper = mountBoard('10010000000000', ticks);
+
+      expect(nth(clueButtons(wrapper), 0).attributes('aria-label')).toBe('Row 1: needs 3 squares');
+      expect(wrapper.find('.clue-cell--exact').exists()).toBe(false);
+    });
+
+    it('shows a ticked clue as pressed with a tick under the number', () => {
+      const wrapper = mountBoard('00000000000000', { ...ticks, lineTicks: [2] });
+
+      const button = nth(clueButtons(wrapper), 2);
+
+      expect(button.attributes('aria-pressed')).toBe('true');
+      expect(button.attributes('aria-label')).toBe('Row 3: needs 2 squares, ticked');
+      expect(button.get('.clue-badge').text()).toBe('✓');
+    });
+
+    it('adds the hint words to a highlighted clue', () => {
+      const wrapper = mountBoard('00000000000000', {
+        ...ticks,
+        highlight: { lines: [0], pieces: { target: [], involved: [] } },
+      });
+
+      expect(nth(clueButtons(wrapper), 0).attributes('aria-label')).toBe(
+        'Row 1: needs 3 squares, part of the hint',
+      );
+    });
+
+    it('emits lineTick with the line id on a click', async () => {
+      const wrapper = mountBoard('00000000000000', ticks);
+
+      await nth(clueButtons(wrapper), 6).trigger('click');
+
+      expect(wrapper.emitted('lineTick')).toEqual([[6]]);
+    });
+
+    it('puts one clue in the tab order, after every piece', () => {
+      const wrapper = mountBoard('00000000000000', ticks);
+
+      const tabbable = clueButtons(wrapper).filter(
+        (button) => button.attributes('tabindex') === '0',
+      );
+      const firstClueIndex = wrapper
+        .findAll('button')
+        .findIndex((button) => button.attributes('data-line-id') !== undefined);
+
+      expect(tabbable).toHaveLength(1);
+      expect(tabbable[0]?.attributes('data-line-id')).toBe('0');
+      expect(firstClueIndex).toBe(14);
+    });
+
+    it('moves between clues with the arrow keys, Home and End', async () => {
+      const wrapper = mountBoard('00000000000000', ticks, true);
+      const buttons = clueButtons(wrapper);
+      nth(buttons, 0).element.focus();
+
+      await nth(buttons, 0).trigger('keydown', { key: 'ArrowRight' });
+      const afterRight = document.activeElement;
+      await nth(buttons, 1).trigger('keydown', { key: 'ArrowDown' });
+      const afterDown = document.activeElement;
+      await nth(buttons, 2).trigger('keydown', { key: 'ArrowUp' });
+      const afterUp = document.activeElement;
+      await nth(buttons, 1).trigger('keydown', { key: 'End' });
+      const afterEnd = document.activeElement;
+      await nth(buttons, 9).trigger('keydown', { key: 'ArrowRight' });
+      const stopsAtEnd = document.activeElement;
+      await nth(buttons, 9).trigger('keydown', { key: 'Home' });
+
+      expect(afterRight).toBe(nth(buttons, 1).element);
+      expect(afterDown).toBe(nth(buttons, 2).element);
+      expect(afterUp).toBe(nth(buttons, 1).element);
+      expect(afterEnd).toBe(nth(buttons, 9).element);
+      expect(stopsAtEnd).toBe(nth(buttons, 9).element);
+      expect(document.activeElement).toBe(nth(buttons, 0).element);
+      wrapper.unmount();
+    });
+
+    it('moves the single tab stop to the focused clue', async () => {
+      const wrapper = mountBoard('00000000000000', ticks, true);
+      const buttons = clueButtons(wrapper);
+
+      await nth(buttons, 4).trigger('focus');
+
+      expect(nth(buttons, 4).attributes('tabindex')).toBe('0');
+      expect(nth(buttons, 0).attributes('tabindex')).toBe('-1');
+      wrapper.unmount();
+    });
+
+    it('disables the clue buttons while the board is locked', () => {
+      const wrapper = mountBoard('00000000000000', { ...ticks, locked: true });
+
+      expect(clueButtons(wrapper).every((button) => button.element.disabled)).toBe(true);
+    });
+
+    it('does not change what piece keys do', async () => {
+      const wrapper = mountBoard('00000000000000', ticks);
+
+      await nth(wrapper.findAll('button'), 0).trigger('keydown', { key: ' ' });
+
+      expect(wrapper.emitted('pieceAction')).toEqual([[0, 'primary']]);
+      expect(wrapper.emitted('lineTick')).toBeUndefined();
+    });
+  });
 });

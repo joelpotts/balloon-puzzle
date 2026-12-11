@@ -40,6 +40,13 @@ interface Props {
   showGrid?: boolean;
   /** A 2 px ink border on every standing piece (a display option). */
   outlined?: boolean;
+  /**
+   * Show how each clue stands (PLAN §6.5). When false the clues are plain numbers the player
+   * ticks by hand: toggle buttons in one roving tab stop after the pieces.
+   */
+  showClueProgress?: boolean;
+  /** Ids of the lines the player ticked, shown only when `showClueProgress` is false. */
+  lineTicks?: number[];
 }
 
 const {
@@ -54,6 +61,8 @@ const {
   dragPaint = false,
   showGrid = true,
   outlined = false,
+  showClueProgress = true,
+  lineTicks = [],
 } = defineProps<Props>();
 
 const emit = defineEmits<{
@@ -67,6 +76,8 @@ const emit = defineEmits<{
   strokeOver: [pieceId: number];
   /** The pointer was released; the stroke is complete. */
   strokeEnd: [];
+  /** The player pressed a clue to tick or untick its line. Only without clue progress. */
+  lineTick: [lineId: number];
 }>();
 
 /** Navigation keys and where they take the cursor (PLAN §6.4). */
@@ -86,6 +97,8 @@ const instructionsId = useId();
 const root = useTemplateRef<HTMLElement>('root');
 /** The cell the keyboard is at; focus sits on the piece covering it (roving tabindex). */
 const cursor = ref<Cursor>({ row: 0, col: 0 });
+/** The clue the keyboard is at when clues are buttons; they form one roving tab stop. */
+const clueCursor = ref(0);
 
 const stroke = useStrokeInput({
   root,
@@ -140,6 +153,52 @@ function clueStyle(line: LineEval): Record<string, number> {
   return { gridRow: 1, gridColumn: place };
 }
 
+function focusClue(lineId: number): void {
+  root.value?.querySelector<HTMLElement>(`[data-line-id="${lineId}"]`)?.focus();
+}
+
+/** Where a key takes the clue cursor, in DOM order (rows first, then columns), or `null`. */
+function nextClueId(key: string, current: number, lineCount: number): number | null {
+  const last = lineCount - 1;
+  switch (key) {
+    case 'ArrowRight':
+    case 'ArrowDown':
+      return Math.min(current + 1, last);
+    case 'ArrowLeft':
+    case 'ArrowUp':
+      return Math.max(current - 1, 0);
+    case 'Home':
+      return 0;
+    case 'End':
+      return last;
+    default:
+      return null;
+  }
+}
+
+/** The line id of the clue button a key event came from, or `null` for any other element. */
+function clueIdOf(event: KeyboardEvent): number | null {
+  const button =
+    event.target instanceof HTMLElement ? event.target.closest('[data-line-id]') : null;
+  const id = Number(button?.getAttribute('data-line-id'));
+  return button === null || Number.isNaN(id) ? null : id;
+}
+
+/** Arrow keys, Home and End move between clue buttons; Space and Enter are the button's own. */
+function handleClueKeydown(event: KeyboardEvent, lineId: number): void {
+  const target = nextClueId(event.key, lineId, evaluation.lines.length);
+  if (target === null) {
+    return;
+  }
+  event.preventDefault();
+  clueCursor.value = target;
+  focusClue(target);
+}
+
+function handleClueFocus(lineId: number): void {
+  clueCursor.value = lineId;
+}
+
 function focusPiece(pieceId: number): void {
   root.value?.querySelector<HTMLElement>(`[data-piece-id="${pieceId}"]`)?.focus();
 }
@@ -181,6 +240,11 @@ function pieceIdOf(event: KeyboardEvent): number | null {
 }
 
 function handleKeydown(event: KeyboardEvent): void {
+  const clueId = clueIdOf(event);
+  if (clueId !== null && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    handleClueKeydown(event, clueId);
+    return;
+  }
   const pieceId = pieceIdOf(event);
   if (pieceId === null || event.ctrlKey || event.metaKey || event.altKey) {
     return;
@@ -221,6 +285,7 @@ watch(
   () => board,
   () => {
     cursor.value = { row: 0, col: 0 };
+    clueCursor.value = 0;
   },
 );
 </script>
@@ -272,13 +337,6 @@ watch(
         class="board-lines"
         aria-hidden="true"
       />
-      <ClueCell
-        v-for="(line, lineId) in evaluation.lines"
-        :key="lineId"
-        :line="line"
-        :highlighted="highlight.lines.includes(lineId)"
-        :style="clueStyle(line)"
-      />
       <PieceView
         v-for="piece in board.puzzle.pieces"
         :key="piece.id"
@@ -293,6 +351,21 @@ watch(
         :clickTool="clickTool"
         @pieceAction="(id, action) => emit('pieceAction', id, action)"
         @pieceFocus="handlePieceFocus"
+      />
+      <!-- After the pieces in the DOM, so the clue buttons' single tab stop comes after them. -->
+      <ClueCell
+        v-for="(line, lineId) in evaluation.lines"
+        :key="lineId"
+        :line="line"
+        :lineId="lineId"
+        :highlighted="highlight.lines.includes(lineId)"
+        :showProgress="showClueProgress"
+        :ticked="lineTicks.includes(lineId)"
+        :tabbable="lineId === clueCursor"
+        :disabled="locked"
+        :style="clueStyle(line)"
+        @toggle="(id) => emit('lineTick', id)"
+        @clueFocus="handleClueFocus"
       />
     </div>
   </UiCard>

@@ -549,3 +549,112 @@ describe('useTutorialGameStore', () => {
     expect(tutorial.marks[1]).toBe(Mark.KEPT);
   });
 });
+
+describe('useGameStore line ticks', () => {
+  it('ticks and unticks a line, keeping the ids sorted', () => {
+    const game = newGame();
+
+    game.toggleLineTick(7);
+    game.toggleLineTick(2);
+    const ticked = [...game.lineTicks];
+    game.toggleLineTick(7);
+
+    expect(ticked).toEqual([2, 7]);
+    expect(game.lineTicks).toEqual([2]);
+  });
+
+  it('ignores a line id the board does not have', () => {
+    const game = newGame();
+
+    game.toggleLineTick(10);
+    game.toggleLineTick(-1);
+    game.toggleLineTick(1.5);
+
+    expect(game.lineTicks).toEqual([]);
+  });
+
+  it('does not put a tick in the undo history', () => {
+    const game = newGame();
+
+    game.toggleLineTick(0);
+
+    expect(game.canUndo).toBe(false);
+  });
+
+  it('clears the ticks on reset, even with no marks, and the reset button is then available', () => {
+    const game = newGame();
+    game.toggleLineTick(3);
+
+    const couldReset = game.canReset;
+    game.reset();
+
+    expect(couldReset).toBe(true);
+    expect(game.lineTicks).toEqual([]);
+  });
+
+  it('ignores ticks once the puzzle is solved', () => {
+    const game = newGame();
+    solve(game);
+
+    game.toggleLineTick(0);
+
+    expect(game.lineTicks).toEqual([]);
+  });
+
+  it('saves the ticks and restores them in a new session', () => {
+    const first = newGame();
+    first.toggleLineTick(4);
+    first.toggleLineTick(1);
+    first.flushSave();
+
+    setActivePinia(createPinia());
+    const second = newGame();
+
+    expect(storedGame()?.lineTicks).toEqual([1, 4]);
+    expect(second.lineTicks).toEqual([1, 4]);
+  });
+
+  it('starts with no ticks for a save from before ticks existed', () => {
+    const first = newGame();
+    first.act(0, 'primary');
+    first.flushSave();
+
+    setActivePinia(createPinia());
+    const second = newGame();
+
+    expect(storedGame()).not.toHaveProperty('lineTicks');
+    expect(second.lineTicks).toEqual([]);
+    expect(second.marks[0]).toBe(Mark.REMOVED);
+  });
+
+  it.each([
+    ['not a list', 'x'],
+    ['an id past the last line', [1, 10]],
+    ['a negative id', [-1]],
+    ['a fraction', [0.5]],
+    ['text', ['1']],
+  ])('drops ticks that are %s but keeps the rest of the save', (_name, bad) => {
+    const first = newGame();
+    first.act(0, 'primary');
+    first.flushSave();
+    localStorage.setItem(
+      gameKey(EXAMPLE5_CODE),
+      JSON.stringify({ ...storedGame(), lineTicks: bad }),
+    );
+
+    setActivePinia(createPinia());
+    const second = newGame();
+
+    expect(second.lineTicks).toEqual([]);
+    expect(second.marks[0]).toBe(Mark.REMOVED);
+  });
+
+  it('starts a different puzzle without the ticks of the previous one', () => {
+    const game = newGame();
+    game.toggleLineTick(0);
+
+    game.load({ kind: 'code', code: 'other' }, board);
+
+    expect(game.lineTicks).toEqual([]);
+  });
+});

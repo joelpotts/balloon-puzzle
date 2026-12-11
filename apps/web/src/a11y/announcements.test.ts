@@ -86,3 +86,35 @@ describe('historyAnnouncement', () => {
     expect(historyAnnouncement('Undone', contextFor(marks), marks, marks)).toBeNull();
   });
 });
+
+describe('announcements without line status (clue progress off)', () => {
+  it('says only the new state after a move', () => {
+    const marks = marksFromDigits('00000000010000');
+
+    const text = moveAnnouncement({ ...contextFor(marks), showLineStatus: false }, marks, 9);
+
+    expect(text).toBe('Removed.');
+  });
+
+  it('says only the change after an undo', () => {
+    const before = marksFromDigits('00000000010000');
+    const after = marksFromDigits('00000000000000');
+
+    const text = historyAnnouncement(
+      'Undone',
+      { ...contextFor(after), showLineStatus: false },
+      before,
+      after,
+    );
+
+    expect(text).toBe('Undone: row 4, column 1 undecided.');
+  });
+
+  it('still lists line statuses when asked to show them', () => {
+    const marks = marksFromDigits('00000000010000');
+
+    const text = moveAnnouncement({ ...contextFor(marks), showLineStatus: true }, marks, 9);
+
+    expect(text).toContain('satisfied');
+  });
+});

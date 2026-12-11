@@ -16,7 +16,13 @@ import { computed, ref, shallowRef } from 'vue';
 
 import type { PieceAction } from '../components/board/pieceAction';
 import { useEngineWorker } from '../engine/useEngineWorker';
-import { decodeMarks, encodeMarks, isGameSave, isHistoryConsistent } from '../persistence/gameSave';
+import {
+  decodeLineTicks,
+  decodeMarks,
+  encodeMarks,
+  isGameSave,
+  isHistoryConsistent,
+} from '../persistence/gameSave';
 import type { GameSave } from '../persistence/gameSave';
 import { gameKey, load as loadStored, saveGame } from '../persistence/storage';
 import { nextMark } from './markTransitions';
@@ -97,6 +103,8 @@ function setUpGameStore({ persist, inputMode }: GameStoreOptions) {
   const board = shallowRef<Board | null>(null);
   const marks = ref<Marks>([]);
   const history = shallowRef<History>(emptyHistory());
+  /** Line ids the player ticked by hand (clue progress off), sorted. Not part of the history. */
+  const lineTicks = ref<number[]>([]);
   /** Set once the worker has proven the puzzle unique; BP-29's Check and Hint need it. */
   const solution = shallowRef<Solution | null>(null);
   const analysis = shallowRef<Analysis>(NO_ANALYSIS);
@@ -122,7 +130,9 @@ function setUpGameStore({ persist, inputMode }: GameStoreOptions) {
   const canUndo = computed(() => !locked.value && history.value.past.length > 0);
   const canRedo = computed(() => !locked.value && history.value.future.length > 0);
   const canReset = computed(
-    () => !locked.value && marks.value.some((mark) => mark !== Mark.UNKNOWN),
+    () =>
+      !locked.value &&
+      (marks.value.some((mark) => mark !== Mark.UNKNOWN) || lineTicks.value.length > 0),
   );
 
   let saveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -149,6 +159,7 @@ function setUpGameStore({ persist, inputMode }: GameStoreOptions) {
       elapsedMs: elapsedMs.value,
       hintsUsed: hintsUsed.value,
       checksUsed: checksUsed.value,
+      ...(lineTicks.value.length === 0 ? {} : { lineTicks: lineTicks.value }),
       ...(completedAt.value === null ? {} : { completedAt: completedAt.value }),
       savedAt: Date.now(),
       ...dailyCodeEntry(),
@@ -211,6 +222,7 @@ function setUpGameStore({ persist, inputMode }: GameStoreOptions) {
     elapsedMs.value = stored.elapsedMs;
     hintsUsed.value = stored.hintsUsed;
     checksUsed.value = stored.checksUsed;
+    lineTicks.value = decodeLineTicks(stored.lineTicks, board.value?.lines.length ?? 0);
     completedAt.value = stored.completedAt ?? null;
   }
 
@@ -262,6 +274,7 @@ function setUpGameStore({ persist, inputMode }: GameStoreOptions) {
     board.value = newBoard;
     marks.value = newBoard.puzzle.pieces.map(() => Mark.UNKNOWN);
     history.value = emptyHistory();
+    lineTicks.value = [];
     elapsedMs.value = 0;
     timerRunning.value = false;
     hintsUsed.value = 0;
@@ -388,10 +401,29 @@ function setUpGameStore({ persist, inputMode }: GameStoreOptions) {
     stepHistory(redoHistory);
   }
 
-  /** Clears every mark as one undoable step. */
+  /**
+   * Ticks a line the player thinks is done, or unticks it again. Ticks are the player's own
+   * notes, so they are not undoable and the engine never reads them. Ignored once solved.
+   */
+  function toggleLineTick(lineId: number): void {
+    const lineCount = board.value?.lines.length ?? 0;
+    if (locked.value || !Number.isInteger(lineId) || lineId < 0 || lineId >= lineCount) {
+      return;
+    }
+    lineTicks.value = lineTicks.value.includes(lineId)
+      ? lineTicks.value.filter((id) => id !== lineId)
+      : [...lineTicks.value, lineId].sort((a, b) => a - b);
+    scheduleSave();
+  }
+
+  /** Clears every mark as one undoable step, and every tick (ticks have no undo). */
   function reset(): void {
     if (locked.value) {
       return;
+    }
+    if (lineTicks.value.length > 0) {
+      lineTicks.value = [];
+      scheduleSave();
     }
     commit(resetBatch(marks.value));
   }
@@ -436,6 +468,7 @@ function setUpGameStore({ persist, inputMode }: GameStoreOptions) {
     board,
     marks,
     history,
+    lineTicks,
     solution,
     analysis,
     elapsedMs,
@@ -461,6 +494,7 @@ function setUpGameStore({ persist, inputMode }: GameStoreOptions) {
     undo,
     redo,
     reset,
+    toggleLineTick,
     addElapsed,
     setTimerRunning,
     recordCheck,
