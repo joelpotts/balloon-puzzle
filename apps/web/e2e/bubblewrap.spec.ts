@@ -13,8 +13,8 @@ function piece(page: Page, pieceId: number): Locator {
 /** Chooses the bubble wrap theme in Settings, the way a player would. */
 async function chooseBubbleWrap(page: Page): Promise<void> {
   await page.goto('/#/settings');
-  await page.getByLabel('Theme').selectOption('bubblewrap');
-  await expect(page.getByLabel('Theme')).toHaveValue('bubblewrap');
+  await page.getByRole('radio', { name: 'Bubble wrap' }).click();
+  await expect(page.getByRole('radio', { name: 'Bubble wrap' })).toBeChecked();
 }
 
 /** Opens the example and waits until the worker has proven it unique (Hint switches on). */

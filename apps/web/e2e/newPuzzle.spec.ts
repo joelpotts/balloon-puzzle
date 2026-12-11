@@ -60,12 +60,12 @@ test.describe('settings', () => {
   test('a changed setting survives a reload', async ({ page }) => {
     await page.goto('/#/settings');
     await page.getByRole('radio', { name: 'Tap cycles' }).check();
-    await page.getByRole('checkbox', { name: 'Show timer' }).uncheck();
+    await page.getByRole('switch', { name: 'Show timer' }).click();
 
     await page.reload();
 
     await expect(page.getByRole('radio', { name: 'Tap cycles' })).toBeChecked();
-    await expect(page.getByRole('checkbox', { name: 'Show timer' })).not.toBeChecked();
+    await expect(page.getByRole('switch', { name: 'Show timer' })).not.toBeChecked();
   });
 
   test('the last-used size and difficulty survive a reload', async ({ page }) => {
@@ -91,7 +91,7 @@ test.describe('settings', () => {
 
     await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByRole('button', { name: 'Clear all data' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Clear all data' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Clear everything' }).click();
     await page.waitForLoadState('load');
 
     const appKeys = await page.evaluate(() =>

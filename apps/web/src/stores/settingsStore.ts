@@ -57,7 +57,8 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 /** The stored shape: settings added after the first release may be missing and get defaults. */
-type StoredSettings = Omit<Settings, 'showGrid' | 'pieceOutlines' | 'lastSize' | 'lastTier'> & Partial<Settings>;
+type StoredSettings = Omit<Settings, 'showGrid' | 'pieceOutlines' | 'lastSize' | 'lastTier'> &
+  Partial<Settings>;
 
 function isSettings(value: unknown): value is StoredSettings {
   if (typeof value !== 'object' || value === null) {
