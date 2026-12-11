@@ -1,35 +1,15 @@
 import { computed, onScopeDispose, ref, watch } from 'vue';
 import type { ComputedRef, Ref } from 'vue';
 
-import { Mark } from '@game/engine';
-import type { Step } from '@game/engine';
-
 import { NO_HIGHLIGHT, highlightFromStep } from '../components/board/boardHighlight';
 import type { BoardHighlight } from '../components/board/boardHighlight';
-import { pieceLabel } from '../components/board/boardLabels';
-import { explain } from '../hints/explain';
+import { checkToastMs, checkToastText, hintSheetText } from '../hints/hintSheetText';
+import type { HintView } from '../hints/hintSheetText';
 import { nextHintStep } from '../hints/nextHint';
 import { decisionSummary } from '../hints/phrases';
 import { useGameStore } from '../stores/gameStore';
 import { useAnnouncer } from './useAnnouncer';
 import { useTheme } from './useTheme';
-
-/** How long the "No mistakes so far" toast stays. */
-export const NOTICE_MS = 4000;
-
-const MISTAKE_HINT_TEXT = "There's a mistake on the board.";
-const STUCK_HINT_TEXT = 'No simple step found. Try Check.';
-
-/** What the hint banner shows. */
-export interface HintView {
-  /** `mistake`: a wrong mark blocks the hint; `step`: a logical step; `stuck`: no step found. */
-  kind: 'mistake' | 'step' | 'stuck';
-  text: string;
-  /** Set for `step`: Apply decides these pieces. */
-  step: Step | null;
-  /** True for a `mistake` that "Show me" has not flagged yet. */
-  canReveal: boolean;
-}
 
 /** What `useHints()` returns. */
 export interface UseHints {
@@ -52,13 +32,8 @@ export interface UseHints {
   closeHint: () => void;
 }
 
-/** "1 mistake" or "2 mistakes". */
-function mistakesOf(count: number): string {
-  return `${count} ${count === 1 ? 'mistake' : 'mistakes'}`;
-}
-
 /**
- * The Check and Hint features (PLAN §3.9): the state behind the hint banner, the mistake
+ * The Check and Hint features (PLAN §3.9): the state behind the hint sheet, the mistake
  * flags and the toast, plus the actions that count `checksUsed` / `hintsUsed`. Everything is
  * cleared when the marks change ("until the next move"). Call once from the play view's setup.
  */
@@ -88,12 +63,10 @@ export function useHints(): UseHints {
     notice.value = null;
   }
 
-  function showNotice(text: string, isAutoDismissed: boolean): void {
+  function showNotice(text: string, durationMs: number): void {
     clearNotice();
     notice.value = text;
-    if (isAutoDismissed) {
-      noticeTimer = setTimeout(clearNotice, NOTICE_MS);
-    }
+    noticeTimer = setTimeout(clearNotice, durationMs);
   }
 
   function closeHint(): void {
@@ -111,20 +84,21 @@ export function useHints(): UseHints {
       return;
     }
     game.recordCheck();
+    closeHint();
     const found = [...game.mistakes];
     shownMistakes.value = found;
-    if (found.length === 0) {
-      showNotice('No mistakes so far', true);
-      announce('No mistakes so far.');
-      return;
-    }
-    showNotice(`${mistakesOf(found.length)} found`, false);
-    announce(`${mistakesOf(found.length)} found.`);
+    const text = checkToastText(found.length);
+    showNotice(text, checkToastMs(found.length));
+    announce(`${text}.`);
   }
 
   function openHint(view: HintView): void {
+    const { board } = game;
     hint.value = view;
-    announce(view.text);
+    if (board !== null) {
+      const { title, body } = hintSheetText(view, board, strings.value);
+      announce(`${title}. ${body}`);
+    }
   }
 
   function requestHint(): void {
@@ -134,40 +108,29 @@ export function useHints(): UseHints {
     }
     if (hint.value !== null) {
       // The same hint is still open: say it again without counting another request.
-      announce(hint.value.text);
+      openHint(hint.value);
       return;
     }
     game.recordHint();
     if (game.mistakes.length > 0) {
-      openHint({ kind: 'mistake', text: MISTAKE_HINT_TEXT, step: null, canReveal: true });
+      openHint({ kind: 'mistake', step: null, shownPieceId: null });
       return;
     }
     const step = nextHintStep(board, game.marks);
     if (step === null) {
-      openHint({ kind: 'stuck', text: STUCK_HINT_TEXT, step: null, canReveal: false });
+      openHint({ kind: 'stuck', step: null, shownPieceId: null });
       return;
     }
-    openHint({
-      kind: 'step',
-      text: explain(step, board, strings.value),
-      step,
-      canReveal: false,
-    });
+    openHint({ kind: 'step', step, shownPieceId: null });
   }
 
   function revealMistake(): void {
-    const { board } = game;
     const [pieceId] = game.mistakes;
-    const piece =
-      pieceId === undefined || board === null ? undefined : board.puzzle.pieces[pieceId];
-    if (pieceId === undefined || piece === undefined) {
+    if (pieceId === undefined) {
       return;
     }
     shownMistakes.value = [pieceId];
-    const state = game.marks[pieceId] ?? Mark.UNKNOWN;
-    const text = `This ${strings.value.piece} is marked wrongly.`;
-    hint.value = { kind: 'mistake', text, step: null, canReveal: false };
-    announce(`${text} ${pieceLabel(piece, state, strings.value)}`);
+    openHint({ kind: 'mistake', step: null, shownPieceId: pieceId });
   }
 
   function applyHint(): void {

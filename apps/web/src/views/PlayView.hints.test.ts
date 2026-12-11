@@ -79,9 +79,10 @@ describe('Hint', () => {
     expect(highlightedClues(wrapper)).toHaveLength(1);
     expect(highlightedClues(wrapper)[0]).toMatch(/^Row 4:/);
     expect(pieceLabel(wrapper, 9)).toMatch(/part of the hint/);
-    expect(message.value).toBe(banner.get('p').text());
+    expect(banner.get('h2').text()).toBe('Next step');
+    expect(message.value).toBe(`Next step. ${banner.get('p').text()}`);
 
-    await button(wrapper, 'Apply').trigger('click');
+    await button(wrapper, 'Remove it for me').trigger('click');
 
     expect(pieceLabel(wrapper, 9)).toMatch(/removed$/);
     expect(wrapper.find('[aria-label="Hint"]').exists()).toBe(false);
@@ -103,12 +104,12 @@ describe('Hint', () => {
   it('explains column 3 second, and one Undo reverts the three pieces it kept', async () => {
     const wrapper = await mountPlayView();
     await button(wrapper, 'Hint').trigger('click');
-    await button(wrapper, 'Apply').trigger('click');
+    await button(wrapper, 'Remove it for me').trigger('click');
 
     await button(wrapper, 'Hint').trigger('click');
 
     expect(highlightedClues(wrapper)[0]).toMatch(/^Column 3:/);
-    await button(wrapper, 'Apply').trigger('click');
+    await button(wrapper, 'Keep it for me').trigger('click');
     for (const pieceId of [1, 7, 12]) {
       expect(pieceLabel(wrapper, pieceId)).toMatch(/kept$/);
     }
@@ -131,11 +132,15 @@ describe('Hint', () => {
     expect(savedGame(wrapper).hintsUsed).toBe(1);
   });
 
-  it('closes with Close and with Escape', async () => {
+  it('closes with Got it, the close button and Escape', async () => {
     const wrapper = await mountPlayView();
     await button(wrapper, 'Hint').trigger('click');
 
-    await button(wrapper, 'Close').trigger('click');
+    await button(wrapper, 'Got it').trigger('click');
+    expect(wrapper.find('[aria-label="Hint"]').exists()).toBe(false);
+
+    await button(wrapper, 'Hint').trigger('click');
+    await wrapper.get('[aria-label="Close hint"]').trigger('click');
     expect(wrapper.find('[aria-label="Hint"]').exists()).toBe(false);
 
     await button(wrapper, 'Hint').trigger('click');
@@ -158,13 +163,14 @@ describe('Hint', () => {
 
     await button(wrapper, 'Hint').trigger('click');
 
-    expect(wrapper.get('[aria-label="Hint"]').text()).toMatch(/There's a mistake on the board/);
+    expect(wrapper.get('[aria-label="Hint"] h2').text()).toBe("There's a mistake");
     expect(pieceLabel(wrapper, 1)).not.toMatch(/mistake/);
     expect(highlightedClues(wrapper)).toEqual([]);
 
     await button(wrapper, 'Show me').trigger('click');
 
     expect(pieceLabel(wrapper, 1)).toMatch(/mistake$/);
+    expect(wrapper.get('[aria-label="Hint"] h2').text()).toBe('Here it is');
     expect(wrapper.findAll('button').some((b) => b.text() === 'Show me')).toBe(false);
   });
 

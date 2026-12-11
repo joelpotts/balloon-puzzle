@@ -26,18 +26,18 @@ test.describe('Hint', () => {
 
     await page.getByRole('button', { name: 'Hint' }).click();
 
-    const banner = page.getByRole('region', { name: 'Hint' });
-    await expect(banner).toContainText(/row 4/i);
+    const sheet = page.getByRole('region', { name: 'Hint' });
+    await expect(sheet).toContainText(/row 4/i);
     await expect(page.getByRole('img', { name: /^Row 4:.*part of the hint$/ })).toBeVisible();
     await expect(piece(page, PIECE_J)).toHaveAccessibleName(/part of the hint/);
 
-    await banner.getByRole('button', { name: 'Apply' }).click();
+    await sheet.getByRole('button', { name: 'Pop it for me' }).click();
     await expect(piece(page, PIECE_J)).toHaveAccessibleName(/popped$/);
 
     await page.getByRole('button', { name: 'Hint' }).click();
-    await expect(banner).toContainText(/column 3/i);
+    await expect(sheet).toContainText(/column 3/i);
     await expect(page.getByRole('img', { name: /^Column 3:.*part of the hint$/ })).toBeVisible();
-    await banner.getByRole('button', { name: 'Apply' }).click();
+    await sheet.getByRole('button', { name: 'Keep it for me' }).click();
     for (const pieceId of COLUMN_3_KEPT_PIECES) {
       await expect(piece(page, pieceId)).toHaveAccessibleName(/kept$/);
     }
@@ -56,8 +56,7 @@ test.describe('Hint', () => {
     await piece(page, 0).focus();
 
     await page.keyboard.press('h');
-    await page.keyboard.press('Tab');
-    await expect(page.getByRole('button', { name: 'Apply' })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Pop it for me' })).toBeFocused();
     await page.keyboard.press('Enter');
 
     await expect(piece(page, PIECE_J)).toHaveAccessibleName(/popped$/);
@@ -70,11 +69,39 @@ test.describe('Hint', () => {
 
     await page.getByRole('button', { name: 'Hint' }).click();
 
-    const banner = page.getByRole('region', { name: 'Hint' });
-    await expect(banner).toContainText("There's a mistake on the board");
-    await expect(banner.getByRole('button', { name: 'Apply' })).toHaveCount(0);
-    await banner.getByRole('button', { name: 'Show me' }).click();
+    const sheet = page.getByRole('region', { name: 'Hint' });
+    await expect(sheet.getByRole('heading', { name: "There's a mistake" })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: /for me$/ })).toHaveCount(0);
+    await sheet.getByRole('button', { name: 'Show me' }).click();
     await expect(piece(page, PIECE_B)).toHaveAccessibleName(/mistake$/);
+    await expect(sheet.getByRole('heading', { name: 'Here it is' })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: 'Got it' })).toBeFocused();
+  });
+
+  test('Escape, the close button and "Got it" give focus back to the board', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'Keyboard play is a desktop feature.');
+    await openExample(page);
+    const sheet = page.getByRole('region', { name: 'Hint' });
+    const focusedPiece = page.locator('.board-view [data-piece-id]:focus');
+
+    await piece(page, 0).focus();
+    await page.keyboard.press('h');
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+    await expect(focusedPiece).toHaveCount(1);
+
+    await page.keyboard.press('h');
+    await sheet.getByRole('button', { name: 'Close hint' }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(focusedPiece).toHaveCount(1);
+
+    await page.keyboard.press('h');
+    await sheet.getByRole('button', { name: 'Got it' }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(focusedPiece).toHaveCount(1);
   });
 });
 

@@ -87,3 +87,36 @@ describe('UiSheet (not modal)', () => {
     expect(wrapper.classes()).toContain('ui-sheet--highlight');
   });
 });
+
+describe('UiSheet (plain region)', () => {
+  it('is named by its heading by default', () => {
+    const wrapper = mount(UiSheet, {
+      props: { modal: false, labelledBy: 'title' },
+      slots: { default: '<h2 id="title">Next step</h2>' },
+    });
+
+    expect(wrapper.get('section').attributes('aria-labelledby')).toBe('title');
+    expect(wrapper.get('section').attributes('aria-label')).toBeUndefined();
+  });
+
+  it('uses a fixed label instead of the heading when given one', () => {
+    const wrapper = mount(UiSheet, {
+      props: { modal: false, labelledBy: 'title', label: 'Hint' },
+      slots: { default: '<h2 id="title">Next step</h2>' },
+    });
+
+    expect(wrapper.get('section').attributes('aria-label')).toBe('Hint');
+    expect(wrapper.get('section').attributes('aria-labelledby')).toBeUndefined();
+  });
+
+  it('asks to close on Escape', async () => {
+    const wrapper = mount(UiSheet, {
+      props: { modal: false, labelledBy: 'title' },
+      slots: { default: '<button type="button">Got it</button>' },
+    });
+
+    await wrapper.get('button').trigger('keydown', { key: 'Escape' });
+
+    expect(wrapper.emitted('close')).toHaveLength(1);
+  });
+});

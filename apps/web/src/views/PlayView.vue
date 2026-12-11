@@ -14,9 +14,9 @@ import type { PieceAction } from '../components/board/pieceAction';
 import DailyUnavailable from '../components/DailyUnavailable.vue';
 import FirstRunCard from '../components/FirstRunCard.vue';
 import GeneratingOverlay from '../components/GeneratingOverlay.vue';
-import HintBanner from '../components/HintBanner.vue';
 import KeyboardHelp from '../components/KeyboardHelp.vue';
 import AnalysisNote from '../components/play/AnalysisNote.vue';
+import HintSheet from '../components/play/HintSheet.vue';
 import PlayChips from '../components/play/PlayChips.vue';
 import PlayControls from '../components/play/PlayControls.vue';
 import PlayHeader from '../components/play/PlayHeader.vue';
@@ -38,6 +38,9 @@ import { useDailyPuzzle } from '../daily/useDailyPuzzle';
 import { useDailyStore } from '../stores/dailyStore';
 import { useGameStore } from '../stores/gameStore';
 import { useSettingsStore } from '../stores/settingsStore';
+
+/** Space between the hint sheet and a toast above it. */
+const TOAST_GAP_PX = 12;
 
 const route = useRoute();
 const game = useGameStore();
@@ -89,6 +92,13 @@ const heading = computed(() =>
   playHeading(dailyDate.value, game.board?.puzzle.size ?? 0, game.analysis.grade?.tier ?? null),
 );
 const toastMessage = computed(() => notice.value ?? shareNotice.value);
+/** The open hint sheet's height, so the toast sits above it. */
+const hintSheetHeightPx = ref(0);
+const toastStyle = computed(() =>
+  hint.value === null
+    ? undefined
+    : { '--toast-bottom': `${hintSheetHeightPx.value + TOAST_GAP_PX}px` },
+);
 /** The visible copy of the latest announcement, kept for the current puzzle only. */
 const statusText = ref('');
 
@@ -205,9 +215,9 @@ function runShortcut(shortcut: Shortcut): void {
   }
 }
 
-/** Puts keyboard focus back on the board, so closing the hint banner doesn't drop it on the page. */
+/** Puts keyboard focus back on the board, so closing the hint sheet doesn't drop it on the page. */
 async function restoreBoardFocus(): Promise<void> {
-  const hadFocus = (document.activeElement?.closest('.hint-banner') ?? null) !== null;
+  const hadFocus = (document.activeElement?.closest('.hint-sheet') ?? null) !== null;
   await nextTick();
   if (hadFocus) {
     document.querySelector<HTMLElement>('.board-view [data-piece-id][tabindex="0"]')?.focus();
@@ -222,6 +232,11 @@ function handleCloseHint(): void {
 function handleApplyHint(): void {
   void restoreBoardFocus();
   hints.applyHint();
+}
+
+function handleCheckFromHint(): void {
+  void restoreBoardFocus();
+  hints.check();
 }
 
 /** Global shortcuts: only for key presses inside this view, never in a text field or a dialog. */
@@ -301,7 +316,7 @@ watch(
     />
     <template v-else-if="isPlayable && game.board !== null && game.evaluation !== null">
       <div
-        :class="['play-fold', { 'play-fold--cycle': settings.inputMode !== 'tool' }]"
+        class="play-fold"
         :style="foldStyle"
       >
         <PlayHeader
@@ -346,14 +361,15 @@ watch(
           />
           <StatusLine :text="statusText" />
         </div>
-        <HintBanner
+        <HintSheet
           v-if="hint !== null"
-          :text="hint.text"
-          :canApply="hint.step !== null"
-          :canReveal="hint.canReveal"
+          :hint="hint"
+          :board="game.board"
           @apply="handleApplyHint"
           @reveal="hints.revealMistake"
+          @check="handleCheckFromHint"
           @close="handleCloseHint"
+          @resize="hintSheetHeightPx = $event"
         />
         <PlayControls
           ref="controls"
@@ -384,7 +400,9 @@ watch(
       <!-- The toast's text is announced already (LiveRegion), so this copy stays hidden from screen readers. -->
       <div
         v-if="toastMessage !== null"
+        :class="['toast-slot', { 'toast-slot--cycle': settings.inputMode !== 'tool' }]"
         aria-hidden="true"
+        :style="toastStyle"
       >
         <UiToast :message="toastMessage" />
       </div>
@@ -429,15 +447,18 @@ watch(
  * clue list sits below it, off screen until the player scrolls.
  */
 .play-fold {
-  --toast-bottom: 11rem;
-
   display: flex;
   flex-direction: column;
   gap: 0.625rem;
   min-height: var(--play-fold-h, calc(100dvh - var(--chrome-h)));
 }
 
-.play-fold--cycle {
+/* The toast rests above the controls: the tool row is taller than the cycle-mode controls. */
+.toast-slot {
+  --toast-bottom: 11rem;
+}
+
+.toast-slot--cycle {
   --toast-bottom: 7.5rem;
 }
 
