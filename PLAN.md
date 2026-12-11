@@ -689,6 +689,7 @@ App
 │  ├─ DailyHeading         (label, date, chip while the daily is made or failed; none when not started)
 │  ├─ DailyCreating / DailyFailed / DailyNotStarted  (in-page states; failed has the reason, Try again, random puzzle)
 │  ├─ FirstRunCard         (first visit only: "Start tutorial" links to #/help#tutorial; "Not now" dismisses)
+│  ├─ InstallReminder      (home route `#/` only, above a playable board: "Play offline" card with Install (when the browser offered the prompt) or the per-browser instruction sentence, and "Not now"; held back while FirstRunCard shows; hidden when installed or dismissed)
 │  ├─ AnalysisNote         (several, no or unverified solutions)
 │  ├─ BoardView            (CSS grid, N+1 × N+1 incl. clue gutters)
 │  │  ├─ ClueCell ×2N      (target, status icon, delta; aria-live summary. With clue progress off: a tick button, §6.5)
@@ -707,7 +708,7 @@ App
 │  ├─ KeyboardSection      (collapsed `<details>` holding ShortcutList)
 │  ├─ CreditsSection       (Tilepaint / Nikoli attribution, §13.3)
 │  └─ AboutSection         (AI-assistance note, §13.4)
-└─ SettingsView            (top to bottom: title; Theme `ThemeChoice` with per-theme piece previews and the theme's words; Board card with Grid lines, "{Piece} borders" and "Clue progress" switches and a live `BoardPreview` (tutorial 4×4, locked, inert, `aria-hidden`); "Tapping a {piece}" input mode; Reduce motion (Like device / On / Off); Sound and timer switches; Your data with the Clear all data confirm)
+└─ SettingsView            (top to bottom: title; Theme `ThemeChoice` with per-theme piece previews and the theme's words; Board card with Grid lines, "{Piece} borders" and "Clue progress" switches and a live `BoardPreview` (tutorial 4×4, locked, inert, `aria-hidden`); "Tapping a {piece}" input mode; Reduce motion (Like device / On / Off); Sound and timer switches; Install the app card (hidden when the app already runs installed; section 6.13); Your data with the Clear all data confirm)
 ```
 
 ### 6.3 State (Pinia stores)
@@ -773,6 +774,7 @@ The tags are `clueBadge` (the Help legend reuses it); the spoken labels are `clu
 | `bp:v1:game:<puzzleKey>` | `{ marks: string /* "0120…" */, history, elapsedMs, hintsUsed, checksUsed, completedAt?, savedAt, lineTicks?: number[] /* sorted line ids ticked by hand */ }` |
 | `bp:v1:games-index` | LRU list of puzzleKeys (keep 30; evict oldest *completed* first) |
 | `bp:v1:daily` | `{ [date]: { solved, timeMs, hintsUsed, checksUsed, completedOnDay: boolean, number } }` |
+| `bp:v1:install-reminder-dismissed` | `true` once the player taps "Not now" on the install reminder (section 6.13) |
 
 - `puzzleKey` = `daily-YYYY-MM-DD` or the share code.
 - A daily save also stores the puzzle's share code. When a save exists, the app resumes that puzzle instead of generating again, so a generator update during the day never swaps the puzzle under a player.
@@ -878,6 +880,20 @@ The look is "neobrutal": flat colour, thick ink outlines and hard offset shadows
 **Type:** Space Grotesk, **self-hosted** as a variable `woff2` in `apps/web/public/fonts/` (licence: SIL OFL 1.1, recorded in `fonts/LICENSES.md` and in `licenses.txt`), loaded with `font-display: swap` and a `system-ui` fallback. The font is never loaded from Google or any other host (§6.11); the CSP is unchanged. Scale: 52 (win title), 32 (page title), 22 (section), 17 (body, line height 1.45), 13 bold caps with 0.08em tracking (labels). Numbers that change use tabular figures.
 
 **Rules:** components use tokens only; a unit test (`noHardCodedColours.test.ts`) fails on any hex, `rgb()`, `hsl()` or named colour in a `.vue` or `.css` file outside `src/themes/` and `tokens.css`. Hover and press movement is removed by `prefers-reduced-motion` and by the Reduced motion setting (`composables/useMotionReduced`). The shared basics are in `src/components/ui/` and listed in the `ui-components` skill catalogue; a dev-only gallery at `#/dev/components` (not in production builds) shows them all.
+
+### 6.13 PWA: installing the app
+
+The app is installable (BP-37): `manifest.webmanifest` (name, 192 and 512 px icons plus a maskable one, `start_url`, `display: standalone`) and a hand-written service worker with a `fetch` handler. An E2E test asks Chromium for its installability errors and expects none.
+
+`src/pwa/installPrompt.ts` holds the install state, shared by every caller:
+- `initInstallPrompt()` runs from `main.ts` before the first render, because Chromium can fire `beforeinstallprompt` before Settings is ever opened. It calls `preventDefault()` on the event (no browser mini-infobar) and keeps it; `appinstalled` marks the app installed.
+- `useInstallPrompt()` returns `canPrompt` (an event is held and the app is not installed), `isInstalled` (`matchMedia('(display-mode: standalone)')` or iOS `navigator.standalone`), `helpKind` and `promptInstall()`. `promptInstall()` calls `prompt()`, awaits `userChoice` and drops the event whatever the outcome (an event can be used once).
+- The browser features are injectable and it never throws where `matchMedia` or `navigator` is missing.
+- `pickInstallHelp()` picks the manual sentence from the user agent (iPhone/iPad, including iPadOS posing as a Mac; Safari on macOS; anything else). A user agent is acceptable here: a wrong guess only shows a less helpful sentence.
+
+Two places offer the install, both hidden when the app is installed:
+- **Settings, "Install the app"** (directly above "Your data"): Install button when `canPrompt`, otherwise the instruction sentence.
+- **Home page reminder** (`InstallReminder`, `#/` only): shows above a playable board, never together with the first-run card (it waits until that card is dismissed, or the next visit), and never in the daily's creating, failed or not-started states. "Not now" hides it for good (`bp:v1:install-reminder-dismissed`). The same layout is used on desktop, in the right column. Wording uses the theme's `appTitle`.
 
 ---
 

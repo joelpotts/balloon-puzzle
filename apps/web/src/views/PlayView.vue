@@ -17,6 +17,7 @@ import DailyFailed from '../components/daily/DailyFailed.vue';
 import DailyHeading from '../components/daily/DailyHeading.vue';
 import DailyNotStarted from '../components/daily/DailyNotStarted.vue';
 import FirstRunCard from '../components/FirstRunCard.vue';
+import InstallReminder from '../components/InstallReminder.vue';
 import KeyboardHelp from '../components/KeyboardHelp.vue';
 import AnalysisNote from '../components/play/AnalysisNote.vue';
 import HintSheet from '../components/play/HintSheet.vue';
@@ -33,6 +34,7 @@ import ShareFallbackDialog from '../components/ShareFallbackDialog.vue';
 import UiToast from '../components/ui/UiToast.vue';
 import { useAnnouncer } from '../composables/useAnnouncer';
 import { useFirstRun } from '../composables/useFirstRun';
+import { useInstallReminder } from '../composables/useInstallReminder';
 import { useFocusedPiece } from '../composables/useFocusedPiece';
 import { useGameTimer } from '../composables/useGameTimer';
 import { useHints } from '../composables/useHints';
@@ -100,6 +102,13 @@ const isBoardReady = computed(() =>
 /** Whether the puzzle for this route is loaded, so the board and controls are shown. */
 const isPlayable = computed(
   () => isBoardReady.value && game.board !== null && game.evaluation !== null,
+);
+const { isShown: isInstallReminderShown, dismiss: dismissInstallReminder } = useInstallReminder(
+  () => ({
+    isHome: route.name === 'home',
+    isPlayable: isPlayable.value,
+    isFirstRun: isFirstRun.value,
+  }),
 );
 const heading = computed(() =>
   playHeading(dailyDate.value, game.board?.puzzle.size ?? 0, game.analysis.grade?.tier ?? null),
@@ -376,6 +385,10 @@ watch(tool, (next) => {
         <FirstRunCard
           v-if="isDailyRoute && isFirstRun"
           @dismiss="dismissFirstRun"
+        />
+        <InstallReminder
+          v-if="isInstallReminderShown"
+          @dismiss="dismissInstallReminder"
         />
         <AnalysisNote
           v-if="analysisNotice !== null"

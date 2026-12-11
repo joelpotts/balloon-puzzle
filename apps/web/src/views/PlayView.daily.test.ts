@@ -13,7 +13,12 @@ import { createInlineEngineClient } from '../engine/inlineEngine';
 import type * as EngineWorkerModule from '../engine/useEngineWorker';
 import { EngineWorkerError } from '../engine/useEngineWorker';
 import type { EngineClient } from '../engine/useEngineWorker';
-import { gameKey } from '../persistence/storage';
+import {
+  INSTALL_REMINDER_DISMISSED_KEY,
+  INTRO_DISMISSED_KEY,
+  gameKey,
+} from '../persistence/storage';
+import { initInstallPrompt, resetInstallPrompt } from '../pwa/installPrompt';
 import { useGameStore } from '../stores/gameStore';
 import PlayView from './PlayView.vue';
 import { setDesktopViewport } from './testHelpers';
@@ -101,6 +106,7 @@ afterEach(() => {
   }
   vi.useRealTimers();
   vi.restoreAllMocks();
+  resetInstallPrompt();
 });
 
 describe('PlayView on the daily routes', () => {
@@ -278,5 +284,110 @@ describe('PlayView on the daily routes', () => {
     await wrapper.get('.first-run-dismiss').trigger('click');
 
     expect(wrapper.find('.first-run-card').exists()).toBe(false);
+  });
+});
+
+describe('the install reminder on the daily', () => {
+  const REMINDER = '.install-reminder';
+
+  function startInstall(isStandalone = false): EventTarget {
+    const target = new EventTarget();
+    initInstallPrompt({
+      target,
+      matchMedia: () => ({ matches: isStandalone }),
+      navigatorStandalone: undefined,
+      userAgentInfo: { userAgent: 'Firefox', maxTouchPoints: 0 },
+    });
+    return target;
+  }
+
+  it('shows above the board once the first-run card is gone', async () => {
+    setClock(MONDAY);
+    localStorage.setItem(INTRO_DISMISSED_KEY, 'true');
+    startInstall();
+
+    const { wrapper } = await mountAt('/');
+
+    expect(wrapper.find(REMINDER).exists()).toBe(true);
+    expect(wrapper.text()).toContain('Install Balloons as an app to play without a connection');
+  });
+
+  it('waits while the "New here?" card is showing', async () => {
+    setClock(MONDAY);
+    startInstall();
+
+    const { wrapper } = await mountAt('/');
+
+    expect(wrapper.text()).toContain('New here?');
+    expect(wrapper.find(REMINDER).exists()).toBe(false);
+  });
+
+  it('is not shown on an archive daily', async () => {
+    setClock(TUESDAY);
+    localStorage.setItem(INTRO_DISMISSED_KEY, 'true');
+    startInstall();
+
+    const { wrapper } = await mountAt(`/daily/${MONDAY}`);
+
+    expect(wrapper.find(REMINDER).exists()).toBe(false);
+  });
+
+  it('is hidden when the app is installed', async () => {
+    setClock(MONDAY);
+    localStorage.setItem(INTRO_DISMISSED_KEY, 'true');
+    startInstall(true);
+
+    const { wrapper } = await mountAt('/');
+
+    expect(wrapper.find(REMINDER).exists()).toBe(false);
+  });
+
+  it('is hidden after "Not now", and that is stored', async () => {
+    setClock(MONDAY);
+    localStorage.setItem(INTRO_DISMISSED_KEY, 'true');
+    startInstall();
+    const { wrapper } = await mountAt('/');
+
+    await wrapper
+      .findAll(`${REMINDER} button`)
+      .find((button) => button.text() === 'Not now')
+      ?.trigger('click');
+
+    expect(wrapper.find(REMINDER).exists()).toBe(false);
+    expect(localStorage.getItem(INSTALL_REMINDER_DISMISSED_KEY)).toBe('true');
+  });
+
+  it('stays hidden on the next visit once dismissed, and survives corrupt storage', async () => {
+    setClock(MONDAY);
+    localStorage.setItem(INTRO_DISMISSED_KEY, 'true');
+    localStorage.setItem(INSTALL_REMINDER_DISMISSED_KEY, 'true');
+    startInstall();
+    expect((await mountAt('/')).wrapper.find(REMINDER).exists()).toBe(false);
+
+    localStorage.setItem(INSTALL_REMINDER_DISMISSED_KEY, '{not json');
+    expect((await mountAt('/')).wrapper.find(REMINDER).exists()).toBe(true);
+  });
+
+  it('shows the Install button only when the browser offered the prompt', async () => {
+    setClock(MONDAY);
+    localStorage.setItem(INTRO_DISMISSED_KEY, 'true');
+    const target = startInstall();
+    const { wrapper } = await mountAt('/');
+    expect(wrapper.get(REMINDER).text()).toContain("Use your browser's menu");
+
+    const prompt = vi.fn(() => Promise.resolve());
+    target.dispatchEvent(
+      Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+        prompt,
+        userChoice: Promise.resolve({ outcome: 'accepted' }),
+      }),
+    );
+    await flushPromises();
+    const install = wrapper
+      .findAll(`${REMINDER} button`)
+      .find((button) => button.text() === 'Install');
+    await install?.trigger('click');
+
+    expect(prompt).toHaveBeenCalledOnce();
   });
 });

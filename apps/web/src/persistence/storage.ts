@@ -9,6 +9,8 @@ export const DAILY_KEY = 'bp:v1:daily';
 export const SCHEMA_KEY = 'bp:schema';
 /** Set when the player dismisses the first-run card above the daily (BP-34). */
 export const INTRO_DISMISSED_KEY = 'bp:v1:intro-dismissed';
+/** Set when the player taps "Not now" on the install reminder above the daily. */
+export const INSTALL_REMINDER_DISMISSED_KEY = 'bp:v1:install-reminder-dismissed';
 const GAME_KEY_PREFIX = 'bp:v1:game:';
 const APP_KEY_PREFIX = 'bp:';
 

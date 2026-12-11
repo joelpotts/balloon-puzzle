@@ -79,4 +79,45 @@ test.describe('settings page', () => {
 
     expect(results.violations).toEqual([]);
   });
+
+  test('offers the install prompt that the browser fired before Settings was opened', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'beforeinstallprompt is a Chromium event');
+    await page.goto('/#/');
+    await expect(page.locator('button.piece-view').first()).toBeVisible();
+    // A plain event with the two members the app uses, fired while Settings is not open.
+    await page.evaluate(() => {
+      const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+        prompt: () => {
+          (window as unknown as { installPromptCalls: number }).installPromptCalls += 1;
+          return Promise.resolve();
+        },
+        userChoice: Promise.resolve({ outcome: 'accepted' }),
+      });
+      (window as unknown as { installPromptCalls: number }).installPromptCalls = 0;
+      window.dispatchEvent(event);
+    });
+
+    await page.evaluate(() => {
+      window.location.hash = '#/settings';
+    });
+    const section = page.getByRole('region', { name: 'Install the app' });
+    await expect(section).toBeVisible();
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations).toEqual([]);
+
+    await section.getByRole('button', { name: 'Install' }).click();
+
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => (window as unknown as { installPromptCalls: number }).installPromptCalls,
+        ),
+      )
+      .toBe(1);
+    await expect(section.getByRole('button', { name: 'Install' })).toBeHidden();
+    await expect(section).toContainText('Use your browser');
+  });
 });

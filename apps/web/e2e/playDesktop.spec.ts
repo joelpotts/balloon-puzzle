@@ -15,6 +15,8 @@ async function openDaily(page: Page): Promise<void> {
   // Marks the app as used, so the "New here?" card stays out of the screenshot.
   await page.addInitScript(() => {
     localStorage.setItem('bp:schema', '0');
+    // The install reminder has its own tests; it would change the layout measured here.
+    localStorage.setItem('bp:v1:install-reminder-dismissed', 'true');
   });
   await page.clock.install({ time: new Date(`${THURSDAY}T12:00:00`) });
   await page.goto('/#/');
