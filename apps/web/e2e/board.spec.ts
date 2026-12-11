@@ -210,6 +210,19 @@ for (const [name, code] of [
   });
 }
 
+test('clue numbers on a phone scale with the cells, not their minimum size', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(EXAMPLE5);
+
+  const fontPx = await page
+    .locator('.clue-target')
+    .first()
+    .evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+
+  // 5×5 at 390 px has cells of about 58 px, so the target is well above the 11 px floor.
+  expect(fontPx).toBeGreaterThan(16);
+});
+
 test('an invalid code shows a friendly message with a link to the generator', async ({ page }) => {
   await page.goto('/#/p/AQUFEBEAGACANCFCNDIu');
 
