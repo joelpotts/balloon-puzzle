@@ -725,7 +725,7 @@ App
 ### 6.4 Input
 
 **[DECISION] Use a two-action model instead of a 3-state cycle.** Cycling makes popping a balloon by mistake easy, and "pop" is the dominant action.
-- **Mouse:** left-click toggles popped (undecided ↔ popped; kept → popped). Right-click toggles the kept mark (undecided ↔ kept; popped → kept).
+- **Mouse:** a left-click applies the current **tool**, as a tap does, and a right-click (or Ctrl-click) applies the other action. With the default Pop tool, left-click toggles popped (undecided ↔ popped; kept → popped) and right-click toggles the kept mark (undecided ↔ kept; popped → kept); choosing Keep swaps the two. The tutorial board passes no tool, so there left-click always pops and right-click keeps, as its instructions say.
 - **Touch:** tap applies the current **tool** (Pop / Mark toggle in the toolbar, big hit area). Long-press (400 ms) applies the other action. Use `touch-action: manipulation` and suppress the context menu on the board.
 - The **cycle** mode from the brief is available in Settings for players who prefer it.
 - **Keyboard** (board uses a roving tabindex: one tab stop, then arrow keys):

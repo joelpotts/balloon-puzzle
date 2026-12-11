@@ -8,6 +8,7 @@ import { useMotionReduced } from '../../composables/useMotionReduced';
 import { useTheme } from '../../composables/useTheme';
 import type { PieceHintKind } from './boardHighlight';
 import { pieceLabel } from './boardLabels';
+import { otherAction } from './pieceAction';
 import type { PieceAction } from './pieceAction';
 
 interface Props {
@@ -23,6 +24,8 @@ interface Props {
   tabbable?: boolean;
   /** What a touch tap does (the toolbar's tool). The board handles long-presses and drags. */
   touchTool?: PieceAction;
+  /** What a mouse click does (the tool row's choice); a right-click does the other action. */
+  clickTool?: PieceAction;
 }
 
 const {
@@ -34,6 +37,7 @@ const {
   locked = false,
   tabbable = true,
   touchTool = 'primary',
+  clickTool = 'primary',
 } = defineProps<Props>();
 
 const emit = defineEmits<{
@@ -90,15 +94,18 @@ function handleClick(event: MouseEvent): void {
   // A key press also fires `click`, but with `detail` 0 and no touch pointer before it. The board
   // handles Space and Enter itself, so this click comes from assistive technology (a screen
   // reader "activate"), which has no key events.
-  const isTouchTap = isTouchLike() && event.detail !== 0;
-  emit('pieceAction', piece.id, isTouchTap ? touchTool : 'primary');
+  if (event.detail === 0) {
+    emit('pieceAction', piece.id, 'primary');
+  } else {
+    emit('pieceAction', piece.id, isTouchLike() ? touchTool : clickTool);
+  }
 }
 
 function handleContextMenu(event: MouseEvent): void {
   event.preventDefault();
   // On touch, the board's long-press already applied the action; the menu event is only noise.
   if (!locked && !isTouchLike()) {
-    emit('pieceAction', piece.id, 'secondary');
+    emit('pieceAction', piece.id, otherAction(clickTool));
   }
 }
 

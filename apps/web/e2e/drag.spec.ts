@@ -66,6 +66,17 @@ test.describe('drag-paint with a mouse', () => {
     await expect(piece(page, 11)).toHaveAccessibleName(/undecided/);
   });
 
+  test('with the keep tool chosen, a click keeps and a right-click removes', async ({ page }) => {
+    await page.goto(EXAMPLE5);
+    await page.getByRole('radio', { name: 'Keep' }).click();
+
+    await piece(page, 11).click();
+    await piece(page, 13).click({ button: 'right' });
+
+    await expect(piece(page, 11)).toHaveAccessibleName(/kept/);
+    await expect(piece(page, 13)).toHaveAccessibleName(REMOVED);
+  });
+
   test('a stroke skips pieces that are not undecided', async ({ page }) => {
     await page.goto(EXAMPLE5);
     await piece(page, 12).click({ button: 'right' });

@@ -79,7 +79,10 @@ const code = computed(() => (typeof route.params.code === 'string' ? route.param
 const decoded = computed(() => (code.value === null ? null : decodeCode(code.value)));
 const isCodeValid = computed(() => decoded.value?.ok === true);
 
-/** What a touch tap does. Cycle mode has one tap action, so the toolbar tool is ignored there. */
+/**
+ * What a tap or a mouse click does (long-press and right-click do the other). Cycle mode has one
+ * tap action, so the tool row's choice is ignored there.
+ */
 const tool = ref<PieceAction>('primary');
 const touchTool = computed<PieceAction>(() =>
   settings.inputMode === 'cycle' ? 'primary' : tool.value,
@@ -379,6 +382,7 @@ watch(tool, (next) => {
             :highlight="highlight"
             :mistakes="shownMistakes"
             :touchTool="touchTool"
+            :clickTool="touchTool"
             dragPaint
             :showGrid="settings.showGrid"
             :outlined="settings.pieceOutlines"

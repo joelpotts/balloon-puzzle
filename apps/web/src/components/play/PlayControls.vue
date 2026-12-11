@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 
 import { currentPlatformIsApple, shortcutHints } from '../../a11y/platform';
 import { useTheme } from '../../composables/useTheme';
+import { otherAction } from '../board/pieceAction';
 import type { PieceAction } from '../board/pieceAction';
 import ModalDialog from '../ModalDialog.vue';
 import UiButton from '../ui/UiButton.vue';
@@ -45,9 +46,14 @@ const toolOptions = computed<ChoiceOption<PieceAction>[]>(() => [
 ]);
 
 const keys = computed(() => shortcutHints(isApple));
-/** "Click removes. Right-click keeps." in the theme's words. */
+/** What each verb the tool row offers is, in the theme's words. */
+function actionVerb(action: PieceAction): string {
+  return action === 'primary' ? strings.value.remove : strings.value.keep;
+}
+
+/** "Click pops. Right-click keeps." in the theme's words, following the tool chosen. */
 const toolHelp = computed(
-  () => `Click ${strings.value.remove}s. Right-click ${strings.value.keep}s.`,
+  () => `Click ${actionVerb(tool.value)}s. Right-click ${actionVerb(otherAction(tool.value))}s.`,
 );
 
 const isConfirmingReset = ref(false);

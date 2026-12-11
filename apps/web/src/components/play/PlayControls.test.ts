@@ -4,7 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { themeGlobal } from '../board/testHelpers';
 import PlayControls from './PlayControls.vue';
 
-function mountControls(props: { desktop: boolean; isApple?: boolean }) {
+function mountControls(props: {
+  desktop: boolean;
+  isApple?: boolean;
+  tool?: 'primary' | 'secondary';
+}) {
   return mount(PlayControls, {
     props: {
       tool: 'primary',
@@ -50,6 +54,12 @@ describe('PlayControls on desktop', () => {
 
     expect(wrapper.get('#tool-label').text()).toBe('Click to');
     expect(wrapper.get('.tool-help').text()).toBe('Click removes. Right-click keeps.');
+  });
+
+  it('swaps the help text when the keep tool is chosen', () => {
+    const wrapper = mountControls({ desktop: true, tool: 'secondary' });
+
+    expect(wrapper.get('.tool-help').text()).toBe('Click keeps. Right-click removes.');
   });
 });
 
