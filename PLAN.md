@@ -1060,7 +1060,7 @@ The proposed default is given for each question. Build with the default unless t
 
 - [ ] Engine: zero runtime deps, documented public API, ≥ 90 % coverage, property and golden suites green, perf targets met.
 - [ ] CLI: all commands; JSON output and exit codes as specified.
-- [ ] Web: free play (5–12, the offered tiers), import/share by code, daily with streaks and share text, autosave, undo/redo, hints, check, keyboard and screen-reader play, reduced motion, two themes (one demo).
+- [ ] Web: free play (5–12, the offered tiers), import/share by code, daily with streaks and share text, autosave, undo/redo, hints, check, keyboard and screen-reader play, reduced motion, three themes (Balloons, Bubble wrap, Plain).
 - [ ] Every daily from `DAILY_EPOCH` to a year ahead generates, unique and in band (NIGHTLY); daily goldens pass in Node and three browsers.
 - [ ] Playtest calibration documented in `docs/calibration.md`.
 - [ ] No third-party runtime calls; CSP in place; every change peer-reviewed before merge.

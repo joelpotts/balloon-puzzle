@@ -36,12 +36,10 @@ Consumers import **only** from `@game/engine` (the package root), never from `@g
 | web E2E | `pnpm --filter @game/web e2e` (builds, then runs Playwright against `vite preview`) |
 | opt-in benches / big property runs | `BENCH=1 pnpm test -- <file>` / `NIGHTLY=1 pnpm test` |
 | find minimal technique fixtures | `node --import ./scripts/tsResolveHook.mjs scripts/findFixtures.ts [attemptsPerSize] [seed]` |
-| CLI (after build) | `pnpm exec balloons --help` |
+| CLI (after build) | `pnpm exec balloons --help` (commands: `generate`, `solve`, `grade`, `validate`, `encode`, `decode`, `stats`, `daily`, `play`) |
 | regenerate engine goldens | `pnpm --filter @game/engine golden:update` (**only** via the `generator-version-bump` skill; tests in `packages/engine/test/golden/generate.test.ts`) |
 | cross-browser goldens | `pnpm --filter @game/engine test:browser` (Chromium, WebKit, Firefox; needs `pnpm exec playwright install`) |
 | regenerate the playtest pack | `pnpm playtest:pack` (writes `docs/playtest/`) |
-
-Not built yet: the real `balloons` commands (BP-19 onwards).
 
 ## Code style (enforced by `eslint.config.js` + Prettier; details in the feature-development skill)
 - Always use braces: `{` on the condition's line, `}` on its own line.
