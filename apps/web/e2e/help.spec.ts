@@ -219,23 +219,34 @@ test.describe('Help', () => {
 });
 
 test.describe('first visit', () => {
-  test('shows the "New here?" card, which links to the help and can be dismissed for good', async ({
+  test('shows the "New here?" card, which links to the tutorial and can be dismissed for good', async ({
     page,
   }) => {
     await page.goto('/#/');
-    const card = page.getByRole('region', { name: 'New here?' });
+    const card = page.getByRole('region', { name: 'Learn the game in a minute' });
     await expect(card).toBeVisible();
-    await expect(card.getByRole('link', { name: 'Learn how to play' })).toHaveAttribute(
+    await expect(card.getByRole('link', { name: 'Start tutorial' })).toHaveAttribute(
       'href',
-      '#/help',
+      '#/help#tutorial',
     );
 
-    await card.getByRole('button', { name: 'Dismiss' }).click();
+    await card.getByRole('button', { name: 'Not now' }).click();
     await expect(card).toBeHidden();
     await page.reload();
 
     await expect(page.getByRole('heading', { name: DAILY_HEADING })).toBeVisible();
     await expect(card).toBeHidden();
+  });
+
+  test('Start tutorial lands on the tutorial section with focus on its heading', async ({
+    page,
+  }) => {
+    await page.goto('/#/');
+
+    await page.getByRole('link', { name: 'Start tutorial' }).click();
+
+    await expect(page.locator('#tutorial-title')).toBeFocused();
+    await expect(page.locator('#tutorial-title')).toBeInViewport();
   });
 
   test('stays away once the app has stored anything', async ({ page }) => {
@@ -244,6 +255,6 @@ test.describe('first visit', () => {
     await page.reload();
 
     await expect(page.getByRole('heading', { name: DAILY_HEADING })).toBeVisible();
-    await expect(page.getByRole('region', { name: 'New here?' })).toBeHidden();
+    await expect(page.getByRole('region', { name: 'Learn the game in a minute' })).toBeHidden();
   });
 });

@@ -26,8 +26,10 @@ const startDate = formatLongDate(DAILY_EPOCH);
 .daily-not-started {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 1rem;
-  padding: 3rem 0.5rem;
+  min-height: 65dvh;
+  padding: 0 0.5rem;
 }
 
 .daily-not-started__title {
