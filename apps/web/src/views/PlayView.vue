@@ -11,9 +11,11 @@ import type { Shortcut } from '../a11y/shortcuts';
 import BoardView from '../components/board/BoardView.vue';
 import ClueList from '../components/board/ClueList.vue';
 import type { PieceAction } from '../components/board/pieceAction';
-import DailyUnavailable from '../components/DailyUnavailable.vue';
+import DailyCreating from '../components/daily/DailyCreating.vue';
+import DailyFailed from '../components/daily/DailyFailed.vue';
+import DailyHeading from '../components/daily/DailyHeading.vue';
+import DailyNotStarted from '../components/daily/DailyNotStarted.vue';
 import FirstRunCard from '../components/FirstRunCard.vue';
-import GeneratingOverlay from '../components/GeneratingOverlay.vue';
 import HintBanner from '../components/HintBanner.vue';
 import KeyboardHelp from '../components/KeyboardHelp.vue';
 import AnalysisNote from '../components/play/AnalysisNote.vue';
@@ -57,6 +59,7 @@ const {
   status: dailyStatus,
   date: dailyDate,
   isToday: isDailyToday,
+  failure: dailyFailure,
   isOverlayVisible: isGeneratingDaily,
   retry: retryDaily,
   cancel: cancelDaily,
@@ -279,26 +282,30 @@ watch(
     :data-analysis="game.analysis.status"
     @keydown="handleKeydown"
   >
-    <template v-if="!isPlayable">
-      <h1 class="play-title">{{ isDailyRoute ? 'Daily puzzle' : 'Play' }}</h1>
-      <FirstRunCard
-        v-if="isDailyRoute && isFirstRun"
-        @dismiss="dismissFirstRun"
-      />
-    </template>
+    <h1
+      v-if="!isPlayable && !isDailyRoute"
+      class="play-title"
+    >
+      Play
+    </h1>
+    <DailyHeading
+      v-if="!isPlayable && isDailyRoute && dailyStatus !== 'notStarted'"
+      :date="dailyDate"
+    />
     <template v-if="dailyStatus === 'loading'">
-      <p role="status">Loading the puzzle…</p>
-      <GeneratingOverlay
+      <DailyCreating
         v-if="isGeneratingDaily"
+        :isToday="isDailyToday"
         @cancel="cancelDaily"
       />
     </template>
-    <DailyUnavailable
-      v-else-if="dailyStatus === 'unavailable' || dailyStatus === 'notStarted'"
-      :reason="dailyStatus === 'notStarted' ? 'notStarted' : 'failed'"
+    <DailyFailed
+      v-else-if="dailyStatus === 'unavailable' && dailyFailure !== null"
+      :reason="dailyFailure"
       :isToday="isDailyToday"
       @retry="retryDaily"
     />
+    <DailyNotStarted v-else-if="dailyStatus === 'notStarted'" />
     <template v-else-if="isPlayable && game.board !== null && game.evaluation !== null">
       <div
         :class="['play-fold', { 'play-fold--cycle': settings.inputMode !== 'tool' }]"

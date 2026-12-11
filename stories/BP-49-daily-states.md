@@ -20,7 +20,7 @@ Show each non-playing state of the daily as designed, inside the page rather tha
 
 ### 2. Creating (shown after 150 ms, as today)
 - In the board's place, a paper card the same size as the board, with `role="status"`. It contains:
-  - a decorative theme illustration (`theme.illustrations.creating`, an optional component; nothing is drawn if the theme has none)
+  - a decorative theme illustration (`theme.CreatingIllustration`, an optional component; nothing is drawn if the theme has none)
   - the text "Making today's puzzle…", or "Making this puzzle…" for an archive date
   - an indeterminate striped progress bar (`aria-hidden`; it stops moving under reduced motion)
   - **Cancel**
@@ -65,6 +65,14 @@ Show each non-playing state of the daily as designed, inside the page rather tha
 - Theme illustrations: BP-52 added a top-level optional `StreakIllustration` component to `Theme` in `themes/types.ts` (not an `illustrations` object). Add the creating art the same way (e.g. `CreatingIllustration`) rather than the `illustrations.creating` shape named above; themes without it draw nothing.
 - `tierLabel` is exported from `daily/formatDaily.ts` (BP-51); use it for the "{N}×{N} · {Tier}, your last choice" subtitle.
 - Icons: `PlayIcon`/`playIcons.ts` has `arrow`, `screen` and `warning`.
+
+### As built in BP-49 (read before BP-47, BP-48, BP-50)
+- New files under `components/daily/`: `DailyHeading`, `DailyCreating`, `DailyFailed`, `DailyNotStarted`, `PlayRandomButton`. `DailyUnavailable` is deleted. `GeneratingBar` (new, `components/`) is the striped bar, now used by `GeneratingOverlay` and `DailyCreating`.
+- `useDailyPuzzle()` also returns `failure: Ref<'TIMEOUT' | 'CANCELLED' | 'ERROR' | null>` (type `DailyFailureReason`); it is set when the status is `unavailable` and cleared on retry.
+- `PlayView` shows `DailyHeading` for every daily state except not started, then `DailyCreating`, `DailyFailed` or `DailyNotStarted`. The old "Loading the puzzle…" line and the first-run card on a non-playable screen are gone: the first-run card shows only above a playable board.
+- The failure and not-started icons are `PlayIcon` `warning` and `screen`, not theme art. Only the creating card uses theme art (`CreatingIllustration`, Balloons `CreatingBalloons`).
+- Retry button text is "Try again" (PLAN §7.3 updated). Focus moves to Try again when the failure card appears.
+- `formatLongDate` ("Monday 7 December 2026") is in `daily/formatDaily.ts`.
 
 ## Acceptance criteria
 - [ ] Each state matches its frame at 390×844 (E2E screenshots: mocked slow generation, a forced failure, the first visit, and a date before `DAILY_EPOCH`).

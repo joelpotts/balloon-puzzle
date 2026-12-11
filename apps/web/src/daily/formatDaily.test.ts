@@ -7,7 +7,14 @@ import {
   difficultyDescription,
   difficultyLabel,
   formatDailyDate,
+  formatLongDate,
 } from './formatDaily';
+
+describe('formatLongDate', () => {
+  it('writes the weekday, day, month and year out in full', () => {
+    expect(formatLongDate('2026-12-07')).toBe('Monday 7 December 2026');
+  });
+});
 
 describe('calendarDayLabel', () => {
   it('writes the weekday, date, status and whether it is today', () => {

@@ -53,6 +53,8 @@ export interface Theme {
   WinEffect?: Component;
   /** Optional decorative picture for the streak card on the stats page; takes no props. */
   StreakIllustration?: Component;
+  /** Optional decorative picture for the daily's "making the puzzle" card; takes no props. */
+  CreatingIllustration?: Component;
   /** Decorative fill colours, picked by `pieceId % palette.length`. */
   palette: string[];
   removeAnimationMs: number;

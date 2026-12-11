@@ -686,7 +686,9 @@ App
 ├─ PlayView (#/ today's daily, #/daily/:date, #/p/:code)
 │  ├─ PlayHeader           (Daily #n / Puzzle label, h1 date or size, Timer pill, share puzzle)
 │  ├─ PlayChips            (size · difficulty chip, "+" on harder-half days; daily streak chip)
-│  ├─ FirstRunCard         (first visit only: link to the tutorial; dismissible)
+│  ├─ DailyHeading         (label, date, chip while the daily is made or failed; none when not started)
+│  ├─ DailyCreating / DailyFailed / DailyNotStarted  (in-page states; failed has the reason, Try again, random puzzle)
+│  ├─ FirstRunCard         (first visit only: "Start tutorial" links to #/help#tutorial; "Not now" dismisses)
 │  ├─ AnalysisNote         (several, no or unverified solutions)
 │  ├─ BoardView            (CSS grid, N+1 × N+1 incl. clue gutters)
 │  │  ├─ ClueCell ×2N      (target, status icon, delta; aria-live summary)
@@ -694,7 +696,7 @@ App
 │  ├─ StatusLine           (aria-hidden copy of the latest announcement)
 │  ├─ PlayControls         (tool row "Tap to" [Pop|Keep]; Undo, Redo, Reset, Check, Hint; "Start over?" dialog)
 │  ├─ HintBanner           (explanation text + highlight)
-│  ├─ GeneratingOverlay    (spinner after 150 ms, Cancel)
+│  ├─ GeneratingOverlay    (modal: spinner after 150 ms, Cancel; New puzzle and the tutorial only. Dailies use DailyCreating)
 │  ├─ UiToast              (Copied!, Link copied!, Check results)
 │  ├─ ClueList             ("All clues as text", collapsed `<details>` on phones; also holds the shortcuts button)
 │  └─ WinDialog            (time, stats, ShareButton, next actions)
@@ -891,7 +893,7 @@ The first plan pre-generated dailies with the CLI into static JSON files (option
 **[DECISION] The player's local calendar date** (`new Date()` in the app, formatted `YYYY-MM-DD` from local components, not `toISOString()`, which is UTC). This matches player expectations ("today's puzzle" flips at their midnight), as in Wordle. The trade-off is that at a given moment two players in different time zones may be on different dailies. That is acceptable because the share text includes the #number.
 - The app re-checks the date on `visibilitychange`, so a tab left open overnight rolls over.
 - **Streak:** consecutive local dates whose daily was solved *on that date* (`completedOnDay`). Solving a past daily from the archive records a result but doesn't extend the streak. Changing the device clock can game this; with no backend, that is accepted.
-- If generation fails, show "Today's puzzle couldn't be made" with Retry and a free-play button. Dates before `DAILY_EPOCH` and future dates redirect to `#/`.
+- If generation fails, show "Today's puzzle couldn't be made" with the reason (too slow, stopped, other), Try again and a free-play button. Dates before `DAILY_EPOCH` and future dates redirect to `#/`.
 
 ### 7.4 Weekday schedule
 
