@@ -23,6 +23,14 @@ export const InstallHelpKind = {
 } as const;
 export type InstallHelpKind = (typeof InstallHelpKind)[keyof typeof InstallHelpKind];
 
+/** The sentence shown for each kind of manual install help. */
+export const INSTALL_HELP_TEXT: Readonly<Record<InstallHelpKind, string>> = {
+  [InstallHelpKind.Ios]: 'In Safari, tap Share, then Add to Home Screen.',
+  [InstallHelpKind.MacSafari]: 'In Safari, choose File, then Add to Dock.',
+  [InstallHelpKind.Browser]:
+    "Use your browser's menu to install this app. In Chrome or Edge, look for Install in the address bar or menu.",
+};
+
 /** The parts of `navigator` that pick the help sentence. */
 export interface UserAgentInfo {
   userAgent: string;
