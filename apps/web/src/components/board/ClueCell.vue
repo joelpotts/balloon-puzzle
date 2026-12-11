@@ -4,35 +4,94 @@ import { computed } from 'vue';
 import type { LineEval } from '@game/engine';
 
 import { useTheme } from '../../composables/useTheme';
-import { HINT_LABEL_WORDS, clueBadge, clueDisplay, clueLabel } from './boardLabels';
+import { HINT_LABEL_WORDS, clueBadge, clueDisplay, clueLabel, plainClueLabel } from './boardLabels';
 
 interface Props {
   line: LineEval;
+  /** The line's id, put on the button as `data-line-id` so the board can move focus between clues. */
+  lineId?: number;
   highlighted?: boolean;
+  /**
+   * Show how the line stands (tag, ink fill, hatching). When false the clue is only its number
+   * and a toggle button the player ticks by hand (PLAN §6.5).
+   */
+  showProgress?: boolean;
+  /** The player's own tick; only shown when `showProgress` is false. */
+  ticked?: boolean;
+  /** The one clue button in the tab order (roving tabindex); only used when `showProgress` is false. */
+  tabbable?: boolean;
+  /** No ticking (the puzzle is solved); only used when `showProgress` is false. */
+  disabled?: boolean;
 }
 
-const { line, highlighted = false } = defineProps<Props>();
+const {
+  line,
+  lineId = 0,
+  highlighted = false,
+  showProgress = true,
+  ticked = false,
+  tabbable = true,
+  disabled = false,
+} = defineProps<Props>();
+
+const emit = defineEmits<{
+  /** The player pressed the clue to tick or untick it. */
+  toggle: [lineId: number];
+  /** The clue button got focus (a click, a key or a screen reader). */
+  clueFocus: [lineId: number];
+}>();
 
 const { strings } = useTheme();
 
 const display = computed(() => clueDisplay(line));
 const label = computed(() => {
-  const text = clueLabel(line, strings.value);
+  const text = showProgress ? clueLabel(line, strings.value) : plainClueLabel(line, ticked);
   return highlighted ? `${text}, ${HINT_LABEL_WORDS}` : text;
 });
 const badge = computed(() => clueBadge(display.value));
+const stateClass = computed(() => {
+  if (showProgress) {
+    return `clue-cell--${display.value.kind}`;
+  }
+  return ticked ? 'clue-cell--ticked' : 'clue-cell--plain';
+});
 </script>
 
 <template>
   <div
+    v-if="showProgress"
     role="img"
-    :class="['clue-cell', `clue-cell--${display.kind}`, { 'clue-cell--highlighted': highlighted }]"
+    :class="['clue-cell', stateClass, { 'clue-cell--highlighted': highlighted }]"
     :aria-label="label"
   >
     <span class="clue-box">
       <span class="clue-target">{{ line.target }}</span>
       <span class="clue-badge">{{ badge }}</span>
     </span>
+  </div>
+  <div
+    v-else
+    :class="['clue-cell', stateClass, { 'clue-cell--highlighted': highlighted }]"
+  >
+    <button
+      type="button"
+      class="clue-box clue-box--button"
+      :data-line-id="lineId"
+      :aria-pressed="ticked"
+      :aria-label="label"
+      :tabindex="tabbable ? 0 : -1"
+      :disabled="disabled"
+      @click="emit('toggle', lineId)"
+      @focus="emit('clueFocus', lineId)"
+    >
+      <span class="clue-target">{{ line.target }}</span>
+      <span
+        v-if="ticked"
+        class="clue-badge"
+        aria-hidden="true"
+        >✓</span
+      >
+    </button>
   </div>
 </template>
 
@@ -92,7 +151,26 @@ const badge = computed(() => clueBadge(display.value));
   }
 }
 
-.clue-cell--exact .clue-box {
+/* A clue button without progress: same box, so the ticked look matches "exact" (ink fill and ✓). */
+.clue-box--button {
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.clue-box--button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.clue-box--button:disabled {
+  cursor: default;
+}
+
+.clue-cell--exact .clue-box,
+.clue-cell--ticked .clue-box {
   background: var(--color-ink);
   color: var(--color-paper);
 }

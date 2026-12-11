@@ -52,7 +52,24 @@ describe('useSettingsStore', () => {
     expect([settings.showGrid, settings.pieceOutlines]).toEqual([false, true]);
   });
 
-  it.each([{ showGrid: 'no' }, { pieceOutlines: 1 }])(
+  it('turns clue progress on for settings saved without it', () => {
+    const { clueProgress, ...older } = DEFAULT_SETTINGS;
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(older));
+
+    expect(useSettingsStore().settings.clueProgress).toBe(true);
+    expect(clueProgress).toBe(true);
+  });
+
+  it('keeps a stored clue progress of false', () => {
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({ ...DEFAULT_SETTINGS, clueProgress: false }),
+    );
+
+    expect(useSettingsStore().settings.clueProgress).toBe(false);
+  });
+
+  it.each([{ showGrid: 'no' }, { pieceOutlines: 1 }, { clueProgress: 'off' }])(
     'falls back to the defaults for a corrupt board display setting %j',
     (corrupt) => {
       localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...DEFAULT_SETTINGS, ...corrupt }));

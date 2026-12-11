@@ -3,9 +3,10 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
 import { Mark, buildBoard, decodeCode } from '@game/engine';
+import type { Board, Evaluation } from '@game/engine';
 
 import { historyAnnouncement, moveAnnouncement } from '../a11y/announcements';
-import type { HistoryStep } from '../a11y/announcements';
+import type { AnnouncementContext, HistoryStep } from '../a11y/announcements';
 import { isTextEntry, shortcutFor } from '../a11y/shortcuts';
 import type { Shortcut } from '../a11y/shortcuts';
 import BoardView from '../components/board/BoardView.vue';
@@ -158,13 +159,23 @@ const analysisNotice = computed<string | null>(() => {
   }
 });
 
+/** Line statuses are left out of announcements while clue progress is off. */
+function announcementContext(board: Board, evaluation: Evaluation): AnnouncementContext {
+  return {
+    board,
+    evaluation,
+    strings: strings.value,
+    showLineStatus: settings.clueProgress,
+  };
+}
+
 /** Says what a move did, plus "Solved!" when it won the puzzle. */
 function announceMove(pieceId: number): void {
   const { board, evaluation } = game;
   if (board === null || evaluation === null) {
     return;
   }
-  const text = moveAnnouncement({ board, evaluation, strings: strings.value }, game.marks, pieceId);
+  const text = moveAnnouncement(announcementContext(board, evaluation), game.marks, pieceId);
   announce(game.locked ? `${text} Solved!` : text);
 }
 
@@ -209,7 +220,7 @@ function stepHistory(step: HistoryStep, run: () => void): void {
   }
   const text = historyAnnouncement(
     step,
-    { board, evaluation, strings: strings.value },
+    announcementContext(board, evaluation),
     before,
     game.marks,
   );
@@ -386,6 +397,9 @@ watch(tool, (next) => {
             dragPaint
             :showGrid="settings.showGrid"
             :outlined="settings.pieceOutlines"
+            :showClueProgress="settings.clueProgress"
+            :lineTicks="game.lineTicks"
+            @lineTick="game.toggleLineTick"
             @pieceAction="handlePieceAction"
             @strokeStart="game.strokeBegin"
             @strokeOver="game.strokeOver"

@@ -80,6 +80,15 @@ export function clueLabel(line: LineEval, strings: ThemeStrings): string {
   return `${needs}, ${line.standing} standing, ${delta} too many`;
 }
 
+/**
+ * Screen-reader text of a clue when progress is hidden (PLAN §6.5): the target and whether the
+ * player ticked it, never how the line stands, e.g. "Row 3: needs 4 squares, ticked".
+ */
+export function plainClueLabel(line: LineEval, ticked: boolean): string {
+  const needs = `${lineName(line)}: needs ${squares(line.target)}`;
+  return ticked ? `${needs}, ticked` : needs;
+}
+
 /** Short status of a line for announcements, e.g. "Row 1: satisfied" or "Column 2: 1 square too many". */
 export function lineStatusLabel(line: LineEval, strings: ThemeStrings): string {
   const name = lineName(line);

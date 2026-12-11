@@ -7,6 +7,7 @@ import BoardView from '../board/BoardView.vue';
 interface Props {
   showGrid: boolean;
   outlined: boolean;
+  clueProgress: boolean;
 }
 
 defineProps<Props>();
@@ -41,6 +42,7 @@ const evaluation = evaluate(board, PREVIEW_MARKS);
       :evaluation="evaluation"
       :showGrid="showGrid"
       :outlined="outlined"
+      :showClueProgress="clueProgress"
       locked
     />
   </div>

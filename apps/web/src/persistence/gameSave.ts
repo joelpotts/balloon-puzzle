@@ -16,6 +16,11 @@ export interface GameSave {
    * Saves from before BP-40 and free-play saves (whose key is the code) have none.
    */
   code?: string;
+  /**
+   * Lines the player ticked by hand while clue progress is off (PLAN §6.7): sorted line ids,
+   * rows first then columns. Saves from before the setting have none.
+   */
+  lineTicks?: number[];
 }
 
 const DIGIT_BY_MARK: Record<Mark, string> = {
@@ -91,6 +96,23 @@ export function isGameSave(value: unknown, pieceCount: number): value is GameSav
     isCount(save.savedAt) &&
     (save.code === undefined || typeof save.code === 'string')
   );
+}
+
+/**
+ * The ticked line ids of a stored save, sorted and without repeats. Anything that is not a list
+ * of line ids for a board with `lineCount` lines gives no ticks: ticks are a convenience, so a
+ * bad value never costs the player the rest of the save.
+ */
+export function decodeLineTicks(value: unknown, lineCount: number): number[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  const isLineId = (item: unknown): item is number =>
+    typeof item === 'number' && Number.isInteger(item) && item >= 0 && item < lineCount;
+  if (!value.every(isLineId)) {
+    return [];
+  }
+  return [...new Set(value)].sort((a, b) => a - b);
 }
 
 type HistoryStep = (marks: Marks, history: History) => { marks: Marks; history: History } | null;

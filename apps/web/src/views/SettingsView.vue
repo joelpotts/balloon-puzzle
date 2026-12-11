@@ -82,14 +82,22 @@ function handleClearAll(): void {
           description="Show the lines between squares."
         />
       </div>
+      <div class="switch-row">
+        <UiSwitch
+          v-model="settings.pieceOutlines"
+          :label="bordersLabel"
+          :description="bordersDescription"
+        />
+      </div>
       <UiSwitch
-        v-model="settings.pieceOutlines"
-        :label="bordersLabel"
-        :description="bordersDescription"
+        v-model="settings.clueProgress"
+        label="Clue progress"
+        description="Show how far each row and column is from its number. Turn it off for a harder game, and tap a clue to tick it yourself."
       />
       <BoardPreview
         :showGrid="settings.showGrid"
         :outlined="settings.pieceOutlines"
+        :clueProgress="settings.clueProgress"
       />
     </UiCard>
 
