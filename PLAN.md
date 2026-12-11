@@ -689,7 +689,7 @@ App
 │  ├─ DailyHeading         (label, date, chip while the daily is made or failed; none when not started)
 │  ├─ DailyCreating / DailyFailed / DailyNotStarted  (in-page states; failed has the reason, Try again, random puzzle)
 │  ├─ FirstRunCard         (first visit only: "Start tutorial" links to #/help#tutorial; "Not now" dismisses)
-│  ├─ InstallReminder      (home route `#/` only, above a playable board: "Play offline" card with Install (when the browser offered the prompt) or the per-browser instruction sentence, and "Not now"; held back while FirstRunCard shows; hidden when installed or dismissed)
+│  ├─ InstallReminder      (home route `#/` only, above a playable board: one compact row: "Play offline: install it", then Install (when the browser offered the prompt) or "How?" (opens the per-browser instruction sentence under the row), then a close button named "Not now"; held back while FirstRunCard shows; hidden when installed or dismissed)
 │  ├─ AnalysisNote         (several, no or unverified solutions)
 │  ├─ BoardView            (CSS grid, N+1 × N+1 incl. clue gutters)
 │  │  ├─ ClueCell ×2N      (target, status icon, delta; aria-live summary. With clue progress off: a tick button, §6.5)
@@ -893,7 +893,7 @@ The app is installable (BP-37): `manifest.webmanifest` (name, 192 and 512 px ico
 
 Two places offer the install, both hidden when the app is installed:
 - **Settings, "Install the app"** (directly above "Your data"): Install button when `canPrompt`, otherwise the instruction sentence.
-- **Home page reminder** (`InstallReminder`, `#/` only): shows above a playable board, never together with the first-run card (it waits until that card is dismissed, or the next visit), and never in the daily's creating, failed or not-started states. "Not now" hides it for good (`bp:v1:install-reminder-dismissed`). The same layout is used on desktop, in the right column. Wording uses the theme's `appTitle`.
+- **Home page reminder** (`InstallReminder`, `#/` only): shows above a playable board, never together with the first-run card (it waits until that card is dismissed, or the next visit), and never in the daily's creating, failed or not-started states. "Not now" hides it for good (`bp:v1:install-reminder-dismissed`). It is one row so it costs the board little height on phones. The same layout is used on desktop, in the right column.
 
 ---
 

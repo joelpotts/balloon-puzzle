@@ -309,7 +309,7 @@ describe('the install reminder on the daily', () => {
     const { wrapper } = await mountAt('/');
 
     expect(wrapper.find(REMINDER).exists()).toBe(true);
-    expect(wrapper.text()).toContain('Install Balloons as an app to play without a connection');
+    expect(wrapper.get(REMINDER).text()).toContain('Play offline: install it');
   });
 
   it('waits while the "New here?" card is showing', async () => {
@@ -348,10 +348,7 @@ describe('the install reminder on the daily', () => {
     startInstall();
     const { wrapper } = await mountAt('/');
 
-    await wrapper
-      .findAll(`${REMINDER} button`)
-      .find((button) => button.text() === 'Not now')
-      ?.trigger('click');
+    await wrapper.get(`${REMINDER} button[aria-label="Not now"]`).trigger('click');
 
     expect(wrapper.find(REMINDER).exists()).toBe(false);
     expect(localStorage.getItem(INSTALL_REMINDER_DISMISSED_KEY)).toBe('true');
@@ -373,6 +370,10 @@ describe('the install reminder on the daily', () => {
     localStorage.setItem(INTRO_DISMISSED_KEY, 'true');
     const target = startInstall();
     const { wrapper } = await mountAt('/');
+    const how = wrapper.findAll(`${REMINDER} button`).find((button) => button.text() === 'How?');
+    expect(how?.attributes('aria-expanded')).toBe('false');
+    await how?.trigger('click');
+    expect(how?.attributes('aria-expanded')).toBe('true');
     expect(wrapper.get(REMINDER).text()).toContain("Use your browser's menu");
 
     const prompt = vi.fn(() => Promise.resolve());
