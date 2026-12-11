@@ -58,7 +58,7 @@ const SETTINGS_KEY = 'bp:v1:settings';
 /** Stores settings with the given Reduce motion value before the app starts. */
 async function startWithReducedMotionSetting(page: Page, reducedMotion: string): Promise<void> {
   await page.addInitScript(
-    ([key, value]) => {
+    ({ key, value }) => {
       localStorage.setItem(
         key,
         JSON.stringify({
@@ -75,7 +75,7 @@ async function startWithReducedMotionSetting(page: Page, reducedMotion: string):
         }),
       );
     },
-    [SETTINGS_KEY, reducedMotion],
+    { key: SETTINGS_KEY, value: reducedMotion },
   );
 }
 
