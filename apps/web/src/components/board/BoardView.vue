@@ -311,7 +311,8 @@ watch(
 }
 
 /*
- * Cell size (PLAN §6.9): the smaller of what fits across and down, and 58 px, but never under
+ * Cell size (PLAN §6.9): the smaller of what fits across and down, and `--cell-max` (58 px unless an ancestor sets it, as the
+ * Help tutorial does for its larger board), but never under
  * 24 px (WCAG 2.2 target size, 2.5.8): a board that does not fit keeps 24 px cells and the page
  * scrolls. A clue lane is 0.9 of a cell, so there are N + 0.9 cells each way; `--lane-min` keeps
  * the lane wide enough for a compact clue box and enters the fit as (space - L) / N. The play
@@ -330,7 +331,7 @@ watch(
       (var(--fit-w) - var(--lane-min)) / var(--n),
       var(--fit-h) / (var(--n) + 0.9),
       (var(--fit-h) - var(--lane-min)) / var(--n),
-      58px
+      var(--cell-max, 58px)
     )
   );
 

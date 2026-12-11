@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Marks } from '@game/engine';
+import type { Marks, Step } from '@game/engine';
 import { Mark, computeTargets, countSolutions, solveLogically } from '@game/engine';
 
 import {
@@ -8,10 +8,13 @@ import {
   isWrongMark,
   nextTutorialStep,
   remainingOfStep,
+  stepInstruction,
   stepNeedsKeep,
   tutorialPlan,
   TUTORIAL_TECHNIQUES,
 } from './tutorialFlow';
+import { balloonsTheme } from '../themes/balloons';
+import { plainTheme } from '../themes/plain';
 import { loadTutorialPuzzle } from './tutorialPuzzle';
 
 const { board, solution } = loadTutorialPuzzle();
@@ -132,5 +135,53 @@ describe('tutorial flow', () => {
     expect(stepNeedsKeep(null)).toBe(false);
     expect(stepNeedsKeep(keepStep ?? null)).toBe(true);
     expect(stepNeedsKeep(first ?? null)).toBe(first?.decisions[0]?.value === Mark.KEPT);
+  });
+
+  describe('stepInstruction', () => {
+    const oneRemove: Step = {
+      technique: 'line-saturation',
+      lines: [],
+      decisions: [{ piece: 0, value: Mark.REMOVED }],
+    } as unknown as Step;
+    const twoKeeps: Step = {
+      technique: 'line-empty-full',
+      lines: [],
+      decisions: [
+        { piece: 0, value: Mark.KEPT },
+        { piece: 1, value: Mark.KEPT },
+      ],
+    } as unknown as Step;
+
+    it('gives a summary and one line per input for a removal, in the theme words', () => {
+      expect(stepInstruction(oneRemove, balloonsTheme.strings)).toEqual({
+        summary: 'Pop the balloon with the thick ring.',
+        touch: 'Tap it. The tool is already on Pop.',
+        mouse: 'Click it.',
+        keyboard: 'Arrow to it, then press Space.',
+      });
+    });
+
+    it('uses right-click, K and the keep tool for pieces to keep', () => {
+      expect(stepInstruction(twoKeeps, plainTheme.strings)).toEqual({
+        summary: 'Mark the pieces with the thick ring as kept.',
+        touch: 'Tap each one. The tool is already on Keep.',
+        mouse: 'Right-click each one.',
+        keyboard: 'Arrow to each one, then press K.',
+      });
+    });
+
+    it('names each action when a step both removes and keeps', () => {
+      const mixed = {
+        ...oneRemove,
+        decisions: [...oneRemove.decisions, { piece: 1, value: Mark.KEPT }],
+      };
+
+      const instruction = stepInstruction(mixed, plainTheme.strings);
+
+      expect(instruction.mouse).toBe('Remove: Click it. Keep: Right-click it.');
+      expect(instruction.summary).toBe(
+        'Remove the piece with the thick ring. Mark the piece with the thick ring as kept.',
+      );
+    });
   });
 });

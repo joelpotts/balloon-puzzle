@@ -7,10 +7,16 @@ const licensesUrl = `${import.meta.env.BASE_URL}licenses.txt`;
 
 <template>
   <section
+    id="credits"
     class="credits"
     aria-labelledby="credits-title"
   >
-    <h2 id="credits-title">Credits</h2>
+    <h2
+      id="credits-title"
+      tabindex="-1"
+    >
+      Credits
+    </h2>
     <p class="credit-text">
       Balloons is based on <strong>Tilepaint</strong>, a logic puzzle published by Nikoli Co., Ltd.,
       with original puzzles and presentation. Learn the original:
@@ -22,25 +28,53 @@ const licensesUrl = `${import.meta.env.BASE_URL}licenses.txt`;
       <br />
       Balloons is not affiliated with or endorsed by Nikoli.
     </p>
-    <h3>Third-party licenses</h3>
     <p>
       Sounds are made in your browser as you play, so there are no third-party sound files to
       license.
     </p>
-    <p>
-      <a
-        :href="licensesUrl"
-        target="_blank"
-        rel="noopener noreferrer"
-        >Open-source licenses of the libraries this app is built with</a
-      >
-    </p>
+    <a
+      class="licenses-link"
+      :href="licensesUrl"
+      target="_blank"
+      rel="noopener noreferrer"
+      >Open-source licences</a
+    >
   </section>
 </template>
 
 <style scoped>
-h2,
-h3 {
-  margin-top: 0;
+.credits {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  scroll-margin-top: 1rem;
+}
+
+h2 {
+  margin: 0;
+  font-size: var(--text-section);
+}
+
+p {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+a {
+  color: var(--color-ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.licenses-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-size: 0.9375rem;
 }
 </style>
