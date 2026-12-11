@@ -32,9 +32,9 @@ const MISTAKE_HINT: HintView = { kind: 'mistake', step: null, shownPieceId: null
 const SHOWN_HINT: HintView = { kind: 'mistake', step: null, shownPieceId: 1 };
 const STUCK_HINT: HintView = { kind: 'stuck', step: null, shownPieceId: null };
 
-function mountSheet(hint: HintView, theme: Theme = balloonsTheme) {
+function mountSheet(hint: HintView, theme: Theme = balloonsTheme, card = false) {
   return mount(HintSheet, {
-    props: { hint, board },
+    props: { hint, board, card },
     attachTo: document.body,
     global: { provide: { [THEME_KEY as symbol]: ref<Theme | null>(theme) } },
   });
@@ -125,5 +125,32 @@ describe('HintSheet', () => {
     await wrapper.vm.$nextTick();
 
     expect(document.activeElement?.textContent).toContain('Pop it for me');
+  });
+});
+
+describe('HintSheet as a desktop card', () => {
+  it('has the same content, buttons and name as the docked sheet', () => {
+    const wrapper = mountSheet(STEP_HINT, balloonsTheme, true);
+
+    expect(wrapper.get('section').classes()).toContain('hint-sheet--card');
+    expect(wrapper.get('section').attributes('aria-label')).toBe('Hint');
+    expect(buttonNames(wrapper)).toEqual(['Close hint', 'Pop it for me', 'Got it']);
+  });
+
+  it('closes on Escape and moves focus to its first button, as the sheet does', async () => {
+    const wrapper = mountSheet(STEP_HINT, balloonsTheme, true);
+
+    await wrapper.vm.$nextTick();
+    await wrapper.vm.$nextTick();
+    await wrapper.get('section').trigger('keydown', { key: 'Escape' });
+
+    expect(document.activeElement?.textContent).toContain('Pop it for me');
+    expect(wrapper.emitted('close')).toHaveLength(1);
+  });
+
+  it('does not report a height: a card in the page does not cover the toast', () => {
+    const wrapper = mountSheet(STEP_HINT, balloonsTheme, true);
+
+    expect(wrapper.emitted('resize')).toBeUndefined();
   });
 });

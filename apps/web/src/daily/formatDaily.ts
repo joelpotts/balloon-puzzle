@@ -15,6 +15,18 @@ const monthFormat = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'UTC',
 });
 
+const weekdayDateFormat = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
+
+/** The desktop play heading, e.g. "Thursday 10 Dec". Takes `YYYY-MM-DD`. */
+export function formatWeekdayDate(isoDate: string): string {
+  return weekdayDateFormat.format(utcMidday(isoDate)).replace(',', '');
+}
+
 /** The weekday names of the stats table, Monday first. */
 export const WEEKDAY_NAMES = [
   'Monday',

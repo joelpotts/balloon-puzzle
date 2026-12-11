@@ -16,6 +16,7 @@ import type { EngineClient } from '../engine/useEngineWorker';
 import { gameKey } from '../persistence/storage';
 import { useGameStore } from '../stores/gameStore';
 import PlayView from './PlayView.vue';
+import { setDesktopViewport } from './testHelpers';
 
 const engine = vi.hoisted(() => ({ client: null as EngineClient | null }));
 
@@ -87,6 +88,7 @@ async function mountAt(path: string): Promise<{ wrapper: VueWrapper; router: Rou
 }
 
 beforeEach(() => {
+  setDesktopViewport(false);
   engine.client = createInlineEngineClient();
   localStorage.clear();
   clearGeneratedDailies();
@@ -109,7 +111,7 @@ describe('PlayView on the daily routes', () => {
 
     expect(useGameStore().source).toEqual({ kind: 'daily', date: MONDAY });
     expect(playedCode()).toBe(codeOfDaily(MONDAY));
-    expect(wrapper.get('.play-header__label').text()).toBe('Daily #29');
+    expect(wrapper.get('.play-title__label').text()).toBe('Daily #29');
     expect(wrapper.get('h1').text()).toBe('Mon 4 Jan');
     expect(wrapper.get('.play-chips').text()).toContain('6×6 · Easy');
     expect(wrapper.get('.play-chips').text()).toContain('0-day streak');
@@ -129,7 +131,7 @@ describe('PlayView on the daily routes', () => {
     const { wrapper } = await mountAt(`/daily/${MONDAY}`);
 
     expect(useGameStore().source).toEqual({ kind: 'daily', date: MONDAY });
-    expect(wrapper.get('.play-header__label').text()).toBe('Daily #29');
+    expect(wrapper.get('.play-title__label').text()).toBe('Daily #29');
   });
 
   it.each([

@@ -50,3 +50,34 @@ describe('ClueList', () => {
     expect(document.activeElement?.textContent).toMatch(/Column 5/);
   });
 });
+
+describe('ClueList on desktop', () => {
+  function mountVisible() {
+    return mount(ClueList, {
+      props: { evaluation: evaluate(board, marksFromDigits('00000000000000')), visible: true },
+      global: themeGlobal,
+    });
+  }
+
+  it('writes the rows and the columns out in short text', () => {
+    const wrapper = mountVisible();
+
+    const [rows, columns] = wrapper.findAll('ol');
+
+    expect(rows?.attributes('aria-label')).toBe('Rows');
+    expect(columns?.attributes('aria-label')).toBe('Columns');
+    expect(rows?.findAll('li')).toHaveLength(5);
+    expect(columns?.findAll('li')).toHaveLength(5);
+    expect(rows?.get('li').text()).toMatch(/^Row 1: needs 3, \d+ too many$/);
+    expect(columns?.get('li').text()).toMatch(/^Column 1: needs 2, /);
+  });
+
+  it("keeps the full clue label as each item's accessible name", () => {
+    const wrapper = mountVisible();
+
+    const first = wrapper.get('li');
+
+    expect(first.attributes('aria-label')).toMatch(/^Row 1: needs 3 squares, /);
+    expect(wrapper.find('ul').exists()).toBe(false);
+  });
+});

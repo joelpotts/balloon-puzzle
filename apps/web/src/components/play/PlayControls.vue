@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 
+import { currentPlatformIsApple, shortcutHints } from '../../a11y/platform';
 import { useTheme } from '../../composables/useTheme';
 import type { PieceAction } from '../board/pieceAction';
 import ModalDialog from '../ModalDialog.vue';
@@ -18,9 +19,13 @@ interface Props {
   canAssist: boolean;
   /** The tool row only matters in "tool" input mode; cycle mode has one tap action. */
   showToolRow: boolean;
+  /** Desktop: "Click to", a help line, text-only buttons with their shortcut keys. */
+  desktop?: boolean;
+  /** Which key the shortcut hints show (⌘ or Ctrl); the browser's platform unless a test says. */
+  isApple?: boolean;
 }
 
-const { canReset } = defineProps<Props>();
+const { canReset, desktop = false, isApple = currentPlatformIsApple() } = defineProps<Props>();
 
 const emit = defineEmits<{
   undo: [];
@@ -38,6 +43,12 @@ const toolOptions = computed<ChoiceOption<PieceAction>[]>(() => [
   { value: 'primary', label: capitalise(strings.value.remove) },
   { value: 'secondary', label: capitalise(strings.value.keep) },
 ]);
+
+const keys = computed(() => shortcutHints(isApple));
+/** "Click removes. Right-click keeps." in the theme's words. */
+const toolHelp = computed(
+  () => `Click ${strings.value.remove}s. Right-click ${strings.value.keep}s.`,
+);
 
 const isConfirmingReset = ref(false);
 
@@ -57,7 +68,7 @@ function handleConfirmReset(): void {
 </script>
 
 <template>
-  <div class="play-controls">
+  <div :class="['play-controls', { 'play-controls--desktop': desktop }]">
     <div
       v-if="showToolRow"
       class="tool-row"
@@ -66,7 +77,7 @@ function handleConfirmReset(): void {
         id="tool-label"
         class="tool-label"
       >
-        Tap to
+        {{ desktop ? 'Click to' : 'Tap to' }}
       </span>
       <UiChoiceGroup
         v-model="tool"
@@ -79,6 +90,7 @@ function handleConfirmReset(): void {
         <template #option="{ option }">
           <span class="tool-option">
             <PlayIcon
+              v-if="!desktop"
               :name="option.value === 'primary' ? 'burst' : 'pin'"
               :size="20"
             />
@@ -86,6 +98,12 @@ function handleConfirmReset(): void {
           </span>
         </template>
       </UiChoiceGroup>
+      <p
+        v-if="desktop"
+        class="tool-help"
+      >
+        {{ toolHelp }}
+      </p>
     </div>
     <div class="action-row">
       <UiButton
@@ -93,24 +111,60 @@ function handleConfirmReset(): void {
         :disabled="!canUndo"
         @click="emit('undo')"
       >
-        <template #icon><PlayIcon name="undo" /></template>
+        <template
+          v-if="!desktop"
+          #icon
+        >
+          <PlayIcon name="undo" />
+        </template>
         Undo
+        <kbd
+          v-if="desktop"
+          class="action__key"
+          aria-hidden="true"
+        >
+          {{ keys.undo }}
+        </kbd>
       </UiButton>
       <UiButton
         class="action"
         :disabled="!canRedo"
         @click="emit('redo')"
       >
-        <template #icon><PlayIcon name="redo" /></template>
+        <template
+          v-if="!desktop"
+          #icon
+        >
+          <PlayIcon name="redo" />
+        </template>
         Redo
+        <kbd
+          v-if="desktop"
+          class="action__key"
+          aria-hidden="true"
+        >
+          {{ keys.redo }}
+        </kbd>
       </UiButton>
       <UiButton
         class="action"
         :disabled="!canReset"
         @click="askReset"
       >
-        <template #icon><PlayIcon name="reset" /></template>
+        <template
+          v-if="!desktop"
+          #icon
+        >
+          <PlayIcon name="reset" />
+        </template>
         Reset
+        <kbd
+          v-if="desktop"
+          class="action__key"
+          aria-hidden="true"
+        >
+          {{ keys.reset }}
+        </kbd>
       </UiButton>
       <UiButton
         class="action"
@@ -119,8 +173,20 @@ function handleConfirmReset(): void {
         :disabled="!canAssist"
         @click="emit('check')"
       >
-        <template #icon><PlayIcon name="check" /></template>
+        <template
+          v-if="!desktop"
+          #icon
+        >
+          <PlayIcon name="check" />
+        </template>
         Check
+        <kbd
+          v-if="desktop"
+          class="action__key"
+          aria-hidden="true"
+        >
+          {{ keys.check }}
+        </kbd>
       </UiButton>
       <UiButton
         class="action"
@@ -129,8 +195,20 @@ function handleConfirmReset(): void {
         :disabled="!canAssist"
         @click="emit('hint')"
       >
-        <template #icon><PlayIcon name="hint" /></template>
+        <template
+          v-if="!desktop"
+          #icon
+        >
+          <PlayIcon name="hint" />
+        </template>
         Hint
+        <kbd
+          v-if="desktop"
+          class="action__key"
+          aria-hidden="true"
+        >
+          {{ keys.hint }}
+        </kbd>
       </UiButton>
     </div>
     <ModalDialog
@@ -213,6 +291,61 @@ function handleConfirmReset(): void {
   min-height: 3.75rem;
   padding: 0;
   font-size: var(--text-label);
+}
+
+/* Desktop: one row of text buttons, each with its key cap beside the label. */
+.play-controls--desktop .tool-row {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.play-controls--desktop .tool-label {
+  width: auto;
+}
+
+.play-controls--desktop .tool-choice {
+  flex: none;
+  display: flex;
+  gap: 0.625rem;
+}
+
+.play-controls--desktop .tool-choice :deep(.ui-choice) {
+  padding: 0 1.375rem;
+}
+
+.tool-help {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.play-controls--desktop .action-row {
+  gap: 0.625rem;
+}
+
+.play-controls--desktop .action-row .action {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  min-height: 3.5rem;
+  padding: 0 0.5rem;
+  font-size: 1rem;
+}
+
+.action__key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.375rem;
+  height: 1.375rem;
+  box-sizing: border-box;
+  padding: 0 0.3125rem;
+  border: 1.5px solid var(--color-ink);
+  border-radius: 5px;
+  background: var(--color-paper);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 
 .confirm-title {

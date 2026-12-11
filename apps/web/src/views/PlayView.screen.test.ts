@@ -36,7 +36,7 @@ describe('PlayView header', () => {
   it('labels a shared puzzle "Puzzle" with its size and a share button', async () => {
     const wrapper = await mountPlayView();
 
-    expect(wrapper.get('.play-header__label').text()).toBe('Puzzle');
+    expect(wrapper.get('.play-title__label').text()).toBe('Puzzle');
     expect(wrapper.get('h1').text()).toBe('5×5');
     expect(wrapper.find('button[aria-label="Share puzzle"]').exists()).toBe(true);
     expect(wrapper.get('.play-chips').text()).not.toContain('streak');

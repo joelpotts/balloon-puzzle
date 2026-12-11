@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
-import { buildBoard, decodeCode } from '@game/engine';
+import { Mark, buildBoard, decodeCode } from '@game/engine';
 
 import { historyAnnouncement, moveAnnouncement } from '../a11y/announcements';
 import type { HistoryStep } from '../a11y/announcements';
@@ -10,6 +10,7 @@ import { isTextEntry, shortcutFor } from '../a11y/shortcuts';
 import type { Shortcut } from '../a11y/shortcuts';
 import BoardView from '../components/board/BoardView.vue';
 import ClueList from '../components/board/ClueList.vue';
+import { pieceLabel } from '../components/board/boardLabels';
 import type { PieceAction } from '../components/board/pieceAction';
 import DailyCreating from '../components/daily/DailyCreating.vue';
 import DailyFailed from '../components/daily/DailyFailed.vue';
@@ -23,17 +24,20 @@ import PlayChips from '../components/play/PlayChips.vue';
 import PlayControls from '../components/play/PlayControls.vue';
 import PlayHeader from '../components/play/PlayHeader.vue';
 import SolvedBar from '../components/play/SolvedBar.vue';
+import StatusCard from '../components/play/StatusCard.vue';
 import StatusLine from '../components/play/StatusLine.vue';
 import WinSheet from '../components/play/WinSheet.vue';
-import { playHeading } from '../components/play/playHeading';
+import { playHeading, playMeta } from '../components/play/playHeading';
 import { toolStatus } from '../components/play/toolStatus';
 import ShareFallbackDialog from '../components/ShareFallbackDialog.vue';
 import UiButton from '../components/ui/UiButton.vue';
 import UiToast from '../components/ui/UiToast.vue';
 import { useAnnouncer } from '../composables/useAnnouncer';
 import { useFirstRun } from '../composables/useFirstRun';
+import { useFocusedPiece } from '../composables/useFocusedPiece';
 import { useGameTimer } from '../composables/useGameTimer';
 import { useHints } from '../composables/useHints';
+import { useIsDesktop } from '../composables/useMediaQuery';
 import { useRemainingHeight } from '../composables/useRemainingHeight';
 import { useShare } from '../composables/useShare';
 import { useTheme } from '../composables/useTheme';
@@ -55,6 +59,8 @@ const daily = useDailyStore();
 const controls = useTemplateRef<InstanceType<typeof PlayControls>>('controls');
 const screen = useTemplateRef<HTMLElement>('screen');
 const foldHeightPx = useRemainingHeight(screen);
+const isDesktop = useIsDesktop();
+const { focusedPieceId, handlePieceFocus, handleFocusOut } = useFocusedPiece();
 const hints = useHints();
 const { hint, highlight, shownMistakes, notice, canAssist } = hints;
 const { manualText, notice: shareNotice, sharePuzzle, shareDailyResult, closeManual } = useShare();
@@ -96,16 +102,36 @@ const isPlayable = computed(
 const heading = computed(() =>
   playHeading(dailyDate.value, game.board?.puzzle.size ?? 0, game.analysis.grade?.tier ?? null),
 );
+/** Desktop: the meta line ("Daily #4 · 8×8 · Medium+ · 1-day streak") that replaces the label and chips. */
+const meta = computed(() =>
+  playMeta(heading.value, isDailyRoute.value ? daily.currentStreak : null),
+);
 const toastMessage = computed(() => notice.value ?? shareNotice.value);
-/** The open hint sheet's height, so the toast sits above it. */
+/** The open hint sheet's height, so the toast sits above it. Desktop shows the hint as a card instead. */
 const hintSheetHeightPx = ref(0);
 const toastStyle = computed(() =>
-  hint.value === null
+  hint.value === null || isDesktop.value
     ? undefined
     : { '--toast-bottom': `${hintSheetHeightPx.value + TOAST_GAP_PX}px` },
 );
 /** The visible copy of the latest announcement, kept for the current puzzle only. */
 const statusText = ref('');
+
+/** The label of the piece the keyboard is on, as its button reads, for the desktop status card. */
+const focusedLabel = computed<string | null>(() => {
+  const id = focusedPieceId.value;
+  const piece = id === null ? undefined : game.board?.puzzle.pieces[id];
+  if (id === null || piece === undefined) {
+    return null;
+  }
+  const { target, involved } = highlight.value.pieces;
+  return pieceLabel(piece, game.marks[id] ?? Mark.UNKNOWN, strings.value, {
+    mistake: shownMistakes.value.includes(id),
+    highlighted: target.includes(id) || involved.includes(id),
+  });
+});
+/** The status card says what the hint sheet card already says, so it stays quiet while one is open. */
+const statusCardText = computed(() => (hint.value === null ? statusText.value : ''));
 
 /** The play area is as tall as the screen below the top bar, so the controls end at the bottom. */
 const foldStyle = computed(() =>
@@ -288,7 +314,7 @@ watch(tool, (next) => {
 <template>
   <section
     ref="screen"
-    class="play"
+    :class="['play', { 'play--split': isDesktop && isPlayable }]"
     :data-analysis="game.analysis.status"
     @keydown="handleKeydown"
   >
@@ -322,13 +348,16 @@ watch(tool, (next) => {
         :style="foldStyle"
       >
         <PlayHeader
-          :label="heading.label"
-          :title="heading.title"
+          :label="isDesktop ? meta.text : heading.label"
+          :spokenLabel="isDesktop ? meta.spoken : undefined"
+          :title="isDesktop ? heading.desktopTitle : heading.title"
+          :desktop="isDesktop"
           :elapsedMs="game.elapsedMs"
           :showTimer="settings.showTimer"
           @sharePuzzle="sharePuzzle"
         />
         <PlayChips
+          v-if="!isDesktop"
           :info="heading.difficulty"
           :streak="isDailyRoute ? daily.currentStreak : null"
         />
@@ -360,18 +389,18 @@ watch(tool, (next) => {
             @strokeOver="game.strokeOver"
             @strokeEnd="handleStrokeEnd"
             @pieceClear="handlePieceClear"
+            @pieceFocus="handlePieceFocus"
+            @focusout="handleFocusOut"
           />
-          <StatusLine :text="statusText" />
+          <StatusLine
+            v-if="!isDesktop"
+            :text="statusText"
+          />
         </div>
-        <HintSheet
-          v-if="hint !== null"
-          :hint="hint"
-          :board="game.board"
-          @apply="handleApplyHint"
-          @reveal="hints.revealMistake"
-          @check="handleCheckFromHint"
-          @close="handleCloseHint"
-          @resize="hintSheetHeightPx = $event"
+        <StatusCard
+          v-if="isDesktop"
+          :focusedLabel="focusedLabel"
+          :text="statusCardText"
         />
         <SolvedBar
           v-if="game.locked"
@@ -389,27 +418,61 @@ watch(tool, (next) => {
           :canReset="game.canReset"
           :canAssist="canAssist"
           :showToolRow="settings.inputMode === 'tool'"
+          :desktop="isDesktop"
           @undo="handleUndo"
           @redo="handleRedo"
           @reset="handleReset"
           @check="hints.check"
           @hint="hints.requestHint"
         />
+        <!-- After the controls, so on desktop the card follows the action row in the tab order too. -->
+        <HintSheet
+          v-if="hint !== null"
+          :hint="hint"
+          :board="game.board"
+          :card="isDesktop"
+          @apply="handleApplyHint"
+          @reveal="hints.revealMistake"
+          @check="handleCheckFromHint"
+          @close="handleCloseHint"
+          @resize="hintSheetHeightPx = $event"
+        />
       </div>
-      <details class="clue-details">
+      <details
+        class="clue-details"
+        :open="isDesktop"
+      >
         <summary>All clues as text</summary>
-        <ClueList :evaluation="game.evaluation" />
+        <ClueList
+          :evaluation="game.evaluation"
+          :visible="isDesktop"
+        />
         <UiButton
+          v-if="!isDesktop"
           class="help-button"
           @click="isHelpOpen = true"
         >
           Keyboard shortcuts
         </UiButton>
       </details>
+      <RouterLink
+        v-if="isDesktop"
+        class="keys-link"
+        to="/help#keys"
+      >
+        Keyboard shortcuts
+        <kbd>?</kbd>
+      </RouterLink>
       <!-- The toast's text is announced already (LiveRegion), so this copy stays hidden from screen readers. -->
       <div
         v-if="toastMessage !== null"
-        :class="['toast-slot', { 'toast-slot--cycle': settings.inputMode !== 'tool' }]"
+        :class="[
+          'toast-slot',
+          {
+            'toast-slot--cycle': settings.inputMode !== 'tool',
+            'toast-slot--desktop': isDesktop,
+          },
+        ]"
         aria-hidden="true"
         :style="toastStyle"
       >
@@ -505,5 +568,72 @@ watch(tool, (next) => {
 
 .help-button {
   margin-top: 0.75rem;
+}
+
+/*
+ * Desktop (1024 px up, BP-50): two columns. The board card is on the left and the rest of the
+ * screen is stacked on the right, so `.play-fold` stops being a box and its children join the grid.
+ * The board spans every row; the last row takes its spare height, so the right column keeps its
+ * spacing whichever is taller.
+ */
+.play--split {
+  display: grid;
+  grid-template-columns: auto minmax(22.5rem, 1fr);
+  grid-template-rows: repeat(9, auto) minmax(0, 1fr);
+  column-gap: 2rem;
+  align-items: start;
+  max-width: none;
+}
+
+.play--split .play-fold {
+  display: contents;
+}
+
+.play--split .play-fold > *,
+.play--split > .clue-details,
+.play--split > .keys-link {
+  grid-column: 2;
+  margin: 0 0 1.125rem;
+}
+
+.play--split .play-fold > .board-area {
+  /* Cells fit the height under the top bar and the width left of the right column. */
+  --board-avail-h: calc(100dvh - var(--chrome-h));
+  --board-avail-w: calc(100vw - 4rem - 22.5rem - 2rem);
+
+  grid-column: 1;
+  grid-row: 1 / -1;
+  min-height: 0;
+  margin: 0;
+  container-type: normal;
+}
+
+.play--split .clue-details {
+  border: var(--border);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+}
+
+.play--split .clue-details summary {
+  padding: 0 1rem;
+}
+
+.play--split .clue-details :deep(.clue-text) {
+  padding: 0 1rem 0.875rem;
+}
+
+.keys-link {
+  justify-self: start;
+  font-weight: 700;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.keys-link kbd {
+  font-family: inherit;
+}
+
+.toast-slot--desktop {
+  --toast-bottom: 1.5rem;
 }
 </style>
